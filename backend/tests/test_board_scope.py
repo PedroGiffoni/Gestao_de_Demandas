@@ -38,7 +38,7 @@ def test_new_board_gets_independent_columns_and_membership():
         created = create_board(BoardInput(name="Demandas terceirizadas", user_ids=[supplier.id]), admin, db)
         assert [member["id"] for member in created["members"]] == [supplier.id]
         new_board_columns = list(db.scalars(select(KanbanColumn).order_by(KanbanColumn.workflow_order)))
-        assert len(new_board_columns) == 5
+        assert {column.key for column in new_board_columns} == {"backlog", "todo", "production", "review", "done", "custom_blocked"}
         assert all(column.board_id == created["id"] for column in new_board_columns)
 
         db.info["board_id"] = 1

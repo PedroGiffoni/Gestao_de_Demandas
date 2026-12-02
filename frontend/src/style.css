@@ -229,27 +229,17 @@ small {
   gap: 24px;
   min-width: 0;
 }
-.header-board-switcher {
+.page-board-selection {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 170px;
-  margin-inline: auto 12px;
-  color: #fff;
-  font-size: .78rem;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  margin: 0 0 16px;
 }
-.header-board-switcher span { white-space: nowrap; opacity: .88; }
-.header-board-switcher select {
-  width: min(260px, 24vw);
-  min-width: 150px;
-  min-height: 36px;
-  border: 1px solid rgb(255 255 255 / 35%);
-  border-radius: 8px;
-  padding: 6px 30px 6px 10px;
-  color: #fff;
-  background: rgb(255 255 255 / 12%);
+.page-board-selection label {
+  width: min(100%, 320px);
+  margin: 0;
 }
-.header-board-switcher option { color: #202838; background: #fff; }
 .board-admin-list { display: grid; gap: 12px; margin-top: 20px; }
 .board-admin-card {
   display: flex;
@@ -269,9 +259,6 @@ small {
 .board-member-list label span { display: grid; gap: 3px; }
 .board-member-list small { color: var(--muted, #657080); line-height: 1.35; }
 @media (max-width: 760px) {
-  .header-board-switcher { min-width: 0; margin: 0 6px 0 auto; }
-  .header-board-switcher span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .header-board-switcher select { width: min(34vw, 190px); min-width: 120px; }
   .board-admin-card { align-items: stretch; flex-direction: column; }
 }
 .official-logo {

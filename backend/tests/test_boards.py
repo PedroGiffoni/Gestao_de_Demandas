@@ -51,9 +51,15 @@ def test_board_isolation_and_supplier_assignment_scope(clients):
     assert other_supplier.status_code == 201, other_supplier.text
 
     admin = clients["admin"]
+    admin.headers["X-Board-ID"] = "1"
     assert admin.get(f"{P}/tasks/{own.json()['id']}").status_code == 404
+    assert admin.get(P + "/dashboard").json()["planned"] == 0
+    assert admin.get(P + "/reports/preview").json()["items"] == []
     admin.headers["X-Board-ID"] = str(board_id)
     assert admin.get(f"{P}/tasks/{own.json()['id']}").status_code == 200
+    assert admin.get(P + "/dashboard").json()["planned"] == 2
+    report = admin.get(P + "/reports/preview").json()
+    assert {item["id"] for item in report["items"]} == {own.json()["id"], other_supplier.json()["id"]}
     columns = admin.get(P + "/board/columns").json()
     assert {column["key"] for column in columns} >= {"backlog", "todo", "production", "review", "done"}
 

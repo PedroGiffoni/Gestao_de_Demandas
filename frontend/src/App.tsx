@@ -264,6 +264,11 @@ export default function App() {
     },
     retry: false,
   });
+  const boards = useQuery({
+    queryKey: ["boards"],
+    queryFn: () => api<{ id: number; name: string }[]>("/boards"),
+    enabled: account !== null,
+  });
   const run: Run = async (action) => {
     const trigger = document.activeElement as HTMLElement | null;
     setBusy(true);
@@ -423,6 +428,23 @@ export default function App() {
               </button>
             </div>
           )}
+          <div className="page-board-selection">
+            <Label title="Quadro ativo">
+              <select
+                value={account.active_board_id}
+                disabled={busy || !boards.data || boards.data.length < 2}
+                onChange={(event) => {
+                  setActiveBoardId(Number(event.target.value));
+                  window.location.reload();
+                }}
+              >
+                {boards.isError && !boards.data && <option value={account.active_board_id}>Quadro atual</option>}
+                {boards.isPending && <option value={account.active_board_id}>Carregando quadros…</option>}
+                {boards.data?.map((board) => <option key={board.id} value={board.id}>{board.name}</option>)}
+              </select>
+            </Label>
+            {boards.isError && <button onClick={() => void boards.refetch()}>Recarregar quadros</button>}
+          </div>
           <fieldset className="filters">
             <legend>Filtros de acompanhamento</legend>
             <Label title="Sprint">
@@ -628,7 +650,7 @@ export default function App() {
                             setJqlApplied("");
                             setReportReset((value) => value + 1);
                             setNotice(
-                              "Relatório completo: todos os dados disponíveis, sem filtros de seleção.",
+                              "Relatório completo do quadro ativo, sem filtros de seleção.",
                             );
                           }
                         : undefined
@@ -676,9 +698,10 @@ const dashboardColors = ["#2459bd", "#3983c7", "#63a6db", "#0e7d62", "#df9d16", 
 function Dashboard({ query, account, run }: { query: string; account: Account; run: Run }) {
   const supplierNames = useQueryClient().getQueryData<Supplier[]>(["suppliers"]) ?? [];
   const dashboards = useQuery({ queryKey: ["dashboard-dashboards"], queryFn: () => api<DashboardRecord[]>("/dashboard/dashboards"), enabled: account.role !== "supplier" });
-  const storageKey = `gestao-dashboard:${account.id}`;
+  const legacyStorageKey = `gestao-dashboard:${account.id}`;
+  const storageKey = `${legacyStorageKey}:${account.active_board_id}`;
   const [selectedDashboardId, setSelectedDashboardId] = useState<number | null>(() => {
-    const saved = Number(localStorage.getItem(storageKey));
+    const saved = Number(localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey));
     return Number.isSafeInteger(saved) && saved > 0 ? saved : null;
   });
   const [addingDashboard, setAddingDashboard] = useState(false);

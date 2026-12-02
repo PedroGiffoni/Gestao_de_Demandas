@@ -1,13 +1,15 @@
 let csrf = "";
+let activeBoardId: number | null | undefined;
 const BOARD_STORAGE_KEY = "os-manager-active-board";
 export function setActiveBoardId(identity: number | null) {
+  activeBoardId = identity;
   if (identity === null) localStorage.removeItem(BOARD_STORAGE_KEY);
   else localStorage.setItem(BOARD_STORAGE_KEY, String(identity));
 }
 function boardHeaders(path: string): Record<string, string> {
   if (path === "/auth/login" || path === "/boards") return {};
-  const identity = localStorage.getItem(BOARD_STORAGE_KEY);
-  return identity ? { "X-Board-ID": identity } : {};
+  const identity = activeBoardId === undefined ? localStorage.getItem(BOARD_STORAGE_KEY) : activeBoardId;
+  return identity ? { "X-Board-ID": String(identity) } : {};
 }
 export function setCsrf(value: string) {
   csrf = value;
