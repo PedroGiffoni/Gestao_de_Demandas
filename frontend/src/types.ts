@@ -101,7 +101,7 @@ export const stages: Record<string, string> = {
   backlog: "Backlog",
   todo: "A fazer",
   production: "Em produção",
-  review: "Em revisão",
+  review: "Homologação",
   done: "Concluído",
 };
 export const approvals: Record<string, string> = {

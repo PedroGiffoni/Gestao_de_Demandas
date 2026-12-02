@@ -12,6 +12,11 @@ def test_only_admin_can_create_boards_and_manage_members(clients):
     assert created.status_code == 201, created.text
     board_id = created.json()["id"]
     assert created.json()["members"][0]["username"] == "manager"
+    columns = clients["admin"].get(P + "/board/columns", headers={"X-Board-ID": str(board_id)})
+    assert columns.status_code == 200
+    blocked = [column for column in columns.json() if column["title"] == "Bloqueio"]
+    assert len(blocked) == 1
+    assert blocked[0]["is_system"] is False
 
     # Admin membership edits must work even while the selected context is another board.
     updated = clients["admin"].put(
@@ -61,3 +66,12 @@ def test_board_isolation_and_supplier_assignment_scope(clients):
     visible = supplier.get(P + "/tasks").json()
     assert [task["title"] for task in visible] == ["Atividade do novo quadro"]
     assert supplier.get(f"{P}/tasks/{other_supplier.json()['id']}").status_code == 404
+
+
+def test_rename_default_review_column(clients):
+    admin = clients["admin"]
+    renamed = admin.put(f"{P}/board/columns/review", json={"title": "Validação do cliente"})
+    assert renamed.status_code == 200, renamed.text
+    assert renamed.json()["key"] == "review"
+    columns = admin.get(P + "/board/columns").json()
+    assert next(column for column in columns if column["key"] == "review")["title"] == "Validação do cliente"

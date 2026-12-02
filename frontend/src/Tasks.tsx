@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { HistoryTimeline } from "./HistoryTimeline";
 import { hourInput } from "./types";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, GripVertical, Plus, Trash2, X } from "lucide-react";
@@ -532,7 +533,8 @@ function Column({
               </label>
               <button aria-label={`Mover ${title} para a esquerda`} disabled={isFirst} onClick={() => onMove(-1)}><ArrowLeft size={14} aria-hidden="true" /></button>
               <button aria-label={`Mover ${title} para a direita`} disabled={isLast} onClick={() => onMove(1)}><ArrowRight size={14} aria-hidden="true" /></button>
-              {status.startsWith("custom_") && <><button aria-label={`Editar ${title}`} onClick={onEdit}>✎</button><button aria-label={`Excluir ${title}`} onClick={onDelete}><Trash2 size={13} aria-hidden="true" /></button></>}
+              <button aria-label={`Editar ${title}`} onClick={onEdit}>✎</button>
+              {status.startsWith("custom_") && <button aria-label={`Excluir ${title}`} onClick={onDelete}><Trash2 size={13} aria-hidden="true" /></button>}
             </div>
           </>}
           {summary && <small className="kanban-column-sum">{summary}</small>}
@@ -843,6 +845,7 @@ export function Board({
       <div className="section-title">
         <h2 id="kanban-heading">Quadro Kanban</h2>
         <span>Arraste pela alça ou abra o card para mover pelo menu.</span>
+        {account.role === "admin" && <Link to="/quadros">Quadros e acessos</Link>}
       </div>
       <ViewTools views={viewQuery.data ?? []} activeId={activeViewId} currentUserId={account.id} layout={layout} query={filterQuery} advancedQuery={advancedQuery} groupBy={groupBy} sortBy={sortBy} zoom={zoom} fields={availableFields} visibleFields={displayedFields} sliceBy={sliceBy} sliceValue={sliceValue} sliceOptions={sliceOptions} sumBy={sumBy} descending={descending} financial={account.role !== "supplier" && account.permissions.includes("view_financial")} shared={sharedView} sharedRoles={sharedRoles} sharedGroupIds={sharedGroupIds} groups={shareGroups.data ?? []} canShare={account.permissions.includes("manage_planning")}
           onSelect={selectView} onLayout={setLayout} onQuery={setFilterQuery} onAdvancedQuery={setAdvancedQuery} onGroup={setGroupBy} onSort={setSortBy} onZoom={setZoom}

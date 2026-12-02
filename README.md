@@ -64,7 +64,7 @@ No Kanban, cada coluna reserva uma linha para o título. Quando as colunas ultra
 flowchart LR
     A[Backlog] --> B[A fazer]
     B --> C[Em produção]
-    C --> D[Em revisão]
+    C --> D[Homologação]
     D --> E[Concluído]
     E -. Reabertura autorizada .-> D
     D -. Horas rejeitadas: corrigir e reenviar .-> D
@@ -97,9 +97,10 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 ### Kanban, views e consultas
 
 - Ao redimensionar a janela, o quadro ajusta as colunas ao espaço disponível e mantém títulos e controles legíveis. Quando a barra de navegação aparecer, use Tab para focá-la e as setas para rolar o quadro.
-- Fluxo nativo sequencial: Backlog → A fazer → Em produção → Em revisão → Concluído. Pulos e retornos não autorizados são bloqueados no servidor.
+- Fluxo nativo sequencial: Backlog → A fazer → Em produção → Homologação → Concluído. Pulos e retornos não autorizados são bloqueados no servidor.
 - Arrastar cards com prévia que acompanha o cursor; também é possível mover por menu/teclado. A ordem e a etapa são persistidas com controle de concorrência.
-- Administradores e gestores podem adicionar, renomear e reordenar colunas adicionais. Colunas nativas não podem ser removidas ou renomeadas; colunas extras não dispensam regras de horas e aprovação.
+- **Bloqueio** vem configurada como uma coluna adicional para sinalizar cards impedidos de avançar.
+- Administradores e gestores podem adicionar, renomear e reordenar colunas. Colunas adicionais podem ser excluídas quando estiverem vazias. Os nomes das colunas do fluxo padrão podem ser alterados sem afetar as regras de horas e aprovação.
 - Views pessoais por quadro: **Quadro, Tabela, Linha do tempo e Calendário**. É possível criar, renomear, ordenar e remover views próprias.
 - Filtros rápidos salvos e consulta avançada segura, com operadores lógicos, comparações, `IN`, valores vazios, ordenação e funções allowlistadas, incluindo `currentUser()`, `openSprints()`, `closedSprints()` e `linkedIssues()`.
 - Agrupamento, ordenação, recorte e totalização em views compatíveis; tabela de resultados permite escolher colunas. Filtros rápidos são uma sintaxe simples local, não a reprodução completa da linguagem JQL do Jira.

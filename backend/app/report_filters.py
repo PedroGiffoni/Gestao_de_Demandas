@@ -13,7 +13,7 @@ STATUSES = {
     "backlog": "Backlog",
     "todo": "A fazer",
     "production": "Em produção",
-    "review": "Em revisão",
+    "review": "Homologação",
     "done": "Concluído",
 }
 

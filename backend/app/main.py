@@ -379,6 +379,16 @@ def create_board(data: BoardInput, user=Depends(current_user), db=Depends(get_db
             view_order=column.view_order,
             wip_limit=column.wip_limit,
         ))
+    if not any(column.key == "custom_blocked" or column.title.strip().casefold() == "bloqueio" for column in defaults):
+        db.add(KanbanColumn(
+            board_id=row.id,
+            key="custom_blocked",
+            title="Bloqueio",
+            is_system=False,
+            category="in_progress",
+            workflow_order=max((column.workflow_order for column in defaults), default=0) + 100,
+            view_order=max((column.view_order for column in defaults), default=-1) + 1,
+        ))
     audit(db, user, "board", row.id, "created", name=row.name, members=data.user_ids)
     db.commit()
     return next(board for board in board_list_payload(db, user) if board["id"] == row.id)
@@ -2535,13 +2545,13 @@ def board_columns(user=Depends(current_user), db=Depends(get_db)):
 def add_board_column(data: KanbanColumnCreate, user=Depends(current_user), db=Depends(get_db)):
     internal_manager(user)
     rows = list(db.scalars(select(KanbanColumn).order_by(KanbanColumn.workflow_order)))
-    last_custom = max((row.workflow_order for row in rows if not row.is_system), default=300)
+    last_order = max((row.workflow_order for row in rows), default=0)
     row = KanbanColumn(
         key="custom_" + uuid4().hex[:16],
         title=data.title,
         is_system=False,
         category="in_progress",
-        workflow_order=last_custom + 100,
+        workflow_order=last_order + 100,
         view_order=max((column.view_order for column in rows), default=-1) + 1,
     )
     db.add(row)
@@ -2582,8 +2592,6 @@ def rename_board_column(
     row = get_column(db, key)
     if not row:
         fail("Coluna não encontrada.", 404)
-    if data.title is not None and row.is_system and data.title != row.title:
-        fail("As colunas estruturais não podem ser renomeadas.")
     if data.category is not None and ((key == "done") != (data.category == "done")):
         fail("A categoria Concluído é reservada à coluna estrutural Concluído.")
     previous = {"title": row.title, "category": row.category, "wip_limit": row.wip_limit}

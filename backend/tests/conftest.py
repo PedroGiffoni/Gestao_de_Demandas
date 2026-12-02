@@ -98,7 +98,7 @@ def clients(tmp_path, monkeypatch):
                 KanbanColumn(key="backlog", title="Backlog", is_system=True, category="todo", workflow_order=0, view_order=0),
                 KanbanColumn(key="todo", title="A fazer", is_system=True, category="todo", workflow_order=100, view_order=1),
                 KanbanColumn(key="production", title="Em produção", is_system=True, category="in_progress", workflow_order=200, view_order=2),
-                KanbanColumn(key="review", title="Em revisão", is_system=True, category="in_progress", workflow_order=300, view_order=3),
+                KanbanColumn(key="review", title="Homologação", is_system=True, category="in_progress", workflow_order=300, view_order=3),
                 KanbanColumn(key="done", title="Concluído", is_system=True, category="done", workflow_order=1000, view_order=4),
             ]
         )
