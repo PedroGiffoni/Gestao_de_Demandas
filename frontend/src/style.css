@@ -879,6 +879,29 @@ table caption {
   border: 0;
   flex-shrink: 0;
 }
+.kanban-scroll-area { min-width: 0; }
+.kanban-scroll-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+.kanban-scroll-navigation label {
+  margin: 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
+}
+.kanban-scroll-navigation input {
+  flex: 1 1 12rem;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: hsl(var(--primary));
+}
+.kanban-scroll-area:has(input[type="range"]:focus) > .kanban { scroll-snap-type: none; }
 .kanban {
   display: flex;
   gap: 14px;

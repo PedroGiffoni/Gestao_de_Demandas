@@ -542,6 +542,65 @@ function Column({
     </section>
   );
 }
+function KanbanScrollArea({ children }: { children: React.ReactNode }) {
+  const boardRef = useRef<HTMLDivElement>(null);
+  const [limits, setLimits] = useState({ position: 0, maximum: 0 });
+
+  useEffect(() => {
+    const board = boardRef.current;
+    if (!board) return;
+    const sync = () => {
+      const maximum = Math.max(0, board.scrollWidth - board.clientWidth);
+      const position = Math.min(maximum, Math.max(0, Math.round(board.scrollLeft)));
+      setLimits((current) => current.position === position && current.maximum === maximum
+        ? current
+        : { position, maximum });
+    };
+    const observer = new ResizeObserver(sync);
+    const observeColumns = () => {
+      observer.disconnect();
+      observer.observe(board);
+      for (const column of board.children) observer.observe(column);
+      sync();
+    };
+    const changes = new MutationObserver(observeColumns);
+    changes.observe(board, { childList: true });
+    board.addEventListener("scroll", sync, { passive: true });
+    observeColumns();
+    return () => {
+      changes.disconnect();
+      observer.disconnect();
+      board.removeEventListener("scroll", sync);
+    };
+  }, []);
+
+  return (
+    <div className="kanban-scroll-area">
+      {limits.maximum > 0 && (
+        <div className="kanban-scroll-navigation">
+          <label htmlFor="kanban-scroll-position">Navegar pelas colunas</label>
+          <input
+            id="kanban-scroll-position"
+            type="range"
+            min={0}
+            max={limits.maximum}
+            value={limits.position}
+            aria-controls="kanban-columns"
+            aria-valuetext={`${Math.round(limits.position / limits.maximum * 100)}% do percurso`}
+            onChange={(event) => {
+              const board = boardRef.current;
+              if (board) board.scrollLeft = event.currentTarget.valueAsNumber;
+            }}
+          />
+        </div>
+      )}
+      <div id="kanban-columns" className="kanban" ref={boardRef} role="region" aria-labelledby="kanban-heading" tabIndex={0}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function Board({
   query,
   suppliers = [],
@@ -814,7 +873,7 @@ export function Board({
           onDragStart={onDragStart}
           onDragCancel={() => setActiveTask(null)}
         >
-          <div className="kanban" role="region" aria-labelledby="kanban-heading" tabIndex={0}>
+          <KanbanScrollArea>
             {columns.map((column, columnIndex) => (
               <Column
                 key={column.key}
@@ -870,7 +929,7 @@ export function Board({
               </Column>
             ))}
             {canManage && <button className="kanban-add-column" aria-label="Adicionar coluna ao Kanban" title="Adicionar coluna" onClick={addColumn}><Plus size={22} aria-hidden="true" /></button>}
-          </div>
+          </KanbanScrollArea>
           <DragOverlay dropAnimation={{ duration: 180, easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)" }}>
             {activeTask ? (
               <article className="kanban-card kanban-card-overlay" aria-hidden="true">

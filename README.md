@@ -56,7 +56,7 @@ A experiência visual segue a referência Sebrae Ceará fornecida para o projeto
 | **Permissões granulares** — papel, concessões e acesso por quadro | **Views** — quadro, tabela, linha do tempo e calendário; filtros persistidos | **Exportações** — Excel, PDF e HTML, seguindo filtros e permissões |
 | **Planejamento** — releases, componentes, dependências e capacidade de equipe | **Workflows e automações** — regras visuais, gatilhos, condições, ações e auditoria | **Histórico auditável** — autoria, instante e diferenças por alteração de negócio |
 
-No Kanban, cada coluna reserva uma linha para o título. Em telas estreitas, navegue pelas colunas com a rolagem horizontal do quadro ou use Tab para focá-lo e as setas para rolar.
+No Kanban, cada coluna reserva uma linha para o título. Quando as colunas ultrapassam a largura da tela, use a barra **Navegar pelas colunas** acima do quadro para chegar às etapas à direita.
 
 ### Um fluxo, diferentes responsabilidades
 
@@ -96,7 +96,7 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 
 ### Kanban, views e consultas
 
-- Ao redimensionar a janela, o quadro ajusta as colunas ao espaço disponível e mantém títulos e controles legíveis. Quando necessário, role horizontalmente dentro do quadro. Pelo teclado, use Tab para focar o quadro e as setas para navegar pelas colunas.
+- Ao redimensionar a janela, o quadro ajusta as colunas ao espaço disponível e mantém títulos e controles legíveis. Quando a barra de navegação aparecer, use Tab para focá-la e as setas para rolar o quadro.
 - Fluxo nativo sequencial: Backlog → A fazer → Em produção → Em revisão → Concluído. Pulos e retornos não autorizados são bloqueados no servidor.
 - Arrastar cards com prévia que acompanha o cursor; também é possível mover por menu/teclado. A ordem e a etapa são persistidas com controle de concorrência.
 - Administradores e gestores podem adicionar, renomear e reordenar colunas adicionais. Colunas nativas não podem ser removidas ou renomeadas; colunas extras não dispensam regras de horas e aprovação.
