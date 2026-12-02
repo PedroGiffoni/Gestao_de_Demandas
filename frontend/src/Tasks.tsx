@@ -782,7 +782,7 @@ export function Board({
   return (
     <>
       <div className="section-title">
-        <h2>Quadro Kanban</h2>
+        <h2 id="kanban-heading">Quadro Kanban</h2>
         <span>Arraste pela alça ou abra o card para mover pelo menu.</span>
       </div>
       <ViewTools views={viewQuery.data ?? []} activeId={activeViewId} currentUserId={account.id} layout={layout} query={filterQuery} advancedQuery={advancedQuery} groupBy={groupBy} sortBy={sortBy} zoom={zoom} fields={availableFields} visibleFields={displayedFields} sliceBy={sliceBy} sliceValue={sliceValue} sliceOptions={sliceOptions} sumBy={sumBy} descending={descending} financial={account.role !== "supplier" && account.permissions.includes("view_financial")} shared={sharedView} sharedRoles={sharedRoles} sharedGroupIds={sharedGroupIds} groups={shareGroups.data ?? []} canShare={account.permissions.includes("manage_planning")}
@@ -814,7 +814,7 @@ export function Board({
           onDragStart={onDragStart}
           onDragCancel={() => setActiveTask(null)}
         >
-          <div className="kanban">
+          <div className="kanban" role="region" aria-labelledby="kanban-heading" tabIndex={0}>
             {columns.map((column, columnIndex) => (
               <Column
                 key={column.key}

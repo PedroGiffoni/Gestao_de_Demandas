@@ -889,8 +889,10 @@ table caption {
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
 }
+.kanban:focus-visible { outline-offset: 2px; }
 .kanban-column {
-  flex: 0 0 clamp(288px, 25vw, 340px);
+  flex: 1 0 min(100%, clamp(18rem, 31%, 21rem));
+  max-width: 25rem;
   min-width: 0;
   box-sizing: border-box;
   background: hsl(var(--muted) / 0.55);
@@ -944,10 +946,9 @@ table caption {
 }
 .kanban-column-controls { display:flex; align-items:center; flex-wrap:wrap; gap:7px; min-width:0; }
 .kanban-column-category {
-  flex:1 1 105px;
-  width:100%;
-  max-width:140px;
-  min-width:0;
+  flex: 1 0 8.5rem;
+  min-width: 0;
+  max-width: 100%;
   min-height:30px;
   padding:4px 6px;
   font-size:12px;
@@ -1004,7 +1005,8 @@ table caption {
 }
 .kanban-column-sum { flex:1 0 100%; min-width:0; color:hsl(var(--muted-foreground)); overflow-wrap:anywhere; }
 .kanban-card {
-  min-width:0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 16px;
   background: hsl(var(--card));
   border: 1px solid hsl(var(--border));
@@ -1088,7 +1090,13 @@ table caption {
 .view-tab.active { color: hsl(var(--primary)); border-color: hsl(var(--primary)); background: hsl(var(--accent)); }
 .project-view-controls { align-items: end; }
 .project-view-controls label, .project-view-save label { display: grid; gap: 4px; font-size: 12px; color: hsl(var(--muted-foreground)); }
-.project-view-controls input, .project-view-controls select, .project-view-save input { min-width: 130px; }
+.project-view-controls > label, .project-view-save > label { min-width: 0; max-width: 100%; }
+.project-view-controls input, .project-view-controls select, .project-view-save input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.project-view-tools { overflow-wrap: anywhere; }
 .project-view-controls .project-filter-search { flex: 1 1 280px; }
 .project-view-controls .project-filter-search input { width: 100%; }
 .project-query-help { flex: 1 1 100%; margin-top: -4px; color: hsl(var(--muted-foreground)); font-size: 12px; }
@@ -1116,16 +1124,14 @@ table caption {
   .project-view-controls { align-items:stretch; }
   .project-view-controls > label { flex:1 1 140px; min-width:0; }
   .project-view-controls .project-filter-search { flex:1 1 100%; }
-  .project-view-controls input,.project-view-controls select,.project-view-save input { box-sizing:border-box; min-width:0; max-width:100%; }
   .project-query-help,.project-filter-help { overflow-wrap:anywhere; }
   .project-view-save { align-items:stretch; }
   .project-view-save > * { flex:1 1 140px; min-width:0; }
   .kanban { gap:10px; }
-  .kanban-column { flex-basis:clamp(280px, 86vw, 330px); padding:11px; }
+  .kanban-column { padding: 11px; }
   .kanban-column-tools { gap:3px; }
   .kanban-column-tools button { min-width:30px; min-height:30px; }
   .kanban-card { padding:13px; }
-  .kanban-card .card-title { overflow-wrap:anywhere; }
 }
 .automation-action-sequence { display: grid; gap: 8px; grid-column: 1 / -1; padding: 14px; border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--muted) / .22); }
 .automation-action-sequence ol { display: grid; gap: 6px; margin: 0; padding-left: 24px; }
