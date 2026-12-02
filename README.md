@@ -6,7 +6,7 @@
 
 **Demandas · Scrum · Kanban · Fornecedores · Horas · Análises**
 
-## 🌐 [ABRIR A APLICAÇÃO → os-manager-phi.vercel.app](https://os-manager-phi.vercel.app)
+## 🌐 [ABRIR A DEMONSTRAÇÃO PÚBLICA → os-manager-phi.vercel.app](https://os-manager-phi.vercel.app)
 
 [![Aplicação online](https://img.shields.io/badge/ABRIR_APLICAÇÃO-005EB8?style=for-the-badge&logo=vercel&logoColor=white)](https://os-manager-phi.vercel.app)
 [![Documentação da API](https://img.shields.io/badge/EXPLORAR_API-102A43?style=for-the-badge&logo=fastapi&logoColor=white)](https://os-manager-api.onrender.com/api/docs)
@@ -35,7 +35,7 @@
 > [!IMPORTANT]
 > **O ambiente publicado é uma demonstração para testes.** O backend usa PostgreSQL Free no Render, com expiração informada pelo provedor em **06/12/2026**. Utilize apenas dados fictícios e exporte o que precisar antes dessa data. A primeira resposta pode demorar quando o serviço estiver suspenso.
 >
-> Este README descreve a versão de trabalho da branch `paridade-jira-v1-0`, incluindo a separação por quadros e o uso de PostgreSQL local. O link público acima pode estar em uma versão anterior até que as alterações desta branch sejam enviadas e implantadas; a URL estável, por si só, não confirma que recebeu esta versão.
+> A branch `main` é a referência do projeto. A Vercel publica o frontend a partir dela no endereço estável acima. O backend usa a mesma branch no Render, com deploy manual. [Verificar a disponibilidade da API](https://os-manager-phi.vercel.app/api/v1/health).
 
 ## ✦ Uma visão compartilhada do trabalho
 
@@ -216,8 +216,8 @@ Menu móvel com fechamento por Escape, foco contido e retorno ao controle de ori
 ### 1. Obtenha a versão desta atualização
 
 ```powershell
-git clone --branch paridade-jira-v1-0 https://github.com/PedroGiffoni/OS_Manager.git
-cd OS_Manager
+git clone --branch main https://github.com/PedroGiffoni/Gestao_de_Demandas.git
+cd Gestao_de_Demandas
 ```
 
 ### 2. Prepare o ambiente com dados fictícios
@@ -337,7 +337,7 @@ flowchart TB
 | **Execução** | PostgreSQL no Compose local; API e interface no host ou stack completa via Compose |
 
 ```text
-OS_Manager/
+Gestao_de_Demandas/
 ├── backend/
 │   ├── app/              # API, segurança, regras, persistência e análises
 │   ├── migrations/       # Evolução do esquema via Alembic
@@ -506,7 +506,7 @@ Retornos de etapa seguem uma matriz conservadora; troca de fornecedor em execuç
 
 ### Planeje com clareza. Acompanhe com contexto. Entregue com histórico.
 
-**[🌐 Acessar demonstração pública](https://os-manager-phi.vercel.app)** &nbsp;·&nbsp; **[Código no GitHub · branch paridade-jira-v1-0](https://github.com/PedroGiffoni/OS_Manager/tree/paridade-jira-v1-0)** &nbsp;·&nbsp; **[Voltar ao início ↑](#gestão-de-demandas)**
+**[🌐 Acessar demonstração pública](https://os-manager-phi.vercel.app)** &nbsp;·&nbsp; **[Código no GitHub · branch main](https://github.com/PedroGiffoni/Gestao_de_Demandas/tree/main)** &nbsp;·&nbsp; **[Voltar ao início ↑](#gestão-de-demandas)**
 
 <sub>Projeto anteriormente denominado OS Manager. Identificadores técnicos do repositório e da infraestrutura foram preservados.</sub>
 
