@@ -512,9 +512,14 @@ export function Administration({ run }: { run: Run }) {
     queryKey: ["permissions"],
     queryFn: () => api<string[]>("/permissions"),
   });
+  const groups = useQuery({ queryKey: ["user-groups"], queryFn: () => api<any[]>("/user-groups") });
   const [role, setRole] = useState("supplier");
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<any>(null);
+  const [groupEditing, setGroupEditing] = useState<any>(null);
+  const [groupName, setGroupName] = useState("");
+  const [groupDescription, setGroupDescription] = useState("");
+  const [groupMemberIds, setGroupMemberIds] = useState<number[]>([]);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
@@ -528,6 +533,17 @@ export function Administration({ run }: { run: Run }) {
         });
       setEditing(null);
       setSelected([]);
+    });
+  };
+  const submitGroup = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    run(async () => {
+      let saved: any;
+      const payload = { name: groupName.trim(), description: groupDescription.trim(), active: groupEditing?.active ?? true };
+      if (groupEditing) saved = await api(`/user-groups/${groupEditing.id}`, "PUT", payload);
+      else saved = await api<any>("/user-groups", "POST", payload);
+      await api(`/user-groups/${saved.id}/members`, "PUT", { user_ids: groupMemberIds });
+      setGroupEditing(null); setGroupName(""); setGroupDescription(""); setGroupMemberIds([]);
     });
   };
   return (
@@ -642,6 +658,71 @@ export function Administration({ run }: { run: Run }) {
           </tbody>
         </table>
       </div>
+      <section className="inline-form" aria-labelledby="groups-title">
+        <h3 id="groups-title">Grupos internos</h3>
+        <p>Grupos organizam a visibilidade de visualizações e widgets compartilhados. Contas de fornecedores não podem entrar nesses grupos.</p>
+        <form className="form-grid" onSubmit={submitGroup}>
+          <Label title="Nome do grupo"><input value={groupName} onChange={(event) => setGroupName(event.target.value)} minLength={2} maxLength={100} required placeholder="Ex.: Núcleo de Produto" /></Label>
+          <Label title="Descrição"><input value={groupDescription} onChange={(event) => setGroupDescription(event.target.value)} maxLength={500} /></Label>
+          <Label title="Membros internos"><select multiple value={groupMemberIds.map(String)} onChange={(event) => setGroupMemberIds(Array.from(event.target.selectedOptions, (option) => Number(option.value)))}>{(users.data ?? []).filter((user) => user.role !== "supplier" && user.active).map((user) => <option key={user.id} value={user.id}>{user.username} · {user.role}</option>)}</select></Label>
+          <div className="actions"><button className="primary" disabled={!groupName.trim()}>{groupEditing ? "Salvar grupo" : "Criar grupo"}</button>{groupEditing && <button type="button" onClick={() => { setGroupEditing(null); setGroupName(""); setGroupDescription(""); setGroupMemberIds([]); }}>Cancelar</button>}</div>
+        </form>
+        {groups.isPending ? <Empty>Carregando grupos…</Empty> : groups.isError ? <Empty>{groups.error.message}</Empty> : <div className="planning-list">{groups.data.map((group) => <article className="planning-item" key={group.id}><div><strong>{group.name}</strong><p>{group.description || "Sem descrição"}</p><small>{group.members.map((member: any) => member.username).join(", ") || "Sem membros"} · {group.active ? "Ativo" : "Inativo"}</small></div><div className="actions">{group.active && <button onClick={() => { setGroupEditing(group); setGroupName(group.name); setGroupDescription(group.description); setGroupMemberIds(group.members.map((member: any) => member.id)); }}>Editar</button>}<button className={group.active ? "danger" : ""} onClick={() => run(() => api(`/user-groups/${group.id}`, "PUT", { name: group.name, description: group.description, active: !group.active }))}>{group.active ? "Desativar" : "Reativar"}</button></div></article>)}</div>}
+      </section>
     </section>
   );
+}
+
+type ManagedBoard = { id: number; name: string; description: string; active: boolean; members: { id: number; username: string; role: string; active: boolean }[] };
+type ManagedUser = { id: number; username: string; role: string; active: boolean };
+
+export function BoardAdministration({ run }: { run: Run }) {
+  const boards = useQuery({ queryKey: ["boards"], queryFn: () => api<ManagedBoard[]>("/boards") });
+  const users = useQuery({ queryKey: ["users"], queryFn: () => api<ManagedUser[]>("/users") });
+  const [editing, setEditing] = useState<ManagedBoard | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [selected, setSelected] = useState<number[]>([]);
+  const startCreate = () => { setEditing(null); setSelected([]); setCreating(true); };
+  const startEdit = (board: ManagedBoard) => {
+    setEditing(board); setSelected(board.members.map((member) => member.id)); setCreating(false);
+  };
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const values = new FormData(event.currentTarget);
+    run(async () => {
+      await api(editing ? `/boards/${editing.id}` : "/boards", editing ? "PUT" : "POST", {
+        name: String(values.get("name") ?? "").trim(),
+        description: String(values.get("description") ?? "").trim(),
+        user_ids: selected,
+      });
+      setEditing(null); setCreating(false); setSelected([]);
+    });
+  };
+  const open = creating || editing !== null;
+  return <section className="panel board-administration">
+    <div className="section-title">
+      <div><span className="eyebrow">CONFIGURAÇÃO DO ESPAÇO</span><h2>Quadros e acessos</h2><p className="muted">Cada quadro tem cards, sprints, colunas e configurações isolados. Somente administradores podem criar quadros ou alterar seus membros.</p></div>
+      {!open && <button className="primary" onClick={startCreate}>+ Criar quadro</button>}
+    </div>
+    {open && <form className="inline-form" onSubmit={submit}>
+      <h3>{editing ? `Editar acesso — ${editing.name}` : "Novo quadro"}</h3>
+      <div className="form-grid">
+        <Label title="Nome do quadro"><input name="name" minLength={2} maxLength={120} defaultValue={editing?.name} required placeholder="Ex.: Demandas internas" /></Label>
+        <Label title="Descrição"><input name="description" maxLength={1000} defaultValue={editing?.description} placeholder="Finalidade ou equipe responsável" /></Label>
+      </div>
+      <fieldset className="board-member-picker"><legend>Pessoas autorizadas</legend>
+        <p className="muted">Fornecedores também precisam estar selecionados aqui e continuarão vendo apenas os cards atribuídos a eles.</p>
+        <div className="board-member-list">{(users.data ?? []).filter((member) => member.active).map((member) => <label key={member.id}>
+          <input type="checkbox" checked={selected.includes(member.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, member.id] : current.filter((id) => id !== member.id))} />
+          <span><strong>{member.username}</strong><small>{({ admin: "Administrador · acesso global", manager: "Gestor", internal: "Usuário interno", supplier: "Fornecedor · somente cards atribuídos" } as Record<string, string>)[member.role] ?? member.role}</small></span>
+        </label>)}</div>
+      </fieldset>
+      <div className="actions"><button className="primary" disabled={users.isPending}>{editing ? "Salvar quadro e acessos" : "Criar quadro"}</button><button type="button" onClick={() => { setEditing(null); setCreating(false); setSelected([]); }}>Cancelar</button></div>
+    </form>}
+    {boards.isPending ? <Empty>Carregando quadros…</Empty> : boards.isError ? <Empty>Não foi possível carregar os quadros.</Empty> : <div className="board-admin-list">{(boards.data ?? []).map((board) => <article className="board-admin-card" key={board.id}>
+      <div><span className="badge">{board.id === 1 ? "Principal" : "Quadro"}</span><h3>{board.name}</h3><p>{board.description || "Sem descrição."}</p><small>{board.members.length} pessoa(s) com acesso direto</small></div>
+      <button onClick={() => startEdit(board)}>Gerenciar acessos</button>
+    </article>)}</div>}
+    {(boards.data?.length ?? 0) === 0 && <Empty>Nenhum quadro disponível.</Empty>}
+  </section>;
 }

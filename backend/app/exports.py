@@ -27,7 +27,7 @@ def build_export(format, rows, summary, financial, filters):
         [
             row["id"],
             row["title"],
-            LABELS[row["status"]],
+            LABELS.get(row["status"], row["status"]),
             row["estimated_minutes"],
             row["used_minutes"],
         ]
@@ -82,7 +82,7 @@ def build_export(format, rows, summary, financial, filters):
             metrics.append(["Definição", formula])
         metrics.column_dimensions["A"].width = 25
         metrics.column_dimensions["B"].width = 110
-        book.properties.creator = "OS Manager"
+        book.properties.creator = "Gestão de Demandas"
         book.save(buffer)
         media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     else:
@@ -91,7 +91,7 @@ def build_export(format, rows, summary, financial, filters):
         body.fontSize = 8
         body.leading = 11
         story = [
-            Paragraph("OS Manager · Relatório de atividades", styles["Title"]),
+            Paragraph("Gestão de Demandas · Relatório de atividades", styles["Title"]),
             Paragraph(escape(str(filters)), body),
             Spacer(1, 14),
         ]
@@ -108,7 +108,7 @@ def build_export(format, rows, summary, financial, filters):
         chart = VerticalBarChart()
         chart.x, chart.y, chart.width, chart.height = 40, 25, 580, 100
         chart.data = [[item["count"] for item in summary["by_status"]]]
-        chart.categoryAxis.categoryNames = [LABELS[item["status"]] for item in summary["by_status"]]
+        chart.categoryAxis.categoryNames = [LABELS.get(item["status"], item["status"]) for item in summary["by_status"]]
         chart.valueAxis.valueMin = 0
         chart.valueAxis.valueMax = max(1, max(item["count"] for item in summary["by_status"]))
         chart.bars[0].fillColor = colors.HexColor("#237e85")
@@ -141,8 +141,8 @@ def build_export(format, rows, summary, financial, filters):
             rightMargin=24,
             topMargin=25,
             bottomMargin=25,
-            title="OS Manager Relatório",
-            author="OS Manager",
+            title="Gestão de Demandas Relatório",
+            author="Gestão de Demandas",
         ).build(story)
         media = "application/pdf"
     buffer.seek(0)

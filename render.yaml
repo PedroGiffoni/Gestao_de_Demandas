@@ -1,4 +1,4 @@
-# Backend de TESTES; o plano free não preserva SQLite em reinícios.
+# Backend de TESTES; PostgreSQL Free temporário, exclusivo para dados fictícios.
 # Não contém disco pago, cartão, credenciais ou dados locais.
 services:
   - type: web
@@ -11,7 +11,7 @@ services:
     autoDeployTrigger: "off"
     envVars:
       - key: DATABASE_URL
-        value: sqlite:///./data/os_manager.db
+        sync: false # Render Dashboard: use the internal URL of os-manager-test-db (Ohio).
       - key: CLOUD_DEPLOYMENT
         value: "true"
       - key: COOKIE_SECURE
@@ -21,6 +21,6 @@ services:
       - key: TRUSTED_ORIGINS
         sync: false
       - key: OS_MANAGER_ALLOW_DEMO_SEED
-        value: "false"
+        sync: false # Enable only for the explicitly authorized fictitious test deployment.
       - key: OS_MANAGER_DEMO_PASSWORD
         sync: false

@@ -4,6 +4,7 @@ export interface Account {
   role: string;
   permissions: string[];
   csrf: string;
+  active_board_id: number;
 }
 export interface Field {
   id: string;
@@ -24,25 +25,41 @@ export interface Field {
   visible_to: string[];
   editable_by: string[];
 }
+export interface TaskLabel {
+  text: string;
+  color: string;
+}
 export interface Task {
   id: number;
   title: string;
   description: string;
+  work_type?: "epic" | "story" | "task" | "bug" | "subtask";
+  parent_id?: number | null;
+  release_ids?: number[];
+  component_ids?: number[];
+  links?: { id: number; task_id: number; direction: "incoming" | "outgoing"; type: string }[];
+  labels?: TaskLabel[];
   status: string;
+  status_title?: string;
+  resolution?: "Done" | "Fixed" | "Duplicate" | "Won't Do" | "Cannot Reproduce" | "Other" | null;
   priority: number;
   due: string | null;
+  planned_start?: string | null;
   supplier_id: number | null;
+  assignee_user_id?: number | null;
   sprint_id: number | null;
   estimated_minutes: number;
   used_minutes: number;
+  worklog_comment?: string;
   hours_version: number;
   approval: string;
   approval_reason?: string;
   version: number;
+  created_at?: string;
+  cost_cents?: number | null;
   fields: Field[];
   values: Record<string, any>;
   rate_cents?: number | null;
-  cost_cents?: number;
 }
 export interface Supplier {
   id: number;
@@ -61,6 +78,24 @@ export interface Sprint {
   state: string;
   owner_id: number;
   version: number;
+}
+export interface DevelopmentEvent {
+  id: number;
+  provider: "github" | "gitlab" | "bitbucket";
+  event_type: string;
+  summary: string;
+  url: string;
+  actor: string;
+  occurred_at: string | null;
+  received_at: string;
+  metadata: {
+    repository?: string;
+    branch?: string;
+    commit?: string;
+    pull_request?: string;
+    state?: string;
+    environment?: string;
+  };
 }
 export const stages: Record<string, string> = {
   backlog: "Backlog",

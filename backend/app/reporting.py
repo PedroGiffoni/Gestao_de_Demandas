@@ -1,6 +1,6 @@
 from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy import select
-from .models import Sprint, SprintTask, Audit, SchemaVersion
+from .models import Sprint, SprintTask, Audit, SchemaVersion, KanbanColumn
 from .repositories import filtered_tasks
 from .security import allowed
 from .services import task_payload, cost_cents
@@ -16,19 +16,30 @@ def records(
     starts=None,
     ends=None,
     field_context=None,
+    *,
+    jql="",
 ):
-    rows = list(
-        db.scalars(
-            filtered_tasks(
-                db,
-                user,
-                status=None,
-                sprint_id=sprint_id,
-                supplier_id=None if sprint_id else supplier_id,
-                starts=starts,
-                ends=ends,
-            )
+    task_query = filtered_tasks(
+        db,
+        user,
+        status=None,
+        sprint_id=sprint_id,
+        supplier_id=None if sprint_id else supplier_id,
+        starts=starts,
+        ends=ends,
+    )
+    if jql.strip():
+        from .query_language import apply_query
+
+        task_query = apply_query(
+            task_query,
+            jql,
+            allow_configuration_history=user.role == "admin",
+            actor_user_id=user.id,
+            actor_role=user.role,
         )
+    rows = list(
+        db.scalars(task_query)
     )
     sprint = db.get(Sprint, sprint_id) if sprint_id else None
     links = (
@@ -48,8 +59,19 @@ def records(
             payload["cost_cents"] = cost_cents(db, task, sprint_id)
         if sprint and sprint.state == "closed" and links[task.id].snapshot:
             snapshot = links[task.id].snapshot
+            closed_event = db.scalar(
+                select(Audit)
+                .where(
+                    Audit.entity == "sprint", Audit.entity_id == sprint_id, Audit.action == "close"
+                )
+                .order_by(Audit.id.desc())
+            )
+            payload["history_as_of"] = snapshot.get("closed_at") or (
+                closed_event.created_at if closed_event else None
+            )
             for key in [
                 "status",
+                "priority",
                 "estimated_minutes",
                 "used_minutes",
                 "approval",
@@ -57,6 +79,7 @@ def records(
                 "supplier_id",
                 "title",
                 "description",
+                "labels",
                 "due",
                 "completed_at",
             ]:
@@ -95,6 +118,7 @@ def records(
 
 
 def indicators(db, rows):
+    status_titles = {column.key: column.title for column in db.scalars(select(KanbanColumn))}
     done = sum(row["status"] == "done" for row in rows)
     with_due = [row for row in rows if row["status"] == "done" and row["due"]]
     on_time = 0
@@ -137,8 +161,9 @@ def indicators(db, rows):
         "on_time_percent": percent(on_time, len(with_due)),
         "completed_with_due": len(with_due),
         "by_status": [
-            {"status": status, "count": sum(row["status"] == status for row in rows)}
+            {"status": status, "label": status_titles.get(status, status), "count": sum(row["status"] == status for row in rows)}
             for status in ["backlog", "todo", "production", "review", "done"]
+            + sorted({row["status"] for row in rows} - {"backlog", "todo", "production", "review", "done"})
         ],
     }
     result["deviation_minutes"] = result["used_minutes"] - result["estimated_minutes"]

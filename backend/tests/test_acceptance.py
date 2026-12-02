@@ -84,11 +84,46 @@ def test_hours_transitions_and_snapshot(clients):
     assert approved["cost_cents"] == 96000
     assert decision(clients, task).status_code == 200
     assert move(clients, approved, "done", "supplier").status_code == 403
-    done = move(clients, approved, "done").json()
+    invalid_resolution = move(clients, approved, "done", resolution="Won't Fix")
+    assert invalid_resolution.status_code == 422
+    assert get(clients, approved)["status"] == "review"
+    done = move(clients, approved, "done", resolution="Fixed").json()
     assert done["status"] == "done"
-    reopened = move(clients, done, "review", reason="Correção autorizada").json()
+    assert done["resolution"] == "Fixed"
+    reopened = move(clients, done, "review", reason="CorreÃ§Ã£o autorizada").json()
     assert reopened["cost_cents"] == 0 and reopened["approval"] == "pending"
+    assert reopened["resolution"] is None
     assert hours(clients, reopened, 600, 420).status_code == 200
+
+
+def test_backward_transition_requires_explicit_workflow_rule(clients):
+    task = create(clients)
+    task = move(clients, task, "todo").json()
+    task = hours(clients, task, 600, 0).json()
+    task = move(clients, task, "production", "supplier").json()
+
+    denied = move(clients, task, "todo")
+    assert denied.status_code == 422
+    assert "retornos exigem uma transição configurada" in denied.text
+    assert get(clients, task)["status"] == "production"
+
+    configured = clients["admin"].post(
+        P + "/workflows/transitions",
+        json={"source": "production", "target": "todo", "roles": ["manager"]},
+    )
+    assert configured.status_code == 201, configured.text
+    returned = move(clients, task, "todo").json()
+    assert returned["status"] == "todo"
+    history = clients["admin"].get(
+        P + "/audit", params={"entity": "task", "identity": task["id"]}
+    )
+    assert history.status_code == 200
+    assert any(
+        event.get("action") == "status_changed"
+        and event.get("details", {}).get("origin") == "production"
+        and event.get("details", {}).get("destination") == "todo"
+        for event in history.json()
+    )
 
 
 def test_horizontal_financial_exports_and_csrf(clients):
@@ -102,9 +137,7 @@ def test_horizontal_financial_exports_and_csrf(clients):
     assert clients["supplier"].get(P + "/exports/xlsx?financial=true").status_code == 403
     assert "cost" not in clients["supplier"].get(P + "/dashboard").text
     response = clients["supplier"].get(P + "/exports/xlsx")
-    sheet = load_workbook(BytesIO(response.content)).active
-    assert sheet.max_row == 2
-    assert "Custo" not in str(list(sheet.values))
+    assert response.status_code == 403
     client = clients["admin"]
     token = client.headers.pop("X-CSRF-Token")
     assert client.post(P + "/tasks", json={"title": "CSRF"}).status_code == 403
@@ -173,7 +206,7 @@ def test_card_schema_preserves_values_and_native_rules(clients):
     task = create(clients)
     field = {
         "id": "evidence",
-        "label": "Evidência",
+        "label": "EvidÃªncia",
         "type": "short_text",
         "required_for": ["production"],
     }
@@ -233,7 +266,7 @@ def test_pdf_content_respects_financial_permission(clients):
     financial = clients["admin"].get(P + "/exports/pdf?financial=true")
     text = " ".join(page.extract_text() for page in PdfReader(BytesIO(financial.content)).pages)
     assert "96000" in text and "Custo aprovado" in text
-    operational = clients["supplier"].get(P + "/exports/pdf")
+    operational = clients["manager"].get(P + "/exports/pdf")
     text = " ".join(page.extract_text() for page in PdfReader(BytesIO(operational.content)).pages)
     assert "96000" not in text and "Custo aprovado" not in text and "centavos/hora" not in text
 
