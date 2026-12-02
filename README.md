@@ -53,6 +53,8 @@ A experiência visual segue a referência Sebrae Ceará fornecida para o projeto
 | **Permissões granulares** — papel e concessões explícitas | **Comentários e anexos** — colaboração vinculada à tarefa | **Relatórios filtráveis** — campos do card, exceto descrição, e exportações XLSX/PDF |
 | **Filtros JQL salvos** — consultas pessoais reutilizáveis e compartilhadas por papéis/grupos | **Automações auditáveis** — gatilhos por evento e agenda semanal/diária | **Dashboards configuráveis** — widgets com consulta avançada e escopo individual |
 
+No Kanban, cada coluna reserva uma linha para o título. Em telas estreitas, navegue pelas colunas com a rolagem horizontal do quadro ou use Tab para focá-lo e as setas para rolar.
+
 ### Um fluxo, diferentes responsabilidades
 
 ```mermaid
