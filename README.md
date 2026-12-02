@@ -56,6 +56,8 @@ A experiência visual segue a referência Sebrae Ceará fornecida para o projeto
 | **Permissões granulares** — papel, concessões e acesso por quadro | **Views** — quadro, tabela, linha do tempo e calendário; filtros persistidos | **Exportações** — Excel, PDF e HTML, seguindo filtros e permissões |
 | **Planejamento** — releases, componentes, dependências e capacidade de equipe | **Workflows e automações** — regras visuais, gatilhos, condições, ações e auditoria | **Histórico auditável** — autoria, instante e diferenças por alteração de negócio |
 
+No Kanban, cada coluna reserva uma linha para o título. Em telas estreitas, navegue pelas colunas com a rolagem horizontal do quadro ou use Tab para focá-lo e as setas para rolar.
+
 ### Um fluxo, diferentes responsabilidades
 
 ```mermaid
