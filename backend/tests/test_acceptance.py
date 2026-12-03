@@ -367,6 +367,16 @@ def test_monthly_html_uses_approved_cards_and_frozen_rates(clients):
     technical = data(admin.get(technical_url, params={**params, "financial": "true"}))
     assert technical["ativs"][0]["rateCents"] == 12000
     assert technical["ativs"][0]["costCents"] == 96000
+    catalogue = admin.get(P + "/catalog").json()
+    order_id = catalogue["orders"][0]["id"]
+    project_id = catalogue["projects"][0]["id"]
+    selected = {**params, "order_id": order_id, "project_id": project_id, "supplier_id": 1}
+    for url in (activity_url, technical_url):
+        filtered = data(admin.get(url, params=selected))
+        assert [row["id"] for row in filtered["ativs"]] == [f"card-{task['id']}"]
+        assert filtered["projetos"] == [{"nome": "Projeto de teste", "os": "OS 01"}]
+        assert data(admin.get(url, params={**selected, "project_id": 999999}))["ativs"] == []
+        assert data(admin.get(url, params={**selected, "supplier_id": 999999}))["ativs"] == []
     assert data(admin.get(technical_url, params=params))["financial"] is False
     assert admin.get(activity_url, params={**params, "financial": "true"}).status_code == 403
     assert clients["supplier"].get(activity_url, params=params).status_code == 403

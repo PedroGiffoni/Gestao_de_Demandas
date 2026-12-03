@@ -137,6 +137,7 @@ interface Report {
   backlog_oldest: Card[];
   sprints: Sprint[];
   summary: {
+    catalog_breakdown?: Record<"orders" | "projects" | "professionals", { name: string; cards: number; used_minutes: number }[]>;
     cards: number;
     complete_histories: number;
     open: number;
@@ -865,6 +866,24 @@ export function OperationalReports({
               value={num(data.summary.waiting_approval)}
             />
           </div>
+          {data.summary.catalog_breakdown && (
+            <section className="panel">
+              <h2>Atividades e horas registradas</h2>
+              {(["orders", "projects", "professionals"] as const).map((key) => {
+                const title = { orders: "Por O.S.", projects: "Por projeto", professionals: "Por profissional" }[key];
+                return <details key={key} open={key === "orders"}>
+                  <summary>{title}</summary>
+                  <div className="table-wrap"><table>
+                    <caption className="sr-only">{title}</caption>
+                    <thead><tr><th scope="col">Grupo</th><th scope="col">Cards</th><th scope="col">Horas registradas</th></tr></thead>
+                    <tbody>{data.summary.catalog_breakdown?.[key].map((group) => <tr key={group.name}>
+                      <th scope="row">{group.name}</th><td>{num(group.cards)}</td><td>{hours(group.used_minutes)}</td>
+                    </tr>)}</tbody>
+                  </table></div>
+                </details>;
+              })}
+            </section>
+          )}
           <section className="panel">
             <div
               className="analysis-tabs"

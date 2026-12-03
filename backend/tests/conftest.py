@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from app.db import Base, get_db
 from app.main import app
-from app.models import Role, Permission, User, Supplier, Rate, KanbanColumn, Dashboard, Board, BoardMember
+from app.models import Role, Permission, User, Supplier, Rate, KanbanColumn, Dashboard, Board, BoardMember, CatalogOrder, CatalogProject
 from app.security import PERMISSIONS
 
 REPORT_CARD_FIELDS = {
@@ -34,6 +34,10 @@ def clients(tmp_path, monkeypatch):
     Base.metadata.create_all(engine)
     factory = sessionmaker(engine, expire_on_commit=False)
     with factory.begin() as db:
+        order = CatalogOrder(code=REPORT_CARD_FIELDS["report_os"], name="O.S. de teste")
+        db.add(order)
+        db.flush()
+        db.add(CatalogProject(name=REPORT_CARD_FIELDS["report_project"], order_id=order.id))
         db.add_all([Role(id=r) for r in ["admin", "manager", "internal", "supplier"]])
         db.add_all([Permission(id=p) for p in PERMISSIONS])
         db.flush()

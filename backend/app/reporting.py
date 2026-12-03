@@ -1,6 +1,6 @@
 from decimal import Decimal, ROUND_HALF_UP
 from sqlalchemy import select
-from .models import Sprint, SprintTask, Audit, SchemaVersion, KanbanColumn
+from .models import CatalogOrder, CatalogProject, Sprint, SprintTask, Audit, SchemaVersion, KanbanColumn
 from .repositories import filtered_tasks
 from .security import allowed
 from .services import task_payload, cost_cents
@@ -18,6 +18,8 @@ def records(
     field_context=None,
     *,
     jql="",
+    order_id=None,
+    project_id=None,
 ):
     task_query = filtered_tasks(
         db,
@@ -27,6 +29,8 @@ def records(
         supplier_id=None if sprint_id else supplier_id,
         starts=starts,
         ends=ends,
+        order_id=order_id,
+        project_id=project_id,
     )
     if jql.strip():
         from .query_language import apply_query
@@ -50,11 +54,22 @@ def records(
         if sprint
         else {}
     )
+    project_ids = {task.project_id for task in rows if task.project_id is not None}
+    projects = {
+        project.id: (order.code, project.name)
+        for project, order in db.execute(
+            select(CatalogProject, CatalogOrder)
+            .join(CatalogOrder, CatalogProject.order_id == CatalogOrder.id)
+            .where(CatalogProject.id.in_(project_ids))
+        )
+    } if project_ids else {}
     result = []
     financial = user.role in {"admin", "manager"} and allowed(user, "view_financial")
     for task in rows:
         payload = task_payload(db, user, task)
         payload["creator_id"] = task.creator_id
+        if task.project_id in projects:
+            payload["report_os"], payload["report_project"] = projects[task.project_id]
         if sprint_id is not None and financial:
             payload["cost_cents"] = cost_cents(db, task, sprint_id)
         if sprint and sprint.state == "closed" and links[task.id].snapshot:

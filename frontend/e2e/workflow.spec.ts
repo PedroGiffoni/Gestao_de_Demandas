@@ -1,15 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
 const reportCardFields = {
   description: "Atividade técnica de teste",
-  report_os: "OS 01",
-  report_project: "Projeto de teste",
+  report_os: "OS 05",
+  report_project: "CDI",
   report_service: "Serviço de teste",
   supplier_id: 1,
 };
 async function fillMonthlyReportFields(page: Page) {
   await page.getByLabel("Descrição", { exact: true }).fill("Atividade de teste");
-  await page.getByLabel("O.S.", { exact: true }).fill("OS 01");
-  await page.getByLabel("Projeto", { exact: true }).fill("Projeto de teste");
+  await page.getByRole("combobox", { name: "O.S.", exact: true }).selectOption({ label: "OS 05 · Sustentação de BI" });
+  await page.getByRole("combobox", { name: "Projeto", exact: true }).selectOption({ label: "CDI" });
   await page.getByLabel("Serviço do catálogo", { exact: true }).fill("Serviço de teste");
 }
 async function login(page: Page, user: string) {

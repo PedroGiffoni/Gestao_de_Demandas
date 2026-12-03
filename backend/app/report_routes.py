@@ -35,12 +35,14 @@ def preview(
     ends: date | None = None,
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=25, ge=1, le=100),
+    order_id: int | None = None,
+    project_id: int | None = None,
     user=Depends(current_user),
     db=Depends(get_db),
 ):
     context = filter_context(db, user, field_filters, sprint_id)
     rows = records(
-        db, user, status, sprint_id, supplier_id, starts, ends, context, jql=jql
+        db, user, status, sprint_id, supplier_id, starts, ends, context, jql=jql, order_id=order_id, project_id=project_id
     )
     keys = [
         "id",
@@ -81,6 +83,8 @@ def analysis(
     ),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=25, ge=1, le=100),
+    order_id: int | None = None,
+    project_id: int | None = None,
     user=Depends(current_user),
     db=Depends(get_db),
 ):
@@ -95,6 +99,8 @@ def analysis(
             "status": status,
             "sprint_id": sprint_id,
             "supplier_id": supplier_id,
+            "order_id": order_id,
+            "project_id": project_id,
             "starts": starts,
             "ends": ends,
             "min_phase_hours": min_phase_hours,
@@ -123,6 +129,10 @@ def monthly_html(
     kind: Literal["atividades", "tecnico-mensal"],
     month: str = Query(pattern=r"^(19[0-9]{2}|20[0-9]{2})-(0[1-9]|1[0-2])$"),
     financial: bool = False,
+    supplier_id: int | None = None,
+    sprint_id: int | None = None,
+    order_id: int | None = None,
+    project_id: int | None = None,
     user=Depends(current_user),
     db=Depends(get_db),
 ):
@@ -133,7 +143,10 @@ def monthly_html(
             fail("Exportação financeira restrita ao relatório técnico mensal.", 403)
         require(user, "view_financial")
         require(user, "export_financial")
-    html = build_monthly_report(db, user, month, kind, financial)
+    html = build_monthly_report(
+        db, user, month, kind, financial, supplier_id=supplier_id, sprint_id=sprint_id,
+        order_id=order_id, project_id=project_id,
+    )
     return Response(
         html,
         media_type="text/html",

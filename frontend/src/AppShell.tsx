@@ -96,6 +96,20 @@ function Navigation({
       visible: true,
     },
     {
+      to: "/os",
+      label: "O.S.",
+      icon: ClipboardCheck,
+      group: "Operação",
+      visible: account.role !== "supplier",
+    },
+    {
+      to: "/projetos",
+      label: "Projetos",
+      icon: Layers3,
+      group: "Operação",
+      visible: account.role !== "supplier",
+    },
+    {
       to: "/sprints",
       label: "Sprints",
       icon: CalendarRange,

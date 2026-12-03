@@ -1,8 +1,8 @@
 import { expect, request as playwrightRequest, test } from "@playwright/test";
 const reportCardFields = {
   description: "Atividade técnica de teste",
-  report_os: "OS 01",
-  report_project: "Projeto de teste",
+  report_os: "OS 05",
+  report_project: "CDI",
   report_service: "Serviço de teste",
   supplier_id: 1,
 };

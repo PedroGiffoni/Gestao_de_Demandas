@@ -848,7 +848,7 @@ function renderRel(){
     `<h1 class="anim-in" style="animation-delay:.1s"><small>${title}</small>${esc(mesTxt(M.mes))}</h1>` +
     `<p class="hero-sub anim-in" style="animation-delay:.2s">${esc(M.objeto || '')}${M.arp ? ` · Ata de Registro de Preços nº ${esc(M.arp)}` : ''} · ${esc(nomeCurto(M.contratante) || 'Sebrae/CE')} × ${esc(nomeCurto(M.fornecedor) || 'Contratada')}</p>` +
     `</div></header>`;
-  const nav = `<nav class="nav" aria-label="Seções do relatório"><div class="wrap"><a href="#visao" class="on">Visão geral</a>${technical ? '<a href="#dashboard">Dashboard</a>' : ''}${financial ? '<a href="#faturamento">Faturamento</a>' : ''}<a href="#por-os">Atividades por O.S.</a><span class="sp"></span><button type="button" class="btn pri" data-print><svg class="i"><use href="#i-pdf"/></svg>Exportar PDF</button></div></nav>`;
+  const nav = `<nav class="nav" aria-label="Seções do relatório"><div class="wrap"><a href="#visao" class="on">Visão geral</a><a href="#dashboard">Distribuição de horas</a>${financial ? '<a href="#faturamento">Faturamento</a>' : ''}<a href="#por-os">Atividades por O.S.</a><span class="sp"></span><button type="button" class="btn pri" data-print><svg class="i"><use href="#i-pdf"/></svg>Exportar PDF</button></div></nav>`;
   const kpis = `<section id="visao"><div class="kpis"><div class="kpi anim-in" style="animation-delay:.35s"><small>Horas executadas</small><b>${fh(C.h)} h</b><span>no mês</span></div>` +
     (financial ? (
     `<div class="kpi anim-in" style="animation-delay:.42s"><small>Valor bruto</small><b>${fm(C.v)}</b><span>horas × valor-hora</span></div>` +
@@ -861,7 +861,7 @@ function renderRel(){
   const osInf = agrupa(A, a => a.os || '').map(x => ({ ...x, key:x.key ? osLab(x.key) : SEM.os, c:corO(x.key) }));
   const sv = agrupa(A, a => val(a, 'cat')); let svIt = sv.map(x => ({ ...x, c:cor(x.key) }));
   if (sv.length > TOPN + 1){ const resto = sv.slice(TOPN); svIt = svIt.slice(0, TOPN).concat([{ key:OUTROS, h:resto.reduce((s, x) => s + x.h, 0), n:resto.reduce((s, x) => s + x.n, 0), c:cor(OUTROS) }]); }
-  const pj = agrupa(A, a => val(a, 'projeto')), pjIt = pj.map((x, i) => ({ ...x, c:x.key === SEM.projeto ? '#94A3B8' : PAL[i % 2] }));
+  const pj = agrupa(A, a => a.os ? `${a.os} · ${val(a, 'projeto')}` : val(a, 'projeto')), pjIt = pj.map((x, i) => ({ ...x, c:x.key === SEM.projeto ? '#94A3B8' : PAL[i % 2] }));
   const pjPr = pjIt.length > 10 ? pjIt.slice(0, 9).concat([{ key:`Demais ${pjIt.length - 9} projetos`, h:pjIt.slice(9).reduce((s, x) => s + x.h, 0), n:pjIt.slice(9).reduce((s, x) => s + x.n, 0), c:'#94A3B8' }]) : pjIt;
   const dash = `<section id="dashboard" class="sec"><div class="sec-h"><div><h2>Dashboard</h2><p>Distribuição das horas aprovadas na competência selecionada.</p></div></div><div class="grid">` +
     `<article class="card c-wide"><h3>Horas por profissional</h3>${barras(prInf)}</article>` +
@@ -912,7 +912,7 @@ function renderRel(){
     ['Gestor do contrato', M.gestor], ['Responsável técnico', M.respTecnico], ['Preposto', M.preposto], ['Líder técnico', M.liderTecnico]];
   const ident = `<section id="identificacao" class="sec"><div class="sec-h"><div><h2>Identificação</h2><p>Contrato, partes e responsáveis.</p></div></div><div class="card"><dl class="idg">${L.map(([k, v, c]) => `<div${c ? ` class="${c}"` : ''}><dt>${k}</dt><dd>${esc(v || '—')}</dd></div>`).join('')}</dl></div></section>`;
   const foot = `<footer class="rf"><div class="wrap"><img data-logo="c" alt="Sebrae"><span>Serviço de Apoio às Micro e Pequenas Empresas do Estado do Ceará · Av. Monsenhor Tabosa, 777 · Praia de Iracema · Fortaleza/CE</span></div></footer>`;
-  $('#v-rel').innerHTML = nav + `<div class="pg1">${hero}<div class="wrap">${kpis}${technical ? ident + dash : ''}${financial ? fat : ''}<p class="hint">Fonte: cards concluídos com aprovação vigente no mês, no fuso da aplicação. A data indicada é a da aprovação registrada.</p>${S.incompleteCards ? `<p class="hint">Cards concluídos fora do relatório por dados incompletos: ${S.incompleteCards}.</p>` : ''}</div></div><main class="wrap">${porOS}</main>` + foot;
+  $('#v-rel').innerHTML = nav + `<div class="pg1">${hero}<div class="wrap">${kpis}${(technical ? ident : '') + dash}${financial ? fat : ''}<p class="hint">Fonte: cards concluídos com aprovação vigente no mês, no fuso da aplicação. A data indicada é a da aprovação registrada.</p>${S.incompleteCards ? `<p class="hint">Cards concluídos fora do relatório por dados incompletos: ${S.incompleteCards}.</p>` : ''}</div></div><main class="wrap">${porOS}</main>` + foot;
   $$('#v-rel img[data-logo]').forEach(i => i.src = i.dataset.logo === 'w' ? LOGO_W : LOGO_C);
   $$('#v-rel [data-print]').forEach(b => b.addEventListener('click', imprimir));
   const links = $$('#v-rel .nav a');

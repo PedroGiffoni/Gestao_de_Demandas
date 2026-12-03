@@ -2,9 +2,9 @@
 
 # Sprintfy
 
-<img src="frontend/public/marca/sprintfy.jpg" alt="Logo oficial da Sprintfy" width="280" />
+<img src="frontend/public/marca/sprintfy-blue.png" alt="Logo oficial da Sprintfy" width="280" />
 
-No aplicativo, o rodapé alinha as marcas Sebrae e Sprintfy lado a lado. A Sprintfy usa o azul Sebrae no tema claro e branco no tema escuro.
+No aplicativo, o rodapé alinha as marcas Sebrae e Sprintfy lado a lado. A Sprintfy usa as versões PNG transparentes em azul no tema claro e em branco no tema escuro e sobre superfícies coloridas.
 
 ### Do backlog à entrega. Cada etapa visível, cada decisão registrada.
 
@@ -94,6 +94,8 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 - Cadastro, edição, arquivamento auditado, prioridades ordenáveis, busca, filtros, prazo, profissional responsável e responsável interno opcional.
 - Tipos de trabalho: épico, história, tarefa, bug e subtarefa. A hierarquia segue **épico → história, tarefa ou bug → subtarefa**.
 - No formulário, busque o card pai pelo título ou código OS. A Tabela pode agrupar os cards por pai. Para arquivar um pai, mova ou arquive os filhos ativos primeiro.
+- As abas **O.S.** e **Projetos** mantêm o catálogo usado pelos cards. Administradores podem incluir, editar e excluir cadastros. Vínculos existentes impedem a exclusão.
+- Os filtros de O.S., projeto e profissional recortam o Backlog, o Kanban e os relatórios. Os dois HTMLs mensais exibem horas aprovadas por O.S., projeto, profissional e serviço do catálogo.
 - Use dependências tipadas para indicar que um card bloqueia, se relaciona com ou duplica outro card.
 - Etiquetas por card com texto e cor escolhidos por quem cria/edita, até oito por card.
 - Campos individuais por card: texto curto/longo, número, data, seleção, checkbox, usuário, profissional, horas previstas/utilizadas e anexos. Rótulo, ordem, opções, visibilidade, permissões e obrigatoriedade são configuráveis; alterações são versionadas e não removem valores silenciosamente.

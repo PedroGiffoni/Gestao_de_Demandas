@@ -280,6 +280,8 @@ def profile(row, events, hours, approvals, reference, actors, closure=None):
         "status": row["status"],
         "labels": row.get("labels", []),
         "supplier_id": row["supplier_id"],
+        "report_os": row.get("report_os"),
+        "report_project": row.get("report_project"),
         "sprint_id": row["sprint_id"],
         "priority": row["priority"],
         "fields": row["fields"],
@@ -598,6 +600,8 @@ def report(db, user, criteria, *, idle_days=7, reference=None):
         criteria.get("ends"),
         context,
         jql=criteria.get("jql", ""),
+        order_id=criteria.get("order_id"),
+        project_id=criteria.get("project_id"),
     )
     cards = build_cards(db, rows, reference)
     minimum = criteria.get("min_phase_hours")
@@ -620,6 +624,22 @@ def report(db, user, criteria, *, idle_days=7, reference=None):
     if criteria.get("approval_state"):
         cards = [card for card in cards if card["approval"] == criteria["approval_state"]]
     totals = summary(cards, idle_days)
+    dimensions = {"orders": {}, "projects": {}, "professionals": {}}
+    for card in cards:
+        order = card["report_os"] or "Sem O.S."
+        project = card["report_project"] or "Sem projeto"
+        for groups, name in (
+            (dimensions["orders"], order),
+            (dimensions["projects"], f"{order} · {project}"),
+            (dimensions["professionals"], card.get("supplier_name") or "Sem profissional"),
+        ):
+            group = groups.setdefault(name, {"name": name, "cards": 0, "used_minutes": 0})
+            group["cards"] += 1
+            group["used_minutes"] += card["used_minutes"]
+    totals["catalog_breakdown"] = {
+        key: sorted(groups.values(), key=lambda group: (-group["cards"], group["name"]))
+        for key, groups in dimensions.items()
+    }
     events = [event for card in cards for event in card["timeline"]]
     start_day, end_day = criteria.get("starts"), criteria.get("ends")
     if start_day:

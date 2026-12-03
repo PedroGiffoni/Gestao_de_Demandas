@@ -291,7 +291,7 @@ export function ViewTools({
           <small className="project-query-help">Use AND/OR, parênteses, comparações, IN/NOT IN, IS EMPTY e ORDER BY. <code>statusCategory</code> aceita To Do, In Progress e Done; <code>resolutiondate</code> filtra e ordena pela última conclusão auditada, ficando vazio quando o card está reaberto. A busca respeita seu acesso e pode ser salva na visualização.</small>
           <label>Agrupar por
             <select value={groupBy} onChange={(event) => onGroup(event.target.value)}>
-              <option value="">Sem agrupamento</option><option value="status">Status</option><option value="supplier">Profissional</option><option value="sprint">Sprint</option><option value="priority">Prioridade</option><option value="approval">Aprovação</option><option value="parent">Card pai</option><option value="work_type">Tipo</option>
+              <option value="">Sem agrupamento</option><option value="status">Status</option><option value="supplier">Profissional</option><option value="sprint">Sprint</option><option value="priority">Prioridade</option><option value="approval">Aprovação</option><option value="parent">Card pai</option><option value="work_type">Tipo</option><option value="report_os">O.S.</option><option value="report_project">Projeto</option>
             </select>
           </label>
           <label>Ordenar por
@@ -341,6 +341,8 @@ export function ProjectTable({ tasks, columns, suppliers, fields, visibleFields,
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
   const get = (task: Task, key: string): string => {
     if (key === "title") return `OS-${task.id} · ${task.title}`;
+    if (key === "report_os") return task.report_os || "Sem O.S.";
+    if (key === "report_project") return task.report_project ? [task.report_os, task.report_project].filter(Boolean).join(" · ") : "Sem projeto";
     if (key === "status") return columns.find((column) => column.key === task.status)?.title ?? task.status_title ?? task.status;
     if (key === "supplier") return suppliers.find((row) => row.id === task.supplier_id)?.name ?? "Não atribuído";
     if (key === "sprint") return task.sprint_id ? `Sprint ${task.sprint_id}` : "Sem sprint";

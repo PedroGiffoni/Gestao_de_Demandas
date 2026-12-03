@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { AppShell } from "./AppShell";
 import { SprintfyLogo } from "./SprintfyLogo";
+import { WorkCatalog, useWorkCatalog } from "./WorkCatalog";
 import { useTheme } from "./useTheme";
 import {
   Moon,
@@ -217,6 +218,8 @@ export default function App() {
   const [filters, setFilters] = useState({
     sprint_id: "",
     supplier_id: "",
+    order_id: "",
+    project_id: "",
     status: "",
     starts: "",
     ends: "",
@@ -355,6 +358,7 @@ export default function App() {
     queryFn: () => api<Sprint[]>("/sprints"),
     enabled: !!account,
   });
+  const catalog = useWorkCatalog(!!account && account.role !== "supplier");
   const params = new URLSearchParams(
     Object.entries(filters).filter(([, value]) => value),
   );
@@ -474,6 +478,22 @@ export default function App() {
                 ))}
               </select>
             </Label>
+            {account.role !== "supplier" && <>
+            <Label title="O.S. do recorte">
+              <select value={filters.order_id} onChange={(event) => setFilters({ ...filters, order_id: event.target.value, project_id: "" })}>
+                <option value="">Todas as O.S.</option>
+                {catalog.data?.orders.map((order) => <option key={order.id} value={order.id}>{order.code} · {order.name}</option>)}
+              </select>
+            </Label>
+            <Label title="Projeto do recorte">
+              <select value={filters.project_id} onChange={(event) => setFilters({ ...filters, project_id: event.target.value })}>
+                <option value="">Todos os projetos</option>
+                {catalog.data?.projects.filter((project) => !filters.order_id || String(project.order_id) === filters.order_id).map((project) => (
+                  <option key={project.id} value={project.id}>{project.name} · {catalog.data.orders.find((order) => order.id === project.order_id)?.code}</option>
+                ))}
+              </select>
+            </Label>
+            </>}
             <Label title="Status">
               <select
                 value={filters.status}
@@ -583,7 +603,7 @@ export default function App() {
               element={
                 <TaskList
                   query={new URLSearchParams({
-                    ...filters,
+                    ...Object.fromEntries(Object.entries(filters).filter(([, value]) => value)),
                     status: "review",
                     ...(jqlApplied ? { jql: jqlApplied } : {}),
                   }).toString()}
@@ -627,6 +647,8 @@ export default function App() {
               element={account.role === "admin" ? <><Link to="/profissionais/tarifas">Tarifas de profissionais</Link><Professionals run={run} /></>
                 : account.role === "supplier" ? <Empty>Acesso restrito a usuários internos.</Empty> : <Navigate to="/profissionais/tarifas" replace />}
             />
+            <Route path="/os" element={account.role === "supplier" ? <Empty>Acesso restrito a usuários internos.</Empty> : <WorkCatalog key="orders" kind="orders" canManage={account.role === "admin"} />} />
+            <Route path="/projetos" element={account.role === "supplier" ? <Empty>Acesso restrito a usuários internos.</Empty> : <WorkCatalog key="projects" kind="projects" canManage={account.role === "admin"} />} />
             <Route path="/fornecedores" element={<Navigate to="/profissionais/tarifas" replace />} />
             <Route
               path="/profissionais/tarifas"
@@ -656,6 +678,8 @@ export default function App() {
                               setFilters({
                                 sprint_id: "",
                                 supplier_id: "",
+                                order_id: "",
+                                project_id: "",
                                 status: "",
                                 starts: "",
                                 ends: "",

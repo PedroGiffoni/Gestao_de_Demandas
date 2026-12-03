@@ -208,6 +208,7 @@ def task_payload(db, user, task):
             "description",
             "report_os",
             "report_project",
+            "project_id",
             "report_service",
             "work_type",
             "parent_id",

@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session as ORMSession
 from sqlalchemy.orm.exc import StaleDataError
 from argon2.exceptions import VerificationError, InvalidHashError
 from .db import SessionLocal, get_db
+from .catalog import catalog_router, resolve_card_project
 from .email_notifications import deliver_due_email_notifications, smtp_settings
 from .push_notifications import (
     deliver_due_push_notifications,
@@ -1199,11 +1200,13 @@ def tasks(
     ends: date | None = None,
     offset: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=200),
+    order_id: int | None = None,
+    project_id: int | None = None,
     user=Depends(current_user),
     db=Depends(get_db),
 ):
     query = apply_query(
-        filtered_tasks(db, user, q, status, sprint_id, supplier_id, starts, ends),
+        filtered_tasks(db, user, q, status, sprint_id, supplier_id, starts, ends, order_id=order_id, project_id=project_id),
         jql,
         allow_configuration_history=user.role == "admin",
         actor_user_id=user.id,
@@ -3025,11 +3028,13 @@ def update_task_schedule(
 def create_task(data: TaskCreate, user=Depends(current_user), db=Depends(get_db)):
     require(user, "create_tasks")
     validate_parent(db, None, data.parent_id, data.work_type)
+    project, order = resolve_card_project(db, data)
     row = Task(
         title=data.title,
         description=data.description,
-        report_os=data.report_os,
-        report_project=data.report_project,
+        report_os=order.code,
+        report_project=project.name,
+        project_id=project.id,
         report_service=data.report_service,
         work_type=data.work_type,
         parent_id=data.parent_id,
@@ -3130,7 +3135,9 @@ def update_task(identity: int, data: TaskEdit, user=Depends(current_user), db=De
         data.work_type,
         data.parent_id,
     )
-    row.report_os, row.report_project, row.report_service = data.report_os, data.report_project, data.report_service
+    project, order = resolve_card_project(db, data)
+    row.project_id = project.id
+    row.report_os, row.report_project, row.report_service = order.code, project.name, data.report_service
     if data.labels is not None:
         row.labels = [label.model_dump() for label in data.labels]
     row.due = data.due.isoformat() if data.due else None
@@ -4029,6 +4036,8 @@ def dashboard_widget_data(
     supplier_id: int | None = None,
     starts: date | None = None,
     ends: date | None = None,
+    order_id: int | None = None,
+    project_id: int | None = None,
     user=Depends(current_user),
     db=Depends(get_db),
 ):
@@ -4051,7 +4060,7 @@ def dashboard_widget_data(
 
     grouped = {}
     group_counts = {}
-    task_query = filtered_tasks(db, user, q, status, sprint_id, supplier_id, starts, ends)
+    task_query = filtered_tasks(db, user, q, status, sprint_id, supplier_id, starts, ends, order_id=order_id, project_id=project_id)
     from .dashboard_widgets import filtered_widget_query
 
     task_query = filtered_widget_query(task_query, row.jql or "", user.role, user.id)
@@ -4209,6 +4218,8 @@ def dashboard(
     supplier_id: int | None = None,
     starts: date | None = None,
     ends: date | None = None,
+    order_id: int | None = None,
+    project_id: int | None = None,
     user=Depends(current_user),
     db=Depends(get_db),
 ):
@@ -4217,7 +4228,7 @@ def dashboard(
     from .report_filters import filter_context
 
     context = filter_context(db, user, field_filters, sprint_id)
-    rows = records(db, user, status, sprint_id, supplier_id, starts, ends, context, jql=jql)
+    rows = records(db, user, status, sprint_id, supplier_id, starts, ends, context, jql=jql, order_id=order_id, project_id=project_id)
     result = indicators(db, rows)
     if user.role in {"admin", "manager"} and allowed(user, "view_financial"):
         result["cost_cents"] = sum(row["cost_cents"] for row in rows)
@@ -4236,7 +4247,7 @@ def dashboard(
     visible = db.scalars(select(Sprint).order_by(Sprint.starts, Sprint.id))
     for sprint in visible:
         sprint_rows = records(
-            db, user, status, sprint.id, supplier_id, starts, ends, context, jql=jql
+            db, user, status, sprint.id, supplier_id, starts, ends, context, jql=jql, order_id=order_id, project_id=project_id
         )
         if sprint_rows:
             summary = indicators(db, sprint_rows)
@@ -4324,6 +4335,8 @@ def export(
     supplier_id: int | None = None,
     starts: date | None = None,
     ends: date | None = None,
+    order_id: int | None = None,
+    project_id: int | None = None,
     user=Depends(current_user),
     db=Depends(get_db),
 ):
@@ -4344,7 +4357,7 @@ def export(
 
     context = filter_context(db, user, field_filters, sprint_id)
     rows = records(
-        db, user, status, sprint_id, supplier_id, starts, ends, context, jql=jql
+        db, user, status, sprint_id, supplier_id, starts, ends, context, jql=jql, order_id=order_id, project_id=project_id
     )
     from .report_filters import filter_summary
 
@@ -4359,6 +4372,8 @@ def export(
         "status": status,
         "sprint_id": sprint_id,
         "supplier_id": supplier_id,
+        "order_id": order_id,
+        "project_id": project_id,
         "starts": str(starts or ""),
         "ends": str(ends or ""),
     }
@@ -4372,6 +4387,8 @@ def export(
             "status": status,
             "sprint_id": sprint_id,
             "supplier_id": supplier_id,
+            "order_id": order_id,
+            "project_id": project_id,
             "starts": starts,
             "ends": ends,
             "min_phase_hours": min_phase_hours,
@@ -4417,6 +4434,7 @@ app.include_router(collaboration_router)
 from .report_routes import router as report_router
 
 app.include_router(report_router)
+app.include_router(catalog_router(current_user, require_admin))
 
 
 @app.put(PREFIX + "/sprints/{identity}")

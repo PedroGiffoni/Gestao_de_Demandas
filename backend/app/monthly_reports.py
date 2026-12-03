@@ -10,7 +10,8 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, select
 
-from .models import Approval, Assignment, Board, Hours, Sprint, Supplier, Task
+from .models import Approval, Assignment, Board, CatalogOrder, CatalogProject, Hours, Sprint, Supplier, Task
+from .repositories import filter_catalog
 from .services import current_schema, field_value
 from .settings import APP_TIMEZONE, local_today, timestamp_date
 
@@ -45,7 +46,10 @@ def activity_fields(db, user, task):
     return fields
 
 
-def build_monthly_report(db, user, month, kind, financial):
+def build_monthly_report(
+    db, user, month, kind, financial, *, supplier_id=None, sprint_id=None,
+    order_id=None, project_id=None,
+):
     first = date.fromisoformat(month + "-01")
     following = date(first.year + (first.month == 12), first.month % 12 + 1, 1)
     zone = ZoneInfo(APP_TIMEZONE)
@@ -60,24 +64,37 @@ def build_monthly_report(db, user, month, kind, financial):
     model.update(kind=kind, financial=financial, board=board.name, incompleteCards=0)
     model["meta"].update(mes=month, emissao=local_today().isoformat())
     orders = {item["cod"].casefold(): item for item in model["oss"]}
-    model["oss"] = []
-    people, used_orders = {}, {}
+    orders.update({
+        row.code.casefold(): {"cod": row.code, "nome": row.name}
+        for row in db.scalars(select(CatalogOrder))
+    })
+    model.update(oss=[], projetos=[], profs=[], ativs=[])
+    people, used_orders, used_projects = {}, {}, {}
     query = (
         select(Task).where(Task.board_id == user.active_board_id)
-        .add_columns(Approval, Assignment, Supplier, Sprint.name, Hours.comment)
+        .add_columns(Approval, Assignment, Supplier, Sprint.name, Hours.comment, CatalogProject.name, CatalogOrder.code)
         .join(Approval, and_(Approval.task_id == Task.id, Approval.hours_version == Task.hours_version))
         .join(Assignment, and_(Assignment.id == Approval.assignment_id, Assignment.task_id == Task.id))
         .join(Supplier, Supplier.id == Assignment.supplier_id)
         .outerjoin(Sprint, Sprint.id == Approval.sprint_id)
         .outerjoin(Hours, and_(Hours.task_id == Task.id, Hours.version == Approval.hours_version))
+        .outerjoin(CatalogProject, CatalogProject.id == Task.project_id)
+        .outerjoin(CatalogOrder, CatalogOrder.id == CatalogProject.order_id)
         .where(
             Task.status == "done", Task.approval == "approved", Approval.approved.is_(True), Approval.used_minutes > 0,
             Approval.created_at >= start, Approval.created_at < end,
         )
         .order_by(Approval.created_at, Task.id)
     )
-    for task, approval, assignment, person, sprint, worklog in db.execute(query):
+    query = filter_catalog(query, order_id, project_id)
+    if supplier_id is not None:
+        query = query.where(Assignment.supplier_id == supplier_id)
+    if sprint_id is not None:
+        query = query.where(Approval.sprint_id == sprint_id)
+    for task, approval, assignment, person, sprint, worklog, project_name, order_code in db.execute(query):
         fields = activity_fields(db, user, task)
+        if order_code is not None:
+            fields.update(os=order_code, projeto=project_name)
         if not task.description.strip() or not all(fields.get(key) for key in ("os", "projeto", "cat")):
             model["incompleteCards"] += 1
             continue
@@ -91,6 +108,10 @@ def build_monthly_report(db, user, month, kind, financial):
             match = orders.get(order.casefold(), {"cod": order, "nome": ""})
             order = match["cod"]
             used_orders.setdefault(order, match)
+        project = fields["projeto"]
+        used_projects.setdefault((order, project), {"nome": project, "os": order})
+        if order and order not in people[person_key].setdefault("oss", []):
+            people[person_key]["oss"].append(order)
         activity = {
             "id": f"card-{task.id}", "data": timestamp_date(approval.created_at),
             "prof": person_key, "sprint": sprint or "", "os": order,
@@ -106,5 +127,6 @@ def build_monthly_report(db, user, month, kind, financial):
         model["ativs"].append(activity)
     model["profs"] = list(people.values())
     model["oss"] = list(used_orders.values())
+    model["projetos"] = list(used_projects.values())
     payload = json.dumps(model, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return html[:marker.start(2)] + payload + html[marker.end(2):]

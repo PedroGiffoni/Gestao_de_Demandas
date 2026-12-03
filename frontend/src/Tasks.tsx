@@ -44,6 +44,7 @@ import {
 import { Label, Empty, type Run } from "./App";
 import { FieldBuilder, FieldValueForm } from "./Fields";
 import { Collaboration } from "./Collaboration";
+import { useWorkCatalog, type WorkCatalogData } from "./WorkCatalog";
 import { CalendarView, ProjectTable, QuickFilters, TimelineView, ViewTools, boardQuickFilters, filterBoardTasks, isQuickFilterQueryAllowed, type BoardQuickFilter, type ProjectColumn, type SavedProjectView, type ViewLayout } from "./ProjectViews";
 async function deleteTask(task: Task) {
   await api(`/tasks/${task.id}?expected_version=${task.version}`, "DELETE");
@@ -65,6 +66,7 @@ export function TaskList({
   open: (task: Task) => void;
 }) {
   const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [query]);
   const [search, setSearch] = useState("");
   const [advanced, setAdvanced] = useState(false);
   const [jql, setJql] = useState("");
@@ -199,8 +201,8 @@ export function TaskList({
 const taskSchema = z.object({
   title: z.string().min(1, "Informe o título.").max(240),
   description: z.string().trim().min(1).max(10000),
-  report_os: z.string().trim().min(1).max(100),
-  report_project: z.string().trim().min(1).max(200),
+  orderId: z.string().min(1),
+  projectId: z.string().min(1),
   report_service: z.string().trim().min(1).max(200),
   supplier_id: z.string().min(1),
   assignee_user_id: z.string(),
@@ -270,15 +272,24 @@ function TaskParentField({ taskId, value, required, onChange }: {
     </div>
   );
 }
-function TaskForm({
-  suppliers,
-  task,
-  submit,
-}: {
+type TaskFormProps = {
   suppliers: Supplier[];
   task?: Task;
-  submit: (values: any) => Promise<void>;
-}) {
+  submit: (values: object) => Promise<void>;
+};
+
+function TaskForm(props: TaskFormProps) {
+  const catalog = useWorkCatalog();
+  if (catalog.isPending) return <p role="status">Carregando O.S. e projetos…</p>;
+  if (catalog.isError) return <p role="alert">{catalog.error.message}</p>;
+  return <TaskFormFields {...props} catalog={catalog.data} />;
+}
+
+function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { catalog: WorkCatalogData }) {
+  const { orders, projects } = catalog;
+  const existingOrder = orders.find((order) => order.code === task?.report_os);
+  const existingProject = projects.find((project) => project.id === task?.project_id)
+    ?? projects.find((project) => project.order_id === existingOrder?.id && project.name === task?.report_project);
   const [estimatePolicy, setEstimatePolicy] = useState("absent");
   const [labels, setLabels] = useState<TaskLabel[]>(task?.labels ?? []);
   const assignees = useQuery({ queryKey: ["task-assignees"], queryFn: () => api<{ id: number; username: string; role: string }[]>("/directory/assignees") });
@@ -294,8 +305,8 @@ function TaskForm({
     defaultValues: {
       title: task?.title ?? "",
       description: task?.description ?? "",
-      report_os: task?.report_os ?? "",
-      report_project: task?.report_project ?? "",
+      orderId: String(existingProject?.order_id ?? existingOrder?.id ?? ""),
+      projectId: String(existingProject?.id ?? ""),
       report_service: task?.report_service ?? "",
       supplier_id: task?.supplier_id?.toString() ?? "",
       assignee_user_id: task?.assignee_user_id?.toString() ?? "",
@@ -305,15 +316,23 @@ function TaskForm({
       parent_id: task?.parent_id?.toString() ?? "",
     },
   });
+  const orderId = watch("orderId");
+  const availableProjects = projects.filter((project) => String(project.order_id) === orderId);
   const selectedWorkType = watch("work_type");
   const selectedParent = watch("parent_id");
   const workTypeField = register("work_type");
   return (
     <form
       className="inline-form"
-      onSubmit={handleSubmit((values) =>
-        submit({
+      onSubmit={handleSubmit(({ orderId: selectedOrderId, projectId, ...values }) => {
+        const order = orders.find((item) => String(item.id) === selectedOrderId);
+        const project = projects.find((item) => String(item.id) === projectId && item.order_id === order?.id);
+        if (!order || !project) return;
+        return submit({
           ...values,
+          report_os: order.code,
+          report_project: project.name,
+          project_id: project.id,
           supplier_id: values.supplier_id ? Number(values.supplier_id) : null,
           assignee_user_id: values.assignee_user_id ? Number(values.assignee_user_id) : null,
           due: values.due || null,
@@ -322,8 +341,8 @@ function TaskForm({
           ...(task
             ? { version: task.version }
             : { estimate_policy: estimatePolicy }),
-        }),
-      )}
+        });
+      })}
     >
       <Label title="Título">
         <input {...register("title")} />
@@ -347,12 +366,23 @@ function TaskForm({
         <textarea {...register("description")} required maxLength={10000} />
       </Label>
       <div className="form-grid">
-        <Label title="O.S."><input {...register("report_os")} required maxLength={100} /></Label>
-        <Label title="Projeto"><input {...register("report_project")} required maxLength={200} /></Label>
+        <Label title="O.S.">
+          <select {...register("orderId", { onChange: () => setValue("projectId", "", { shouldDirty: true }) })} required>
+            <option value="">Selecione uma O.S.</option>
+            {orders.map((order) => <option value={order.id} key={order.id}>{order.code} · {order.name}</option>)}
+          </select>
+        </Label>
+        <Label title="Projeto">
+          <select {...register("projectId")} required disabled={!availableProjects.length}>
+            <option value="">{!orderId ? "Selecione uma O.S. primeiro" : availableProjects.length ? "Selecione um projeto" : "Nenhum projeto nesta O.S."}</option>
+            {availableProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
+          </select>
+        </Label>
         <Label title="Serviço do catálogo"><input {...register("report_service")} required maxLength={200} /></Label>
       </div>
-      {(errors.description || errors.report_os || errors.report_project || errors.report_service) &&
+      {(errors.description || errors.orderId || errors.projectId || errors.report_service) &&
         <small role="alert">Preencha a descrição, a O.S., o projeto e o serviço do catálogo.</small>}
+      {task?.report_project && !existingProject && <p className="muted">Vínculo anterior: {task.report_os} · {task.report_project}. Selecione a O.S. e o projeto do catálogo para salvar.</p>}
       <fieldset className="label-builder">
         <legend>Etiquetas do card</legend>
         {labels.map((label, index) => (
@@ -468,7 +498,7 @@ function TaskForm({
       </div>
       <button
         className="primary"
-        disabled={isSubmitting || labels.some((label) => !label.text.trim())}
+        disabled={isSubmitting || !availableProjects.length || labels.some((label) => !label.text.trim())}
       >
         Salvar atividade
       </button>
@@ -921,7 +951,7 @@ export function Board({
     const value = sliceBy === "status" ? task.status : sliceBy === "supplier" ? task.supplier_id : sliceBy === "sprint" ? task.sprint_id : sliceBy === "priority" ? task.priority : sliceBy === "approval" ? task.approval : task.labels?.map((label) => label.text).includes(sliceValue) ? sliceValue : null;
     return String(value ?? "") === sliceValue;
   });
-  const getSortValue = (task: Task) => sortBy === "title" ? task.title.toLocaleLowerCase("pt-BR") : sortBy === "priority" ? task.priority : sortBy === "due" ? task.due ?? "9999" : sortBy === "created_at" ? task.created_at ?? "" : sortBy === "supplier" ? suppliers.find((supplier) => supplier.id === task.supplier_id)?.name ?? "" : groupBy === "supplier" ? suppliers.find((supplier) => supplier.id === task.supplier_id)?.name ?? "" : groupBy === "priority" ? task.priority : groupBy === "sprint" ? task.sprint_id ?? 0 : groupBy === "approval" ? task.approval : groupBy === "status" ? task.status_title ?? task.status : groupBy === "parent" ? task.parent_id ?? 0 : groupBy === "work_type" ? task.work_type ?? "task" : task.priority;
+  const getSortValue = (task: Task) => sortBy === "title" ? task.title.toLocaleLowerCase("pt-BR") : sortBy === "priority" ? task.priority : sortBy === "due" ? task.due ?? "9999" : sortBy === "created_at" ? task.created_at ?? "" : sortBy === "supplier" ? suppliers.find((supplier) => supplier.id === task.supplier_id)?.name ?? "" : groupBy === "supplier" ? suppliers.find((supplier) => supplier.id === task.supplier_id)?.name ?? "" : groupBy === "priority" ? task.priority : groupBy === "sprint" ? task.sprint_id ?? 0 : groupBy === "approval" ? task.approval : groupBy === "status" ? task.status_title ?? task.status : groupBy === "parent" ? task.parent_id ?? 0 : groupBy === "work_type" ? task.work_type ?? "task" : groupBy === "report_os" ? task.report_os ?? "" : groupBy === "report_project" ? task.report_project ?? "" : task.priority;
   if (sortBy || groupBy) filteredTasks = [...filteredTasks].sort((a, b) => (String(getSortValue(a)).localeCompare(String(getSortValue(b)), "pt-BR", { numeric: true })) * (descending ? -1 : 1));
   const exportCalendar = () => run(async () => {
     if (filteredTasks.length > 5000) throw new Error("Exporte até 5.000 cards por vez; refine os filtros do calendário.");
@@ -935,6 +965,7 @@ export function Board({
     { key: "priority", label: "Prioridade" }, { key: "labels", label: "Etiquetas" }, { key: "due", label: "Prazo" }, { key: "approval", label: "Aprovação" },
     { key: "created_at", label: "Criado em" }, { key: "description", label: "Descrição" }, { key: "estimated_minutes", label: "Horas previstas" }, { key: "used_minutes", label: "Horas utilizadas" },
     { key: "parent", label: "Card pai" }, { key: "work_type", label: "Tipo de card" },
+    { key: "report_os", label: "O.S." }, { key: "report_project", label: "Projeto" },
     ...customFieldMap.values(),
     ...(account.role !== "supplier" && account.permissions.includes("view_financial") ? [{ key: "cost_cents", label: "Custo aprovado" }] : []),
   ];

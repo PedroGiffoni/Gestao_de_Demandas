@@ -1,7 +1,17 @@
 from datetime import timedelta
 from sqlalchemy import select
-from .models import Task, SprintTask
+from .models import CatalogProject, Task, SprintTask
 from .services import scoped_tasks, fail
+
+
+def filter_catalog(query, order_id=None, project_id=None):
+    if order_id is not None:
+        query = query.where(
+            Task.project_id.in_(select(CatalogProject.id).where(CatalogProject.order_id == order_id))
+        )
+    if project_id is not None:
+        query = query.where(Task.project_id == project_id)
+    return query
 
 
 def filtered_tasks(
@@ -13,6 +23,9 @@ def filtered_tasks(
     supplier_id=None,
     starts=None,
     ends=None,
+    *,
+    order_id=None,
+    project_id=None,
 ):
     if starts and ends and ends < starts:
         fail("Período de filtro inválido.")
@@ -31,4 +44,4 @@ def filtered_tasks(
         query = query.where(Task.created_at >= starts.isoformat())
     if ends:
         query = query.where(Task.created_at < (ends + timedelta(days=1)).isoformat())
-    return query
+    return filter_catalog(query, order_id, project_id)

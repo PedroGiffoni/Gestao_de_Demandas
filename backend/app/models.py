@@ -114,6 +114,23 @@ class Sprint(Base):
     __mapper_args__ = {"version_id_col": version}
 
 
+class CatalogOrder(Base):
+    __tablename__ = "catalog_orders"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(100), unique=True)
+    name: Mapped[str] = mapped_column(String(160))
+
+
+class CatalogProject(Base):
+    __tablename__ = "catalog_projects"
+    __table_args__ = (UniqueConstraint("order_id", "name"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    order_id: Mapped[int] = mapped_column(ForeignKey("catalog_orders.id"), index=True)
+
+
 class Task(Base):
     __tablename__ = "tasks"
     archived: Mapped[bool] = mapped_column(
@@ -136,6 +153,7 @@ class Task(Base):
     description: Mapped[str] = mapped_column(Text, default="")
     report_os: Mapped[str | None] = mapped_column(String(100), nullable=True)
     report_project: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey("catalog_projects.id"), index=True)
     report_service: Mapped[str | None] = mapped_column(String(200), nullable=True)
     work_type: Mapped[str] = mapped_column(String(30), default="task", server_default="task")
     parent_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id"), nullable=True, index=True)

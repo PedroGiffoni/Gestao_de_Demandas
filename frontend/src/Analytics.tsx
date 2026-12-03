@@ -315,13 +315,18 @@ function DashboardGadget({ widget, query, canDelete, canMoveUp, canMoveDown, mov
     {result.isPending ? <Empty>Carregando indicador…</Empty> : result.isError ? <p role="alert">{result.error.message}</p> : !result.data.data.length ? <Empty>Sem dados no recorte atual.</Empty> : widget.chart === "filter_results" ? <DashboardFilterResults data={result.data.data} columns={result.data.result_columns ?? widget.result_columns} total={result.data.total ?? result.data.data.length} /> : widget.chart === "matrix" ? <DashboardMatrix data={result.data.data} rowLabel={groupLabel[widget.group_by] ?? widget.group_by} columnLabel={groupLabel[widget.group_by_secondary ?? ""] ?? widget.group_by_secondary ?? "Dimensão"} /> : widget.chart === "metric" ? <ul className="gadget-list">{result.data.data.map((item) => <li key={item.name}><span>{item.name}</span><strong>{item.value}</strong></li>)}</ul> : <div className="gadget-chart"><ResponsiveContainer width="100%" height={230}>{widget.chart === "pie" ? <PieChart><Pie data={result.data.data} dataKey="value" nameKey="name" outerRadius={82} label>{result.data.data.map((entry, index) => <Cell key={entry.name} fill={dashboardColors[index % dashboardColors.length]} />)}</Pie><Tooltip /></PieChart> : widget.chart === "line" ? <LineChart data={result.data.data}><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis allowDecimals={widget.measure.startsWith("avg_")} /><Tooltip />{widget.measure === "created_vs_resolved" ? <><Legend /><Line type="monotone" dataKey="created" name="Criados" stroke="#2459bd" strokeWidth={3} dot /><Line type="monotone" dataKey="resolved" name="Concluídos" stroke="#367d68" strokeWidth={3} dot /></> : <Line type="monotone" dataKey="value" name={measureLabel} stroke="#2459bd" strokeWidth={3} dot />}</LineChart> : <BarChart data={result.data.data}><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis allowDecimals={widget.measure.startsWith("avg_")} /><Tooltip /><Bar dataKey="value" fill="#2459bd" radius={[5,5,0,0]} /></BarChart>}</ResponsiveContainer></div>}
   </article>;
 }
-function MonthlyReportExports({ financial, run }: { financial: boolean; run: Run }) {
+function MonthlyReportExports({ financial, run, query }: { financial: boolean; run: Run; query: string }) {
   const [month, setMonth] = useState(() => new Intl.DateTimeFormat("sv-SE", {
     timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit",
   }).format(new Date()));
   const [includeFinancial, setIncludeFinancial] = useState(false);
   const exportReport = (kind: "atividades" | "tecnico-mensal") => {
     const params = new URLSearchParams({ month });
+    const current = new URLSearchParams(query);
+    for (const key of ["order_id", "project_id", "supplier_id", "sprint_id"]) {
+      const value = current.get(key);
+      if (value) params.set(key, value);
+    }
     if (kind === "tecnico-mensal" && financial && includeFinancial) params.set("financial", "true");
     void run(() => download(
       `/reports/monthly/${kind}.html?${params}`,
@@ -330,7 +335,7 @@ function MonthlyReportExports({ financial, run }: { financial: boolean; run: Run
   };
   return <section className="panel">
     <h2>Relatórios mensais em HTML</h2>
-    <p>Os relatórios incluem cards concluídos do quadro ativo, com dados completos e horas aprovadas na competência escolhida.</p>
+    <p>Os relatórios incluem cards concluídos do quadro ativo, com dados completos e horas aprovadas na competência escolhida. A exportação respeita os filtros de O.S., projeto, profissional e sprint.</p>
     <div className="form-grid">
       <Label title="Mês de referência"><input type="month" min="1900-01" max="2099-12" value={month} onChange={(event) => setMonth(event.target.value)} /></Label>
       {financial && <label><input type="checkbox" checked={includeFinancial} onChange={(event) => setIncludeFinancial(event.target.checked)} /> Incluir faturamento no relatório técnico</label>}
@@ -362,7 +367,7 @@ export function Reports({
   const reportQuery = params.toString();
   return (
     <>
-      {monthlyExport && <MonthlyReportExports financial={financial} run={run} />}
+      {monthlyExport && <MonthlyReportExports financial={financial} run={run} query={query} />}
       <AgileReports />
       <PlanningReports />
       {onCompleteReport && (

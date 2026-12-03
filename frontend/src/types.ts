@@ -35,6 +35,7 @@ export interface Task {
   description: string;
   report_os?: string | null;
   report_project?: string | null;
+  project_id?: number | null;
   report_service?: string | null;
   work_type?: "epic" | "story" | "task" | "bug" | "subtask";
   parent_id?: number | null;

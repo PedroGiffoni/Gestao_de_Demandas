@@ -108,11 +108,22 @@ class TaskLabel(Input):
     color: str = Field(pattern=r"^#[0-9A-Fa-f]{6}$")
 
 
+class CatalogOrderInput(Input):
+    code: str = Field(min_length=1, max_length=100)
+    name: str = Field(min_length=1, max_length=160)
+
+
+class CatalogProjectInput(Input):
+    name: str = Field(min_length=1, max_length=200)
+    order_id: StrictInt = Field(gt=0)
+
+
 class TaskInput(Input):
     title: str = Field(min_length=1, max_length=240)
     description: str = Field(min_length=1, max_length=10000)
     report_os: str = Field(min_length=1, max_length=100)
     report_project: str = Field(min_length=1, max_length=200)
+    project_id: StrictInt | None = Field(default=None, gt=0)
     report_service: str = Field(min_length=1, max_length=200)
     supplier_id: StrictInt = Field(gt=0)
     assignee_user_id: StrictInt | None = None
