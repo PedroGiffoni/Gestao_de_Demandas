@@ -338,6 +338,7 @@ export function ProjectTable({ tasks, columns, suppliers, fields, visibleFields,
   tasks: Task[]; columns: ProjectColumn[]; suppliers: { id: number; name: string }[];
   fields: { key: string; label: string }[]; visibleFields: string[]; groupBy: string; sumBy: string; open: (task: Task) => void;
 }) {
+  const tasksById = new Map(tasks.map((task) => [task.id, task]));
   const get = (task: Task, key: string): string => {
     if (key === "title") return `OS-${task.id} · ${task.title}`;
     if (key === "status") return columns.find((column) => column.key === task.status)?.title ?? task.status_title ?? task.status;
@@ -349,7 +350,7 @@ export function ProjectTable({ tasks, columns, suppliers, fields, visibleFields,
     if (key === "approval") return task.approval;
     if (key === "parent") {
       if (!task.parent_id) return "Sem card pai";
-      const parent = tasks.find((row) => row.id === task.parent_id);
+      const parent = tasksById.get(task.parent_id);
       return parent ? `OS-${parent.id} · ${parent.title}` : `OS-${task.parent_id}`;
     }
     if (key === "work_type") {
@@ -366,9 +367,11 @@ export function ProjectTable({ tasks, columns, suppliers, fields, visibleFields,
   const groups = new Map<string, Task[]>();
   for (const task of tasks) {
     const value = groupBy ? get(task, groupBy) : "Todos os cards";
-    groups.set(value, [...(groups.get(value) ?? []), task]);
+    const group = groups.get(value);
+    if (group) group.push(task);
+    else groups.set(value, [task]);
   }
-  return <div className="project-table-wrap"><table className="project-table"><thead><tr>{selectedFields.map((field) => <th key={field.key}>{field.label}</th>)}</tr></thead>
+  return <div className="project-table-wrap" role="region" aria-label="Tabela de atividades" tabIndex={0}><table className="project-table"><thead><tr>{selectedFields.map((field) => <th key={field.key}>{field.label}</th>)}</tr></thead>
     {Array.from(groups.entries()).map(([group, rows]) => <tbody key={group}>{groupBy && <tr className="project-table-group"><th colSpan={selectedFields.length}>{group} <span>{sumBy === "estimated_minutes" ? `${(rows.reduce((sum, task) => sum + task.estimated_minutes, 0) / 60).toFixed(1)} h previstas` : sumBy === "used_minutes" ? `${(rows.reduce((sum, task) => sum + task.used_minutes, 0) / 60).toFixed(1)} h utilizadas` : sumBy === "cost_cents" ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(rows.reduce((sum, task) => sum + (task.cost_cents ?? 0), 0) / 100) : `${rows.length} cards`}</span></th></tr>}
       {rows.map((task) => <tr key={task.id}>{selectedFields.map((field) => <td key={field.key}>{field.key === "title" ? <button className="link" onClick={() => open(task)}>{get(task, field.key)}</button> : get(task, field.key)}</td>)}</tr>)}
     </tbody>)}</table>{tasks.length === 0 && <p className="empty">Nenhum card corresponde aos filtros.</p>}</div>;

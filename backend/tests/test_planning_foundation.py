@@ -1,4 +1,41 @@
 from .conftest import REPORT_CARD_FIELDS
+
+
+def test_parent_can_only_be_archived_after_its_active_children(clients):
+    admin = clients["admin"]
+    tasks_url = "/api/v1/tasks"
+    parent_response = admin.post(
+        tasks_url, json={**REPORT_CARD_FIELDS, "title": "Card pai"}
+    )
+    assert parent_response.status_code == 201, parent_response.text
+    parent = parent_response.json()
+    child_response = admin.post(
+        tasks_url,
+        json={
+            **REPORT_CARD_FIELDS,
+            "title": "Subtarefa",
+            "work_type": "subtask",
+            "parent_id": parent["id"],
+        },
+    )
+    assert child_response.status_code == 201, child_response.text
+    child = child_response.json()
+    parent_url = f"{tasks_url}/{parent['id']}"
+    parent_version = {"expected_version": parent["version"]}
+
+    blocked = admin.delete(parent_url, params=parent_version)
+    assert blocked.status_code == 409, blocked.text
+    assert blocked.json()["detail"]["code"] == "ACTIVE_CHILD_CARDS"
+    assert admin.get(parent_url).status_code == 200
+    assert admin.get(f"{tasks_url}/{child['id']}").json()["parent_id"] == parent["id"]
+
+    assert admin.delete(
+        f"{tasks_url}/{child['id']}", params={"expected_version": child["version"]}
+    ).status_code == 200
+    assert admin.delete(parent_url, params=parent_version).status_code == 200
+    assert admin.get(parent_url).status_code == 404
+
+
 def test_hierarchy_releases_components_and_dependencies(clients):
     admin = clients["admin"]
     epic = admin.post("/api/v1/tasks", json={**REPORT_CARD_FIELDS, "title": "Iniciativa", "work_type": "epic"})

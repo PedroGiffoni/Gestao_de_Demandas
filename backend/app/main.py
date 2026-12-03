@@ -1629,7 +1629,8 @@ def validate_parent(db, task, parent_id, work_type):
         return
     if task is not None and parent_id == task.id:
         fail("Um card não pode ser pai de si mesmo.")
-    parent = db.get(Task, parent_id)
+    # Serialize new links with archival of the same parent.
+    parent = db.get(Task, parent_id, with_for_update=True)
     if not parent or parent.archived:
         fail("Card pai não encontrado.", 404)
     relationship_unchanged = (
@@ -3098,7 +3099,7 @@ def create_task(data: TaskCreate, user=Depends(current_user), db=Depends(get_db)
 @app.put(PREFIX + "/tasks/{identity}")
 def update_task(identity: int, data: TaskEdit, user=Depends(current_user), db=Depends(get_db)):
     require(user, "create_tasks")
-    row = get_task(db, user, identity, True)
+    row = get_task(db, user, identity, True, for_update=True)
     version(row, data.version)
     validate_parent(db, row, data.parent_id, data.work_type)
     if row.status == "done":
@@ -4471,8 +4472,18 @@ def archive_task(
 ):
     if user.role != "admin":
         fail("Somente administradores podem excluir atividades.", 403, "FORBIDDEN")
-    row = get_task(db, user, identity)
+    row = get_task(db, user, identity, for_update=True)
     version(row, expected_version)
+    active_child = db.scalar(
+        select(Task.id).where(Task.parent_id == row.id, Task.archived.is_(False)).limit(1)
+    )
+    if active_child is not None:
+        fail(
+            "Esta atividade tem cards filhos ativos. Mova os filhos para outro card pai "
+            "ou arquive-os antes de excluir esta atividade.",
+            409,
+            "ACTIVE_CHILD_CARDS",
+        )
     row.archived = True
     audit(db, user, "task", identity, "archived")
     db.commit()

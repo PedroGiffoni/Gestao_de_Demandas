@@ -14,14 +14,6 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    build: {
-      rollupOptions: {
-        output: {
-          manualChunks: (id: string) =>
-            id.includes("/node_modules/recharts/") ? "charts" : undefined,
-        },
-      },
-    },
     test: {
       include: ["src/**/*.test.{ts,tsx}"],
       environment: "jsdom",

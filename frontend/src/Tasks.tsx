@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { HistoryTimeline } from "./HistoryTimeline";
 import { hourInput } from "./types";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, GripVertical, Plus, Trash2, X } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -209,6 +209,67 @@ const taskSchema = z.object({
   work_type: z.enum(["epic", "story", "task", "bug", "subtask"]),
   parent_id: z.string(),
 });
+function TaskParentField({ taskId, value, required, onChange }: {
+  taskId?: number;
+  value: string;
+  required: boolean;
+  onChange: (value: string) => void;
+}) {
+  const helpId = useId();
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(search.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const parents = useQuery({
+    queryKey: ["task-parent-options", required, query],
+    queryFn: () => {
+      const key = /^OS-([0-9]+)$/i.exec(query);
+      const typeFilter = required ? "type IN (story, task, bug)" : "type = epic";
+      const params = new URLSearchParams({
+        limit: "50",
+        q: key ? "" : query,
+        jql: key ? `(${typeFilter}) AND key = "OS-${key[1]}"` : typeFilter,
+      });
+      return api<Task[]>(`/tasks?${params}`);
+    },
+  });
+  const results = parents.data?.filter((parent) => parent.id !== taskId) ?? [];
+  const selected = useQuery({
+    queryKey: ["task", Number(value)],
+    queryFn: () => api<Task>(`/tasks/${value}`),
+    enabled: Boolean(value) && !results.some((parent) => String(parent.id) === value),
+    retry: false,
+  });
+  const selectedOutsideResults = value && !results.some((parent) => String(parent.id) === value);
+
+  return (
+    <div className="task-parent-field">
+      <Label title="Buscar card pai">
+        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Título ou OS-123" />
+      </Label>
+      <Label title={required ? "Card pai (obrigatório)" : "Card pai (opcional)"}>
+        <select value={value} onChange={(event) => onChange(event.target.value)} required={required} aria-describedby={helpId}>
+          <option value="">{required ? "Selecione o card pai" : "Sem card pai"}</option>
+          {selectedOutsideResults && <option value={value}>OS-{value}{selected.data ? ` · ${selected.data.title}` : ""}</option>}
+          {results.map((parent) => <option value={parent.id} key={parent.id}>OS-{parent.id} · {parent.title}</option>)}
+        </select>
+      </Label>
+      <small id={helpId} className="muted">
+        {required ? "Selecione uma história, tarefa ou bug." : "Você pode vincular este card a um épico."}
+      </small>
+      <small role="status">
+        {parents.isPending ? "Buscando cards…" : parents.isError
+          ? "Falha ao buscar cards. Altere a busca ou tente novamente."
+          : results.length === 0 ? "Nenhum card pai compatível encontrado."
+          : parents.data?.length === 50 ? "Refine a busca para encontrar outros cards." : ""}
+      </small>
+      {parents.isError && <button className="link" type="button" onClick={() => void parents.refetch()}>Tentar buscar novamente</button>}
+    </div>
+  );
+}
 function TaskForm({
   suppliers,
   task,
@@ -220,12 +281,12 @@ function TaskForm({
 }) {
   const [estimatePolicy, setEstimatePolicy] = useState("absent");
   const [labels, setLabels] = useState<TaskLabel[]>(task?.labels ?? []);
-  const parents = useQuery({ queryKey: ["task-parent-options"], queryFn: () => api<Task[]>("/tasks?limit=200") });
   const assignees = useQuery({ queryKey: ["task-assignees"], queryFn: () => api<{ id: number; username: string; role: string }[]>("/directory/assignees") });
   useEffect(() => setLabels(task?.labels ?? []), [task?.id, task?.version]);
   const {
     register,
     watch,
+    setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<z.infer<typeof taskSchema>>({
@@ -245,9 +306,8 @@ function TaskForm({
     },
   });
   const selectedWorkType = watch("work_type");
-  const eligibleParentType = (type: Task["work_type"]) => selectedWorkType === "subtask"
-    ? ["story", "task", "bug"].includes(type ?? "task")
-    : type === "epic";
+  const selectedParent = watch("parent_id");
+  const workTypeField = register("work_type");
   return (
     <form
       className="inline-form"
@@ -356,16 +416,27 @@ function TaskForm({
       </fieldset>
       <div className="form-grid">
         <Label title="Tipo de trabalho">
-          <select {...register("work_type")}>
+          <select
+            {...workTypeField}
+            onChange={(event) => {
+              const nextType = event.target.value;
+              if (nextType === "epic" || (nextType === "subtask") !== (selectedWorkType === "subtask")) {
+                setValue("parent_id", "", { shouldDirty: true });
+              }
+              void workTypeField.onChange(event);
+            }}
+          >
             <option value="epic">Épico</option><option value="story">História</option><option value="task">Tarefa</option><option value="bug">Bug</option><option value="subtask">Subtarefa</option>
           </select>
         </Label>
-        <Label title="Card pai">
-          <select {...register("parent_id")}>
-            <option value="">Sem card pai</option>
-            {parents.data?.filter((row) => row.id !== task?.id && (eligibleParentType(row.work_type) || row.id === task?.parent_id)).map((row) => <option value={row.id} key={row.id}>OS-{row.id} · {row.title}{eligibleParentType(row.work_type) ? "" : " · vínculo existente"}</option>)}
-          </select>
-        </Label>
+        {selectedWorkType !== "epic" && (
+          <TaskParentField
+            taskId={task?.id}
+            value={selectedParent}
+            required={selectedWorkType === "subtask"}
+            onChange={(parent) => setValue("parent_id", parent, { shouldDirty: true })}
+          />
+        )}
         <Label title="Profissional responsável">
           <select {...register("supplier_id")} required>
             <option value="">Selecione um profissional</option>
@@ -872,8 +943,8 @@ export function Board({
   return (
     <>
       <div className="section-title">
-        <h2 id="kanban-heading">Quadro Kanban</h2>
-        <span>Arraste pela alça ou abra o card para mover pelo menu.</span>
+        <h2 id="kanban-heading">{{ board: "Quadro Kanban", table: "Tabela de cards", timeline: "Cronograma", calendar: "Calendário" }[layout]}</h2>
+        {layout === "board" && <span>Arraste pela alça ou abra o card para mover pelo menu.</span>}
         {account.role === "admin" && <Link to="/quadros">Quadros e acessos</Link>}
         {onDeleteBoard && <button className="danger" onClick={onDeleteBoard}>Excluir quadro</button>}
       </div>
@@ -1011,6 +1082,7 @@ export function TaskDetail({
     queryFn: () => api<{ watching: boolean }>(`/tasks/${identity}/watch`),
   });
   const [tab, setTab] = useState("activity");
+  const [archiveError, setArchiveError] = useState("");
   const [pendingCompletion, setPendingCompletion] = useState(false);
   const [resolutionDraft, setResolutionDraft] = useState<NonNullable<Task["resolution"]>>("Done");
   useEffect(() => {
@@ -1065,9 +1137,15 @@ export function TaskDetail({
           <div className="actions">
             {account.role === "admin" && <button className="danger" onClick={() => {
               if (!window.confirm(`Excluir a atividade “${task.title}”? O histórico será preservado.`)) return;
+              setArchiveError("");
               void run(async () => {
-                await deleteTask(task);
-                close();
+                try {
+                  await deleteTask(task);
+                  close();
+                } catch (error) {
+                  setArchiveError((error as Error).message);
+                  throw error;
+                }
               });
             }}>Excluir atividade</button>}
             <button
@@ -1087,6 +1165,7 @@ export function TaskDetail({
           </div>
         </div>
         <h2>{task.title}</h2>
+        {archiveError && <p className="rejection" role="alert">{archiveError}</p>}
         {task.resolution && <p className="muted">Resolução: {{ "Done": "Concluído", "Fixed": "Corrigido", "Duplicate": "Duplicado", "Won't Do": "Não será feito", "Cannot Reproduce": "Não reproduzido", "Other": "Outro" }[task.resolution]}</p>}
         <div className="tabs">
           <button
@@ -1126,6 +1205,7 @@ export function TaskDetail({
               <div><dt>O.S.</dt><dd>{task.report_os || "—"}</dd></div>
               <div><dt>Projeto</dt><dd>{task.report_project || "—"}</dd></div>
               <div><dt>Serviço do catálogo</dt><dd>{task.report_service || "—"}</dd></div>
+              {task.parent_id && <div><dt>Card pai</dt><dd>OS-{task.parent_id}</dd></div>}
             </dl>
             <TaskLabels labels={task.labels} />
             <p className={task.approval === "rejected" ? "rejection" : "muted"}>

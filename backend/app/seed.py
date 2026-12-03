@@ -66,11 +66,13 @@ def run():
             db.flush()
             users[username] = row
         board = db.get(Board, 1)
-        if board:
-            if board.author_id is None:
-                board.author_id = users["admin"].id
-            for row in users.values():
-                db.add(BoardMember(board_id=board.id, user_id=row.id, granted_by=users["admin"].id))
+        if board is None:
+            raise SystemExit("Aplique as migrações antes de carregar os dados fictícios.")
+        db.info["board_id"] = board.id
+        if board.author_id is None:
+            board.author_id = users["admin"].id
+        for row in users.values():
+            db.add(BoardMember(board_id=board.id, user_id=row.id, granted_by=users["admin"].id))
         supplier = Supplier(
             name="Ana Exemplo",
             function="Desenvolvimento",

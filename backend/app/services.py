@@ -96,8 +96,11 @@ def scoped_tasks(db, user):
     return query
 
 
-def get_task(db, user, identity, writable=False):
-    task = db.scalar(scoped_tasks(db, user).where(Task.id == identity))
+def get_task(db, user, identity, writable=False, *, for_update=False):
+    query = scoped_tasks(db, user).where(Task.id == identity)
+    if for_update:
+        query = query.with_for_update()
+    task = db.scalar(query)
     if not task:
         fail("Atividade não encontrada.", 404, "NOT_FOUND")
     if writable and task.sprint_id and db.get(Sprint, task.sprint_id).state == "closed":

@@ -90,7 +90,9 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 ### Operação dos cards
 
 - Cadastro, edição, arquivamento auditado, prioridades ordenáveis, busca, filtros, prazo, profissional responsável e responsável interno opcional.
-- Tipos de trabalho: épico, história, tarefa, bug e subtarefa; relação pai-filho e dependências tipadas, como bloqueia, relaciona e duplica.
+- Tipos de trabalho: épico, história, tarefa, bug e subtarefa. A hierarquia segue **épico → história, tarefa ou bug → subtarefa**.
+- No formulário, busque o card pai pelo título ou código OS. A Tabela pode agrupar os cards por pai. Para arquivar um pai, mova ou arquive os filhos ativos primeiro.
+- Use dependências tipadas para indicar que um card bloqueia, se relaciona com ou duplica outro card.
 - Etiquetas por card com texto e cor escolhidos por quem cria/edita, até oito por card.
 - Campos individuais por card: texto curto/longo, número, data, seleção, checkbox, usuário, profissional, horas previstas/utilizadas e anexos. Rótulo, ordem, opções, visibilidade, permissões e obrigatoriedade são configuráveis; alterações são versionadas e não removem valores silenciosamente.
 - Horas previstas não são incluídas por padrão. Ao criar o card, o autor escolhe não incluir, incluir como opcional ou exigir antes da produção. Horas utilizadas positivas continuam necessárias para envio à revisão.
@@ -128,6 +130,8 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 - Webhooks assinados opcionais para GitHub, GitLab e Bitbucket registram metadados de branch, commit, PR, estado e ambiente e podem iniciar regras. Não buscam dados diretamente nas APIs externas.
 
 ### Dashboards e relatórios
+
+Os gráficos são carregados sob demanda ao abrir o painel ou os relatórios, após o login.
 
 - Dashboards pessoais com widgets de barras, linha, pizza, métrica, matriz 2D ou tabela de resultados; filtros JQL, dimensões e medidas de cards, prioridade, profissional, responsável, sprint, aprovação, release, componente, hierarquia, datas, atraso, horas e custo quando autorizado.
 - Relatórios operacionais de **Cards, Sprints e Backlog**, com período, sprint, profissional, status, campos nativos e campos individuais como filtros. Descrição não é filtro. A opção de relatório completo limpa os filtros gerais e de campos para administradores.
