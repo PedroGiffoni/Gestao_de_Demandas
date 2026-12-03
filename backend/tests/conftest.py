@@ -8,12 +8,13 @@ from app.db import Base, get_db
 from app.main import app
 from app.models import Role, Permission, User, Supplier, Rate, KanbanColumn, Dashboard, Board, BoardMember, CatalogOrder, CatalogProject
 from app.security import PERMISSIONS
+from app.catalog import SERVICE_NAMES
 
 REPORT_CARD_FIELDS = {
     "description": "Entrega técnica de teste",
     "report_os": "OS 01",
     "report_project": "Projeto de teste",
-    "report_service": "Serviço de teste",
+    "report_service": SERVICE_NAMES[0],
     "supplier_id": 1,
 }
 

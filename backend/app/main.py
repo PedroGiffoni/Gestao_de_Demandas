@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session as ORMSession
 from sqlalchemy.orm.exc import StaleDataError
 from argon2.exceptions import VerificationError, InvalidHashError
 from .db import SessionLocal, get_db
-from .catalog import catalog_router, resolve_card_project
+from .catalog import catalog_router, resolve_card_project, validate_service
 from .email_notifications import deliver_due_email_notifications, smtp_settings
 from .push_notifications import (
     deliver_due_push_notifications,
@@ -3029,6 +3029,7 @@ def create_task(data: TaskCreate, user=Depends(current_user), db=Depends(get_db)
     require(user, "create_tasks")
     validate_parent(db, None, data.parent_id, data.work_type)
     project, order = resolve_card_project(db, data)
+    validate_service(data.report_service)
     row = Task(
         title=data.title,
         description=data.description,
@@ -3137,6 +3138,7 @@ def update_task(identity: int, data: TaskEdit, user=Depends(current_user), db=De
     )
     project, order = resolve_card_project(db, data)
     row.project_id = project.id
+    validate_service(data.report_service, row.report_service)
     row.report_os, row.report_project, row.report_service = order.code, project.name, data.report_service
     if data.labels is not None:
         row.labels = [label.model_dump() for label in data.labels]

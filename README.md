@@ -108,7 +108,8 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 - Fluxo nativo sequencial: Backlog → A fazer → Em produção → Homologação → Concluído. Pulos e retornos não autorizados são bloqueados no servidor.
 - Arrastar cards com prévia que acompanha o cursor; também é possível mover por menu/teclado. A ordem e a etapa são persistidas com controle de concorrência.
 - Admin e Gestor podem excluir quadros adicionais aos quais têm acesso e sprints planejadas sem vínculos. Somente Admin pode excluir atividades pelo Backlog ou pelo topo de um card. As exclusões preservam o histórico e os apontamentos.
-- No menu **Gestão**, O.S., Projetos, Profissionais e Aprovações de horas aparecem somente para administradores. Relatórios segue as permissões do perfil.
+- No menu **Gestão**, O.S., Catálogo de serviços, Projetos, Profissionais e Aprovações de horas aparecem somente para administradores. Relatórios segue as permissões do perfil.
+- Backlog e Kanban usam o mesmo formulário de criação. O serviço deve ser escolhido entre os 70 itens do catálogo. O apontamento de horas fica nos detalhes do card e pode ser preenchido pelo profissional atribuído em produção ou revisão.
 - A aba **Profissionais** simula localmente o catálogo do OS Manager. Administradores cadastram e editam nome, e-mail, cargo, senioridade, status e valor por hora. Alterações de tarifa valem para novas atribuições. Profissionais com conta vinculada precisam estar ativos e autorizados em pelo menos um quadro.
 - Selecione o **Quadro ativo** acima dos filtros para atualizar o Kanban, a Visão geral, os dashboards e os relatórios. Você verá apenas os quadros aos quais tem acesso. Os demais filtros ficam recolhidos por padrão.
 - **Bloqueio** vem configurada como uma coluna adicional para sinalizar cards impedidos de avançar.

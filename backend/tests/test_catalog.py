@@ -28,6 +28,7 @@ def test_catalog_crud_and_card_must_reference_one_registered_pair(clients):
     }
     assert admin.post(cards, json=data).status_code == 422
     data["report_os"] = order["code"]
+    assert admin.post(cards, json={**data, "report_service": "Fora do catálogo"}).status_code == 422
     result = admin.post(cards, json=data)
     assert result.status_code == 201, result.text
     card = result.json()
@@ -36,6 +37,7 @@ def test_catalog_crud_and_card_must_reference_one_registered_pair(clients):
 
     card_url = f"{cards}/{card['id']}"
     assert admin.put(card_url, json={**data, "version": card["version"], "report_os": "OS 01"}).status_code == 422
+    assert admin.put(card_url, json={**data, "version": card["version"], "report_service": "Fora do catálogo"}).status_code == 422
     updated = admin.put(card_url, json={**REPORT_CARD_FIELDS, "title": "Card movido", "version": card["version"]})
     assert updated.status_code == 200, updated.text
     assert updated.json()["project_id"] != project["id"]
@@ -47,6 +49,8 @@ def test_catalog_filters_apply_to_backlog_and_operational_summary(clients):
     admin = clients["admin"]
     base = "/api/v1"
     catalogue = admin.get(f"{base}/catalog").json()
+    assert len(catalogue["services"]) == 70
+    assert REPORT_CARD_FIELDS["report_service"] in catalogue["services"]
     order = catalogue["orders"][0]
     project = catalogue["projects"][0]
     created = admin.post(f"{base}/tasks", json={**REPORT_CARD_FIELDS, "title": "Catálogo filtrado"})

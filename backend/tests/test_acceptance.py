@@ -362,7 +362,7 @@ def test_monthly_html_uses_approved_cards_and_frozen_rates(clients):
     assert [row["id"] for row in activities["ativs"]] == [f"card-{task['id']}"]
     row = activities["ativs"][0]
     assert row["minutes"] == 480 and "costCents" not in row and "rateCents" not in row
-    assert (row["os"], row["projeto"], row["cat"]) == ("OS 01", "Projeto de teste", "Serviço de teste")
+    assert (row["os"], row["projeto"], row["cat"]) == ("OS 01", "Projeto de teste", REPORT_CARD_FIELDS["report_service"])
     assert f"card-{pending['id']}" not in [item["id"] for item in activities["ativs"]]
     technical = data(admin.get(technical_url, params={**params, "financial": "true"}))
     assert technical["ativs"][0]["rateCents"] == 12000

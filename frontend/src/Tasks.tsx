@@ -83,21 +83,13 @@ export function TaskList({
       <div className="section-title">
         <h2>Atividades</h2>
         {canCreate && (
-          <button className="primary" onClick={() => setCreating(!creating)}>
-            + Nova atividade
+          <button className="primary" aria-expanded={creating} onClick={() => setCreating(!creating)}>
+            {creating ? "Fechar formulário" : "+ Nova atividade"}
           </button>
         )}
       </div>
       {creating && (
-        <TaskForm
-          suppliers={suppliers}
-          submit={(values) =>
-            run(async () => {
-              await api("/tasks", "POST", values);
-              setCreating(false);
-            })
-          }
-        />
+        <CreateTaskForm suppliers={suppliers} run={run} close={() => setCreating(false)} />
       )}
       <Label title="Buscar atividades">
         <input
@@ -278,15 +270,25 @@ type TaskFormProps = {
   submit: (values: object) => Promise<void>;
 };
 
+function CreateTaskForm({ suppliers, run, close }: { suppliers: Supplier[]; run: Run; close: () => void }) {
+  return <TaskForm suppliers={suppliers} submit={(values) =>
+    run(async () => {
+      await api("/tasks", "POST", values);
+      close();
+    })
+  } />;
+}
+
 function TaskForm(props: TaskFormProps) {
   const catalog = useWorkCatalog();
   if (catalog.isPending) return <p role="status">Carregando O.S. e projetos…</p>;
   if (catalog.isError) return <p role="alert">{catalog.error.message}</p>;
+  if (!catalog.data.services?.length) return <p role="status">Catálogo de serviços indisponível. <button type="button" onClick={() => void catalog.refetch()}>Tentar novamente</button></p>;
   return <TaskFormFields {...props} catalog={catalog.data} />;
 }
 
 function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { catalog: WorkCatalogData }) {
-  const { orders, projects } = catalog;
+  const { orders, projects, services } = catalog;
   const existingOrder = orders.find((order) => order.code === task?.report_os);
   const existingProject = projects.find((project) => project.id === task?.project_id)
     ?? projects.find((project) => project.order_id === existingOrder?.id && project.name === task?.report_project);
@@ -323,7 +325,7 @@ function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { 
   const workTypeField = register("work_type");
   return (
     <form
-      className="inline-form"
+      className="card-editor"
       onSubmit={handleSubmit(({ orderId: selectedOrderId, projectId, ...values }) => {
         const order = orders.find((item) => String(item.id) === selectedOrderId);
         const project = projects.find((item) => String(item.id) === projectId && item.order_id === order?.id);
@@ -345,27 +347,13 @@ function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { 
       })}
     >
       <Label title="Título">
-        <input {...register("title")} />
+        <input {...register("title")} required maxLength={240} />
       </Label>
       {errors.title && <small role="alert">{errors.title.message}</small>}
-      {!task && (
-        <Label title="Horas previstas no card">
-          <select
-            value={estimatePolicy}
-            onChange={(event) => setEstimatePolicy(event.target.value)}
-          >
-            <option value="absent">Não incluir</option>
-            <option value="optional">Incluir · resposta opcional</option>
-            <option value="required">
-              Incluir · obrigatório antes de Em produção
-            </option>
-          </select>
-        </Label>
-      )}
       <Label title="Descrição">
-        <textarea {...register("description")} required maxLength={10000} />
+        <textarea {...register("description")} required maxLength={10000} rows={4} />
       </Label>
-      <div className="form-grid">
+      <div className="card-form-grid">
         <Label title="O.S.">
           <select {...register("orderId", { onChange: () => setValue("projectId", "", { shouldDirty: true }) })} required>
             <option value="">Selecione uma O.S.</option>
@@ -378,95 +366,16 @@ function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { 
             {availableProjects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
           </select>
         </Label>
-        <Label title="Serviço do catálogo"><input {...register("report_service")} required maxLength={200} /></Label>
       </div>
-      {(errors.description || errors.orderId || errors.projectId || errors.report_service) &&
-        <small role="alert">Preencha a descrição, a O.S., o projeto e o serviço do catálogo.</small>}
-      {task?.report_project && !existingProject && <p className="muted">Vínculo anterior: {task.report_os} · {task.report_project}. Selecione a O.S. e o projeto do catálogo para salvar.</p>}
-      <fieldset className="label-builder">
-        <legend>Etiquetas do card</legend>
-        {labels.map((label, index) => (
-          <div className="label-editor-row" key={index}>
-            <Label title={`Texto da etiqueta ${index + 1}`}>
-              <input
-                maxLength={40}
-                value={label.text}
-                onChange={(event) =>
-                  setLabels((current) =>
-                    current.map((item, itemIndex) =>
-                      itemIndex === index
-                        ? { ...item, text: event.target.value }
-                        : item,
-                    ),
-                  )
-                }
-              />
-            </Label>
-            <Label title="Cor da etiqueta">
-              <input
-                type="color"
-                value={label.color}
-                onChange={(event) =>
-                  setLabels((current) =>
-                    current.map((item, itemIndex) =>
-                      itemIndex === index
-                        ? { ...item, color: event.target.value }
-                        : item,
-                    ),
-                  )
-                }
-              />
-            </Label>
-            <button
-              type="button"
-              className="label-remove"
-              aria-label={`Remover etiqueta ${label.text || index + 1}`}
-              onClick={() =>
-                setLabels((current) => current.filter((_, i) => i !== index))
-              }
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          className="label-add"
-          disabled={labels.length >= 8}
-          onClick={() =>
-            setLabels((current) => [
-              ...current,
-              { text: "", color: "#2B4EDA" },
-            ])
-          }
-        >
-          + Adicionar etiqueta
-        </button>
-        <small>Até 8 etiquetas por card. Escolha o texto e a cor.</small>
-      </fieldset>
-      <div className="form-grid">
-        <Label title="Tipo de trabalho">
-          <select
-            {...workTypeField}
-            onChange={(event) => {
-              const nextType = event.target.value;
-              if (nextType === "epic" || (nextType === "subtask") !== (selectedWorkType === "subtask")) {
-                setValue("parent_id", "", { shouldDirty: true });
-              }
-              void workTypeField.onChange(event);
-            }}
-          >
-            <option value="epic">Épico</option><option value="story">História</option><option value="task">Tarefa</option><option value="bug">Bug</option><option value="subtask">Subtarefa</option>
+      <div className="card-form-grid">
+        <Label title="Serviço do catálogo">
+          <select {...register("report_service")} required>
+            <option value="">Selecione um serviço</option>
+            {task?.report_service && !services.includes(task.report_service) &&
+              <option value={task.report_service}>{task.report_service} (registro anterior)</option>}
+            {services.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </Label>
-        {selectedWorkType !== "epic" && (
-          <TaskParentField
-            taskId={task?.id}
-            value={selectedParent}
-            required={selectedWorkType === "subtask"}
-            onChange={(parent) => setValue("parent_id", parent, { shouldDirty: true })}
-          />
-        )}
         <Label title="Profissional responsável">
           <select {...register("supplier_id")} required>
             <option value="">Selecione um profissional</option>
@@ -479,29 +388,138 @@ function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { 
               ))}
           </select>
         </Label>
-        <Label title="Responsável interno (opcional)">
-          <select {...register("assignee_user_id")}>
-            <option value="">Não atribuído</option>
-            {assignees.data?.map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.username} · {row.role}
-              </option>
-            ))}
-          </select>
-        </Label>
-        <Label title="Prazo">
-          <input type="date" {...register("due")} />
-        </Label>
-        <Label title="Prioridade (menor aparece primeiro)">
-          <input type="number" {...register("priority")} />
-        </Label>
       </div>
-      <button
-        className="primary"
-        disabled={isSubmitting || !availableProjects.length || labels.some((label) => !label.text.trim())}
-      >
-        Salvar atividade
-      </button>
+      {(errors.description || errors.orderId || errors.projectId || errors.report_service) &&
+        <small role="alert">Preencha a descrição, a O.S., o projeto e o serviço do catálogo.</small>}
+      {task?.report_project && !existingProject && <p className="muted">Vínculo anterior: {task.report_os} · {task.report_project}. Selecione a O.S. e o projeto do catálogo para salvar.</p>}
+      <details className="card-disclosure">
+        <summary>Opções adicionais</summary>
+        <div className="card-disclosure-content">
+          {!task && (
+            <Label title="Horas previstas no card">
+              <select
+                value={estimatePolicy}
+                onChange={(event) => setEstimatePolicy(event.target.value)}
+              >
+                <option value="absent">Não incluir</option>
+                <option value="optional">Incluir · resposta opcional</option>
+                <option value="required">
+                  Incluir · obrigatório antes de Em produção
+                </option>
+              </select>
+            </Label>
+          )}
+          <fieldset className="label-builder">
+            <legend>Etiquetas do card</legend>
+            {labels.map((label, index) => (
+              <div className="label-editor-row" key={index}>
+                <Label title={`Texto da etiqueta ${index + 1}`}>
+                  <input
+                    maxLength={40}
+                    value={label.text}
+                    onChange={(event) =>
+                      setLabels((current) =>
+                        current.map((item, itemIndex) =>
+                          itemIndex === index
+                            ? { ...item, text: event.target.value }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                </Label>
+                <Label title="Cor da etiqueta">
+                  <input
+                    type="color"
+                    value={label.color}
+                    onChange={(event) =>
+                      setLabels((current) =>
+                        current.map((item, itemIndex) =>
+                          itemIndex === index
+                            ? { ...item, color: event.target.value }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                </Label>
+                <button
+                  type="button"
+                  className="label-remove"
+                  aria-label={`Remover etiqueta ${label.text || index + 1}`}
+                  onClick={() =>
+                    setLabels((current) => current.filter((_, i) => i !== index))
+                  }
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              className="label-add"
+              disabled={labels.length >= 8}
+              onClick={() =>
+                setLabels((current) => [
+                  ...current,
+                  { text: "", color: "#2B4EDA" },
+                ])
+              }
+            >
+              + Adicionar etiqueta
+            </button>
+            <small>Até 8 etiquetas por card. Escolha o texto e a cor.</small>
+          </fieldset>
+          <div className="card-form-grid">
+            <Label title="Tipo de trabalho">
+              <select
+                {...workTypeField}
+                onChange={(event) => {
+                  const nextType = event.target.value;
+                  if (nextType === "epic" || (nextType === "subtask") !== (selectedWorkType === "subtask")) {
+                    setValue("parent_id", "", { shouldDirty: true });
+                  }
+                  void workTypeField.onChange(event);
+                }}
+              >
+                <option value="epic">Épico</option><option value="story">História</option><option value="task">Tarefa</option><option value="bug">Bug</option><option value="subtask">Subtarefa</option>
+              </select>
+            </Label>
+            {selectedWorkType !== "epic" && (
+              <TaskParentField
+                taskId={task?.id}
+                value={selectedParent}
+                required={selectedWorkType === "subtask"}
+                onChange={(parent) => setValue("parent_id", parent, { shouldDirty: true })}
+              />
+            )}
+            <Label title="Responsável interno (opcional)">
+              <select {...register("assignee_user_id")}>
+                <option value="">Não atribuído</option>
+                {assignees.data?.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.username} · {row.role}
+                  </option>
+                ))}
+              </select>
+            </Label>
+            <Label title="Prazo">
+              <input type="date" {...register("due")} />
+            </Label>
+            <Label title="Prioridade (menor aparece primeiro)">
+              <input type="number" {...register("priority")} />
+            </Label>
+          </div>
+        </div>
+      </details>
+      <div className="actions card-editor-actions">
+        <button
+          className="primary"
+          disabled={isSubmitting || !availableProjects.length || labels.some((label) => !label.text.trim())}
+        >
+          Salvar atividade
+        </button>
+      </div>
     </form>
   );
 }
@@ -748,6 +766,7 @@ export function Board({
   onDeleteBoard?: () => void;
   open: (task: Task) => void;
 }) {
+  const [creating, setCreating] = useState(false);
   const [advancedQuery, setAdvancedQuery] = useState("");
   const [appliedAdvancedQuery, setAppliedAdvancedQuery] = useState("");
   useEffect(() => {
@@ -976,9 +995,14 @@ export function Board({
       <div className="section-title">
         <h2 id="kanban-heading">{{ board: "Quadro Kanban", table: "Tabela de cards", timeline: "Cronograma", calendar: "Calendário" }[layout]}</h2>
         {layout === "board" && <span>Arraste pela alça ou abra o card para mover pelo menu.</span>}
+        {account.permissions.includes("create_tasks") &&
+          <button className="primary" aria-expanded={creating} onClick={() => setCreating((value) => !value)}>
+            {creating ? "Fechar formulário" : "+ Nova atividade"}
+          </button>}
         {account.role === "admin" && <Link to="/quadros">Quadros e acessos</Link>}
         {onDeleteBoard && <button className="danger" onClick={onDeleteBoard}>Excluir quadro</button>}
       </div>
+      {creating && <section className="panel"><h3>Nova atividade</h3><CreateTaskForm suppliers={suppliers} run={run} close={() => setCreating(false)} /></section>}
       <ViewTools views={viewQuery.data ?? []} activeId={activeViewId} currentUserId={account.id} layout={layout} query={filterQuery} advancedQuery={advancedQuery} groupBy={groupBy} sortBy={sortBy} zoom={zoom} fields={availableFields} visibleFields={displayedFields} sliceBy={sliceBy} sliceValue={sliceValue} sliceOptions={sliceOptions} sumBy={sumBy} descending={descending} financial={account.role !== "supplier" && account.permissions.includes("view_financial")} shared={sharedView} sharedRoles={sharedRoles} sharedGroupIds={sharedGroupIds} groups={shareGroups.data ?? []} canShare={account.permissions.includes("manage_planning")}
           onSelect={selectView} onLayout={setLayout} onQuery={setFilterQuery} onAdvancedQuery={setAdvancedQuery} onGroup={setGroupBy} onSort={setSortBy} onZoom={setZoom}
           onSliceBy={setSliceBy} onSliceValue={setSliceValue} onSum={setSumBy} onDirection={() => setDescending((current) => !current)} onShared={(value) => { setSharedView(value); setSharedRoles(value ? ["admin", "manager", "internal"] : []); if (!value) setSharedGroupIds([]); }} onSharedRoles={setSharedRoles} onSharedGroupIds={setSharedGroupIds}
@@ -1252,6 +1276,9 @@ export function TaskDetail({
                 · Custo aprovado: <strong>{money(task.cost_cents)}</strong>
               </p>
             )}
+            {account.role === "supplier"
+              ? <HoursForm key={task.id} task={task} run={run} />
+              : <p><strong>Horas utilizadas</strong> {hourInput(task.used_minutes)} h</p>}
             {account.permissions.includes("manage_planning") && <CardPlanning task={task} run={run} />}
             <div className="actions">
               <Label title="Mover atividade">
@@ -1287,14 +1314,6 @@ export function TaskDetail({
                 </select>
               </Label>
             </div>
-            {account.role === "supplier" &&
-              !task.fields.some(
-                (field) =>
-                  field.type === "native" &&
-                  ["estimated_minutes", "used_minutes"].includes(
-                    field.native_key ?? "",
-                  ),
-              ) && <HoursForm key={task.id} task={task} run={run} />}
             <p className="formula">
               Horas previstas seguem a configuração individual do card. Horas
               utilizadas são exigidas para revisão. Conclusão exige gestor e
@@ -1440,19 +1459,23 @@ function CardPlanning({ task, run }: { task: Task; run: Run }) {
   const [target, setTarget] = useState("");
   const [linkType, setLinkType] = useState("blocks");
   useEffect(() => { setReleaseIds(task.release_ids ?? []); setComponentIds(task.component_ids ?? []); }, [task.id, task.version, task.release_ids, task.component_ids]);
-  return <section className="card-planning panel">
-    <h3>Planejamento e relações</h3>
-    <div className="form-grid">
-      <Label title="Versões / releases"><select multiple value={releaseIds.map(String)} onChange={(event) => setReleaseIds(Array.from(event.target.selectedOptions, (item) => Number(item.value)))}>{(releases.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}{row.released_at ? " · Publicada" : ""}</option>)}</select></Label>
-      <Label title="Componentes"><select multiple value={componentIds.map(String)} onChange={(event) => setComponentIds(Array.from(event.target.selectedOptions, (item) => Number(item.value)))}>{(components.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></Label>
+  return <details className="card-disclosure card-planning">
+    <summary>Planejamento e relações</summary>
+    <div className="card-disclosure-content">
+      <div className="card-form-grid">
+        <Label title="Versões / releases"><select multiple value={releaseIds.map(String)} onChange={(event) => setReleaseIds(Array.from(event.target.selectedOptions, (item) => Number(item.value)))}>{(releases.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}{row.released_at ? " · Publicada" : ""}</option>)}</select></Label>
+        <Label title="Componentes"><select multiple value={componentIds.map(String)} onChange={(event) => setComponentIds(Array.from(event.target.selectedOptions, (item) => Number(item.value)))}>{(components.data ?? []).map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></Label>
+      </div>
+      <button onClick={() => run(() => api(`/tasks/${task.id}/planning-links?${new URLSearchParams([...releaseIds.map((id) => ["releases", String(id)] as [string,string]), ...componentIds.map((id) => ["components", String(id)] as [string,string])]).toString()}`, "PUT"))}>Salvar versões e componentes</button>
+      <details className="card-disclosure planning-links">
+        <summary>Dependências</summary>
+        <div className="card-disclosure-content">
+          {(task.links ?? []).map((link) => <div key={link.id}>OS-{link.task_id} · {link.direction === "outgoing" ? link.type : link.type === "blocks" ? "bloqueia este card" : link.type}<button className="link" onClick={() => run(() => api(`/tasks/${task.id}/links/${link.id}`, "DELETE"))}>Remover</button></div>)}
+          <div className="card-form-grid"><Label title="ID do card relacionado"><input type="number" min="1" value={target} onChange={(event) => setTarget(event.target.value)} placeholder="Ex.: 42" /></Label><Label title="Relação"><select value={linkType} onChange={(event) => setLinkType(event.target.value)}><option value="blocks">Este card bloqueia o outro</option><option value="relates">Relacionado a</option><option value="duplicates">Duplica</option></select></Label><button disabled={!target} onClick={() => run(async () => { await api(`/tasks/${task.id}/links`, "POST", { target_task_id: Number(target), link_type: linkType }); setTarget(""); })}>Adicionar relação</button></div>
+        </div>
+      </details>
     </div>
-    <button onClick={() => run(() => api(`/tasks/${task.id}/planning-links?${new URLSearchParams([...releaseIds.map((id) => ["releases", String(id)] as [string,string]), ...componentIds.map((id) => ["components", String(id)] as [string,string])]).toString()}`, "PUT"))}>Salvar versões e componentes</button>
-    <div className="planning-links">
-      <strong>Dependências</strong>
-      {(task.links ?? []).map((link) => <div key={link.id}>OS-{link.task_id} · {link.direction === "outgoing" ? link.type : link.type === "blocks" ? "bloqueia este card" : link.type}<button className="link" onClick={() => run(() => api(`/tasks/${task.id}/links/${link.id}`, "DELETE"))}>Remover</button></div>)}
-      <div className="form-grid"><Label title="ID do card relacionado"><input type="number" min="1" value={target} onChange={(event) => setTarget(event.target.value)} placeholder="Ex.: 42" /></Label><Label title="Relação"><select value={linkType} onChange={(event) => setLinkType(event.target.value)}><option value="blocks">Este card bloqueia o outro</option><option value="relates">Relacionado a</option><option value="duplicates">Duplica</option></select></Label><button disabled={!target} onClick={() => run(async () => { await api(`/tasks/${task.id}/links`, "POST", { target_task_id: Number(target), link_type: linkType }); setTarget(""); })}>Adicionar relação</button></div>
-    </div>
-  </section>;
+  </details>;
 }
 function HoursForm({ task, run }: { task: Task; run: Run }) {
   const history = useInfiniteQuery({
@@ -1467,7 +1490,8 @@ function HoursForm({ task, run }: { task: Task; run: Run }) {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const locked = task.status === "done" || task.approval === "approved";
+  const readyForHours = task.status === "production" || task.status === "review";
+  const locked = !readyForHours || task.approval === "approved";
   useEffect(() => {
     if (!editing) setUsed(hourInput(task.used_minutes));
     if (!editing) setComment(task.worklog_comment ?? "");
@@ -1497,6 +1521,7 @@ function HoursForm({ task, run }: { task: Task; run: Run }) {
       }}
     >
       <h3>Apontamento do profissional</h3>
+      {!readyForHours && task.status !== "done" && <p className="muted">Informe as horas utilizadas quando o card estiver em produção ou revisão.</p>}
       <div className="form-grid">
         <Label title="Horas utilizadas (total)">
           <input

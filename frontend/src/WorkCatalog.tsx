@@ -5,7 +5,7 @@ import { Label } from "./App";
 
 export type WorkOrder = { id: number; code: string; name: string };
 export type WorkProject = { id: number; name: string; order_id: number };
-export type WorkCatalogData = { orders: WorkOrder[]; projects: WorkProject[] };
+export type WorkCatalogData = { orders: WorkOrder[]; projects: WorkProject[]; services: string[] };
 
 export function useWorkCatalog(enabled = true) {
   return useQuery({

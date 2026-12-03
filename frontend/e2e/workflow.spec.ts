@@ -3,14 +3,14 @@ const reportCardFields = {
   description: "Atividade técnica de teste",
   report_os: "OS 05",
   report_project: "CDI",
-  report_service: "Serviço de teste",
+  report_service: "Administração e configuração de plataformas de dados",
   supplier_id: 1,
 };
 async function fillMonthlyReportFields(page: Page) {
   await page.getByLabel("Descrição", { exact: true }).fill("Atividade de teste");
   await page.getByRole("combobox", { name: "O.S.", exact: true }).selectOption({ label: "OS 05 · Sustentação de BI" });
   await page.getByRole("combobox", { name: "Projeto", exact: true }).selectOption({ label: "CDI" });
-  await page.getByLabel("Serviço do catálogo", { exact: true }).fill("Serviço de teste");
+  await page.getByLabel("Serviço do catálogo", { exact: true }).selectOption("Administração e configuração de plataformas de dados");
 }
 async function login(page: Page, user: string) {
   await page.goto("/");
@@ -90,6 +90,7 @@ test("fluxo persistente de horas, aprovação e conclusão por perfis", async ({
   await admin.getByRole("link", { name: /Backlog/ }).click();
   await admin.getByRole("button", { name: "Nova atividade" }).click();
   await fillMonthlyReportFields(admin);
+  await admin.getByText("Opções adicionais", { exact: true }).click();
   await admin.getByLabel("Horas previstas no card").selectOption("required");
   const title = "Aceite E2E " + Date.now();
   await admin.getByLabel("Título", { exact: true }).fill(title);
@@ -134,8 +135,8 @@ test("fluxo persistente de horas, aprovação e conclusão por perfis", async ({
   await vendor.keyboard.press("Escape");
   await expect(vendor.getByRole("alertdialog")).toHaveCount(0);
   await expect(vendor.getByLabel("Mover atividade")).toHaveValue("production");
-  await vendor.getByLabel("Horas utilizadas", { exact: true }).fill("8");
-  await vendor.getByRole("button", { name: "Salvar Horas utilizadas" }).click();
+  await vendor.getByLabel("Horas utilizadas (total)", { exact: true }).fill("8");
+  await vendor.getByRole("button", { name: "Salvar / reapresentar horas" }).click();
   await expect(vendor.locator('.notice[role="status"]')).toContainText(
     "realizada",
   );
@@ -421,6 +422,7 @@ test("criador escolhe não incluir ou incluir horas previstas opcionais", async 
     await admin
       .getByLabel("Profissional responsável")
       .selectOption({ label: "Ana Exemplo" });
+    await admin.getByText("Opções adicionais", { exact: true }).click();
     await admin.getByLabel("Horas previstas no card").selectOption(policy);
     await admin
       .getByRole("button", { name: "Salvar atividade", exact: true })

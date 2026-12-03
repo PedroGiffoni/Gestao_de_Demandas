@@ -159,6 +159,13 @@ function Navigation({
       visible: account.role === "admin",
     },
     {
+      to: "/catalogo-de-servicos",
+      label: "Catálogo de serviços",
+      icon: ListTodo,
+      group: "Gestão",
+      visible: account.role === "admin",
+    },
+    {
       to: "/projetos",
       label: "Projetos",
       icon: Layers3,

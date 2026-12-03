@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -6,6 +9,14 @@ from .db import get_db
 from .models import CatalogOrder, CatalogProject, Task
 from .schemas import CatalogOrderInput, CatalogProjectInput
 from .services import fail
+
+
+SERVICE_NAMES = tuple(json.loads(Path(__file__).with_name("service_catalog.json").read_text(encoding="utf-8")))
+
+
+def validate_service(name, previous=None):
+    if name != previous and name not in SERVICE_NAMES:
+        fail("Selecione um serviço do catálogo.")
 
 
 def order_payload(row):
@@ -53,6 +64,7 @@ def catalog_router(current_user, require_admin):
         if user.role == "supplier":
             fail("O catálogo está disponível apenas para usuários internos.", 403)
         return {
+            "services": SERVICE_NAMES,
             "orders": [order_payload(row) for row in db.scalars(select(CatalogOrder).order_by(CatalogOrder.code))],
             "projects": [project_payload(row) for row in db.scalars(select(CatalogProject).order_by(CatalogProject.name))],
         }

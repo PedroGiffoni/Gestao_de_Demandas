@@ -648,6 +648,9 @@ export default function App() {
                 : account.role === "supplier" ? <Empty>Acesso restrito a usuários internos.</Empty> : <Navigate to="/profissionais/tarifas" replace />}
             />
             <Route path="/os" element={account.role === "supplier" ? <Empty>Acesso restrito a usuários internos.</Empty> : <WorkCatalog key="orders" kind="orders" canManage={account.role === "admin"} />} />
+            <Route path="/catalogo-de-servicos" element={account.role === "admin"
+              ? <section className="panel service-catalog"><div className="section-title"><h2>Catálogo de serviços</h2><a href="/catalogo-de-servicos.html" download>Baixar HTML</a></div><iframe title="Catálogo de serviços do Sebrae Ceará" src="/catalogo-de-servicos.html" sandbox="allow-scripts" /></section>
+              : <Empty>Acesso restrito a administradores.</Empty>} />
             <Route path="/projetos" element={account.role === "supplier" ? <Empty>Acesso restrito a usuários internos.</Empty> : <WorkCatalog key="projects" kind="projects" canManage={account.role === "admin"} />} />
             <Route path="/fornecedores" element={<Navigate to="/profissionais/tarifas" replace />} />
             <Route

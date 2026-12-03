@@ -73,21 +73,8 @@ export function FieldValueForm({
   run: Run;
 }) {
   const [values, setValues] = useState(task.values);
-  if (!task.fields.length) return null;
-  const fields = [...task.fields];
-  const hasNativeHours = fields.some(
-    (field) =>
-      field.type === "native" &&
-      ["estimated_minutes", "used_minutes"].includes(field.native_key ?? ""),
-  );
-  if (hasNativeHours && account.role === "supplier")
-    for (const key of ["used_minutes"] as const)
-      if (
-        !fields.some(
-          (field) => field.type === "native" && field.native_key === key,
-        )
-      )
-        fields.push(nativeDefinition(key));
+  const fields = task.fields.filter((field) => field.native_key !== "used_minutes");
+  if (!fields.length) return null;
   const formId = "values-form-" + task.id;
   return (
     <section className="inline-form">
