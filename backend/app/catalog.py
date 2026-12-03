@@ -61,8 +61,6 @@ def catalog_router(current_user, require_admin):
 
     @router.get("")
     def list_catalog(user=Depends(current_user), db=Depends(get_db)):
-        if user.role == "supplier":
-            fail("O catálogo está disponível apenas para usuários internos.", 403)
         return {
             "services": SERVICE_NAMES,
             "orders": [order_payload(row) for row in db.scalars(select(CatalogOrder).order_by(CatalogOrder.code))],

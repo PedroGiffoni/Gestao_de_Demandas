@@ -59,6 +59,32 @@ def decision(clients, task, approved=True, user="manager", reason=""):
     )
 
 
+def test_professional_creates_own_subtask_and_logs_hours_independently(clients):
+    professional = clients["supplier"]
+    parent = create(clients)
+    other_parent = create(clients, supplier=2)
+    data = {**REPORT_CARD_FIELDS, "title": "Atividade atômica", "work_type": "subtask", "parent_id": parent["id"]}
+    assert professional.get(P + "/catalog").status_code == 200
+    assert professional.post(P + "/tasks", json={**data, "supplier_id": 2}).status_code == 403
+    assert professional.post(P + "/tasks", json={**data, "assignee_user_id": 1}).status_code == 403
+    assert professional.post(P + "/tasks", json={**data, "parent_id": other_parent["id"]}).status_code == 404
+
+    response = professional.post(P + "/tasks", json=data)
+    assert response.status_code == 201, response.text
+    child = response.json()
+    assert child["parent_id"] == parent["id"]
+    assert child["supplier_id"] == parent["supplier_id"]
+
+    for status in ("todo", "production"):
+        response = move(clients, child, status, "supplier")
+        assert response.status_code == 200, response.text
+        child = response.json()
+    response = hours(clients, child, 0, 45)
+    assert response.status_code == 200, response.text
+    assert response.json()["used_minutes"] == 45
+    assert get(clients, parent)["used_minutes"] == 0
+
+
 def test_hours_transitions_and_snapshot(clients):
     task = create(clients)
     task = move(clients, task, "todo").json()

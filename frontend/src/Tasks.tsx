@@ -266,12 +266,15 @@ function TaskParentField({ taskId, value, required, onChange }: {
 }
 type TaskFormProps = {
   suppliers: Supplier[];
+  selfAssigned?: boolean;
   task?: Task;
   submit: (values: object) => Promise<void>;
 };
 
-function CreateTaskForm({ suppliers, run, close }: { suppliers: Supplier[]; run: Run; close: () => void }) {
-  return <TaskForm suppliers={suppliers} submit={(values) =>
+function CreateTaskForm({ suppliers, selfAssigned, run, close }: {
+  suppliers: Supplier[]; selfAssigned?: boolean; run: Run; close: () => void;
+}) {
+  return <TaskForm suppliers={suppliers} selfAssigned={selfAssigned} submit={(values) =>
     run(async () => {
       await api("/tasks", "POST", values);
       close();
@@ -287,14 +290,14 @@ function TaskForm(props: TaskFormProps) {
   return <TaskFormFields {...props} catalog={catalog.data} />;
 }
 
-function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { catalog: WorkCatalogData }) {
+function TaskFormFields({ suppliers, selfAssigned, task, submit, catalog }: TaskFormProps & { catalog: WorkCatalogData }) {
   const { orders, projects, services } = catalog;
   const existingOrder = orders.find((order) => order.code === task?.report_os);
   const existingProject = projects.find((project) => project.id === task?.project_id)
     ?? projects.find((project) => project.order_id === existingOrder?.id && project.name === task?.report_project);
   const [estimatePolicy, setEstimatePolicy] = useState("absent");
   const [labels, setLabels] = useState<TaskLabel[]>(task?.labels ?? []);
-  const assignees = useQuery({ queryKey: ["task-assignees"], queryFn: () => api<{ id: number; username: string; role: string }[]>("/directory/assignees") });
+  const assignees = useQuery({ queryKey: ["task-assignees"], enabled: !selfAssigned, queryFn: () => api<{ id: number; username: string; role: string }[]>("/directory/assignees") });
   useEffect(() => setLabels(task?.labels ?? []), [task?.id, task?.version]);
   const {
     register,
@@ -310,7 +313,7 @@ function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { 
       orderId: String(existingProject?.order_id ?? existingOrder?.id ?? ""),
       projectId: String(existingProject?.id ?? ""),
       report_service: task?.report_service ?? "",
-      supplier_id: task?.supplier_id?.toString() ?? "",
+      supplier_id: task?.supplier_id?.toString() ?? (selfAssigned ? String(suppliers[0]?.id ?? "") : ""),
       assignee_user_id: task?.assignee_user_id?.toString() ?? "",
       due: task?.due ?? "",
       priority: task?.priority ?? 0,
@@ -335,7 +338,7 @@ function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { 
           report_os: order.code,
           report_project: project.name,
           project_id: project.id,
-          supplier_id: values.supplier_id ? Number(values.supplier_id) : null,
+          supplier_id: selfAssigned ? suppliers[0].id : Number(values.supplier_id),
           assignee_user_id: values.assignee_user_id ? Number(values.assignee_user_id) : null,
           due: values.due || null,
           parent_id: values.parent_id ? Number(values.parent_id) : null,
@@ -376,6 +379,10 @@ function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { 
             {services.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </Label>
+        {selfAssigned ? <>
+          <input type="hidden" {...register("supplier_id")} />
+          <Label title="Profissional responsável"><input readOnly value={suppliers[0]?.name ?? ""} /></Label>
+        </> : (
         <Label title="Profissional responsável">
           <select {...register("supplier_id")} required>
             <option value="">Selecione um profissional</option>
@@ -388,6 +395,7 @@ function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { 
               ))}
           </select>
         </Label>
+        )}
       </div>
       {(errors.description || errors.orderId || errors.projectId || errors.report_service) &&
         <small role="alert">Preencha a descrição, a O.S., o projeto e o serviço do catálogo.</small>}
@@ -493,7 +501,7 @@ function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { 
                 onChange={(parent) => setValue("parent_id", parent, { shouldDirty: true })}
               />
             )}
-            <Label title="Responsável interno (opcional)">
+            {!selfAssigned && <Label title="Responsável interno (opcional)">
               <select {...register("assignee_user_id")}>
                 <option value="">Não atribuído</option>
                 {assignees.data?.map((row) => (
@@ -502,7 +510,7 @@ function TaskFormFields({ suppliers, task, submit, catalog }: TaskFormProps & { 
                   </option>
                 ))}
               </select>
-            </Label>
+            </Label>}
             <Label title="Prazo">
               <input type="date" {...register("due")} />
             </Label>
@@ -995,14 +1003,14 @@ export function Board({
       <div className="section-title">
         <h2 id="kanban-heading">{{ board: "Quadro Kanban", table: "Tabela de cards", timeline: "Cronograma", calendar: "Calendário" }[layout]}</h2>
         {layout === "board" && <span>Arraste pela alça ou abra o card para mover pelo menu.</span>}
-        {account.permissions.includes("create_tasks") &&
+        {(account.permissions.includes("create_tasks") || (account.role === "supplier" && suppliers[0]?.active)) &&
           <button className="primary" aria-expanded={creating} onClick={() => setCreating((value) => !value)}>
             {creating ? "Fechar formulário" : "+ Nova atividade"}
           </button>}
         {account.role === "admin" && <Link to="/quadros">Quadros e acessos</Link>}
         {onDeleteBoard && <button className="danger" onClick={onDeleteBoard}>Excluir quadro</button>}
       </div>
-      {creating && <section className="panel"><h3>Nova atividade</h3><CreateTaskForm suppliers={suppliers} run={run} close={() => setCreating(false)} /></section>}
+      {creating && <section className="panel"><h3>Nova atividade</h3><CreateTaskForm suppliers={suppliers} selfAssigned={account.role === "supplier"} run={run} close={() => setCreating(false)} /></section>}
       <ViewTools views={viewQuery.data ?? []} activeId={activeViewId} currentUserId={account.id} layout={layout} query={filterQuery} advancedQuery={advancedQuery} groupBy={groupBy} sortBy={sortBy} zoom={zoom} fields={availableFields} visibleFields={displayedFields} sliceBy={sliceBy} sliceValue={sliceValue} sliceOptions={sliceOptions} sumBy={sumBy} descending={descending} financial={account.role !== "supplier" && account.permissions.includes("view_financial")} shared={sharedView} sharedRoles={sharedRoles} sharedGroupIds={sharedGroupIds} groups={shareGroups.data ?? []} canShare={account.permissions.includes("manage_planning")}
           onSelect={selectView} onLayout={setLayout} onQuery={setFilterQuery} onAdvancedQuery={setAdvancedQuery} onGroup={setGroupBy} onSort={setSortBy} onZoom={setZoom}
           onSliceBy={setSliceBy} onSliceValue={setSliceValue} onSum={setSumBy} onDirection={() => setDescending((current) => !current)} onShared={(value) => { setSharedView(value); setSharedRoles(value ? ["admin", "manager", "internal"] : []); if (!value) setSharedGroupIds([]); }} onSharedRoles={setSharedRoles} onSharedGroupIds={setSharedGroupIds}

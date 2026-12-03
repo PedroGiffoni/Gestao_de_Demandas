@@ -3026,7 +3026,14 @@ def update_task_schedule(
 
 @app.post(PREFIX + "/tasks", status_code=201)
 def create_task(data: TaskCreate, user=Depends(current_user), db=Depends(get_db)):
-    require(user, "create_tasks")
+    if user.role == "supplier":
+        professional = supplier_for(db, user)
+        if not professional or data.supplier_id != professional.id or data.assignee_user_id is not None:
+            fail("O profissional só pode criar cards para si.", 403)
+        if data.parent_id is not None:
+            get_task(db, user, data.parent_id, for_update=True)
+    else:
+        require(user, "create_tasks")
     validate_parent(db, None, data.parent_id, data.work_type)
     project, order = resolve_card_project(db, data)
     validate_service(data.report_service)
