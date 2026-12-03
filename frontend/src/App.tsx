@@ -226,7 +226,7 @@ export default function App() {
   });
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const isServiceCatalog = /^\/catalogo-de-servicos\/?$/i.test(pathname);
+  const isRegistryPage = /^\/(os|projetos|profissionais(?:\/tarifas)?|catalogo-de-servicos)\/?$/i.test(pathname);
   const session = useQuery({
     queryKey: ["session"],
     queryFn: async () => {
@@ -397,7 +397,7 @@ export default function App() {
         }
       >
         <main id="conteudo" tabIndex={-1}>
-          {!isServiceCatalog && <div className="page-heading">
+          {!isRegistryPage && <div className="page-heading">
             <div>
               <span className="eyebrow">Painel de operações</span>
               <h1><SprintfyLogo width={200} /></h1>
@@ -425,7 +425,7 @@ export default function App() {
               </button>
             </div>
           )}
-          {!isServiceCatalog && <>
+          {!isRegistryPage && <>
           <div className="page-board-selection">
             <Label title="Quadro ativo">
               <select
