@@ -45,11 +45,7 @@ import { Label, Empty, type Run } from "./App";
 import { FieldBuilder, FieldValueForm } from "./Fields";
 import { Collaboration } from "./Collaboration";
 import { CalendarView, ProjectTable, QuickFilters, TimelineView, ViewTools, boardQuickFilters, filterBoardTasks, isQuickFilterQueryAllowed, type BoardQuickFilter, type ProjectColumn, type SavedProjectView, type ViewLayout } from "./ProjectViews";
-function canDeleteBacklogTask(task: Task) {
-  return task.status === "backlog" && !task.sprint_id && !task.hours_version;
-}
-
-async function deleteBacklogTask(task: Task) {
+async function deleteTask(task: Task) {
   await api(`/tasks/${task.id}?expected_version=${task.version}`, "DELETE");
 }
 
@@ -129,11 +125,11 @@ export function TaskList({
               <thead>
                 <tr>
                   <th>Atividade</th>
+                  {canDelete && <th>Ações</th>}
                   <th>Etapa</th>
                   <th>Profissional</th>
                   <th>Previstas / utilizadas</th>
                   <th>Aprovação</th>
-                  {canDelete && <th>Ações</th>}
                 </tr>
               </thead>
               <tbody>
@@ -152,6 +148,13 @@ export function TaskList({
                           : "Sem prazo definido"}
                       </small>
                     </td>
+                    {canDelete && <td><button className="danger"
+                      aria-label={`Excluir atividade ${task.title}`}
+                      onClick={() => {
+                        if (window.confirm(`Excluir a atividade “${task.title}”? O histórico será preservado.`)) {
+                          void run(() => deleteTask(task));
+                        }
+                      }}>Excluir</button></td>}
                     <td>
                       <span className={"badge " + task.status}>
                         {stages[task.status] ?? task.status_title ?? task.status}
@@ -170,13 +173,6 @@ export function TaskList({
                       {task.used_minutes / 60}h
                     </td>
                     <td>{approvals[task.approval]}</td>
-                    {canDelete && <td>{canDeleteBacklogTask(task) && <button className="danger"
-                      aria-label={`Excluir atividade ${task.title}`}
-                      onClick={() => {
-                        if (window.confirm(`Excluir a atividade “${task.title}”? O histórico será preservado.`)) {
-                          void run(() => deleteBacklogTask(task));
-                        }
-                      }}>Excluir</button>}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -1067,6 +1063,13 @@ export function TaskDetail({
         <div className="section-title">
           <span className="eyebrow">ATIVIDADE OS-{task.id}</span>
           <div className="actions">
+            {account.role === "admin" && <button className="danger" onClick={() => {
+              if (!window.confirm(`Excluir a atividade “${task.title}”? O histórico será preservado.`)) return;
+              void run(async () => {
+                await deleteTask(task);
+                close();
+              });
+            }}>Excluir atividade</button>}
             <button
               disabled={watchState.isFetching}
               aria-pressed={watchState.data?.watching ?? false}
@@ -1257,23 +1260,6 @@ export function TaskDetail({
                     }
                   />
                 </details>
-              )}
-            {(account.role === "admin" || account.role === "manager") && canDeleteBacklogTask(task) && (
-                <button
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        "Excluir esta atividade? O histórico será preservado.",
-                      )
-                    )
-                      run(async () => {
-                        await deleteBacklogTask(task);
-                        close();
-                      });
-                  }}
-                >
-                  Excluir atividade
-                </button>
               )}
           </>
         )}

@@ -195,6 +195,9 @@ test("filtro JQL salvo pode ser compartilhado e aplicado por outra pessoa intern
   const query = `key = "OS-${task.id}"`;
 
   try {
+    const filters = page.locator("details.page-filters");
+    await expect(filters).not.toHaveAttribute("open");
+    await filters.locator("summary").click();
     await page.getByLabel("Consulta avançada dos cards", { exact: true }).fill(query);
     await page.getByRole("button", { name: "Aplicar consulta" }).click();
     await page.getByRole("button", { name: "Salvar filtro…" }).click();
@@ -214,6 +217,8 @@ test("filtro JQL salvo pode ser compartilhado e aplicado por outra pessoa intern
 
     await page.getByRole("button", { name: "Sair", exact: true }).click();
     await loginAs(page, "interno");
+    await expect(filters).not.toHaveAttribute("open");
+    await filters.locator("summary").click();
     const savedFilterSelect = page.getByRole("combobox", { name: "Filtro salvo reutilizável" });
     await expect(savedFilterSelect.locator("option").filter({ hasText: filterName })).toHaveCount(1);
     await savedFilterSelect.selectOption(String(savedFilterId));

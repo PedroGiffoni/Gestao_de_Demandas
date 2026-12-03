@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, type ReactNode } from "react";
-import { Link, Navigate, Routes, Route, useNavigate } from "react-router-dom";
+import { Link, Navigate, Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -243,6 +243,7 @@ export default function App() {
     ends: "",
   });
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const session = useQuery({
     queryKey: ["session"],
     queryFn: async () => {
@@ -457,8 +458,13 @@ export default function App() {
             </Label>
             {boards.isError && <button onClick={() => void boards.refetch()}>Recarregar quadros</button>}
           </div>
-          <fieldset className="filters">
-            <legend>Filtros de acompanhamento</legend>
+          <details key={pathname} className="page-filters">
+            <summary>
+              Filtros de acompanhamento
+              {(Object.values(filters).some(Boolean) || jqlApplied) && <span> · filtros aplicados</span>}
+            </summary>
+            <fieldset className="filters">
+              <legend className="sr-only">Filtros de acompanhamento</legend>
             <Label title="Sprint">
               <select
                 value={filters.sprint_id}
@@ -572,7 +578,8 @@ export default function App() {
             <small id="global-jql-help" className="muted">
               Exemplos: <code>assignee = currentUser()</code> e <code>issue in linkedIssues('OS-123', 'blocks')</code>. Combina com os filtros acima e atualiza painel, quadro e relatórios.
             </small>
-          </fieldset>
+            </fieldset>
+          </details>
           <Routes>
             <Route path="/" element={<Dashboard query={params.toString()} account={account} run={run} />} />
             <Route
@@ -582,7 +589,7 @@ export default function App() {
                   query={params.toString()}
                   suppliers={suppliers.data ?? []}
                   canCreate={can("create_tasks")}
-                  canDelete={account.role === "admin" || account.role === "manager"}
+                  canDelete={account.role === "admin"}
                   run={run}
                   open={setOpened}
                 />

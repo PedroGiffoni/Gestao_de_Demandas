@@ -887,6 +887,10 @@ test("administrador limpa todos os filtros para emitir relatório completo", asy
   const total = (
     await (await page.request.get("/api/v1/reports/analysis")).json()
   ).total;
+  await expect(page.getByLabel("Quadro ativo")).toBeVisible();
+  const filters = page.locator("details.page-filters");
+  await expect(filters).not.toHaveAttribute("open");
+  await filters.locator("summary").click();
   await page
     .getByRole("combobox", { name: "Status", exact: true })
     .selectOption("production");

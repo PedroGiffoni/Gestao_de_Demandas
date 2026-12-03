@@ -104,13 +104,21 @@ def test_professional_catalogue_and_inactive_supplier_access(clients):
     path = P + "/professionals"
     profile = {
         "name": "Pessoa de exemplo", "email": "pessoa@example.test",
-        "function": "Engenharia de Dados", "seniority": "Pleno", "active": True,
+        "function": "Engenharia de Dados", "seniority": "Pleno", "active": True, "rate_cents": 12550,
     }
     assert supplier.get(path).status_code == 403
     created = admin.post(path, json=profile)
     assert created.status_code == 201, created.text
     assert created.json()["seniority"] == "Pleno"
     assert created.json()["user_id"] is None
+    assert created.json()["rate_cents"] == 12550
+    identity = created.json()["id"]
+    for _ in range(2):
+        updated = admin.put(f"{path}/{identity}", json={**profile, "rate_cents": 13200})
+        assert updated.status_code == 200
+        assert updated.json()["rate_cents"] == 13200
+    assert [rate["cents"] for rate in admin.get(f"{P}/suppliers/{identity}/rates").json()] == [13200, 12550]
+    assert next(row for row in admin.get(path).json() if row["id"] == identity)["rate_cents"] == 13200
     assert supplier.get(P + "/auth/me").status_code == 200
     assert admin.patch(path + "/1/status", json={"active": False}).status_code == 200
     assert supplier.get(P + "/auth/me").status_code == 403
@@ -137,11 +145,16 @@ def test_manager_can_delete_only_items_in_authorized_boards(clients):
     assert task.status_code == sprint.status_code == 201
     sprint_id = sprint.json()["id"]
     sprint_row = next(row for row in manager.get(P + "/sprints", headers=scoped).json() if row["id"] == sprint_id)
-    for resource, item in (("tasks", task.json()), ("sprints", sprint_row)):
-        path = f"{P}/{resource}/{item['id']}?expected_version={item['version']}"
-        assert manager.delete(path, headers={"X-Board-ID": "1"}).status_code == 404
-        assert clients["supplier"].delete(path, headers=scoped).status_code == 403
-        assert manager.delete(path, headers=scoped).status_code == 200
+    sprint_path = f"{P}/sprints/{sprint_id}?expected_version={sprint_row['version']}"
+    assert manager.delete(sprint_path, headers={"X-Board-ID": "1"}).status_code == 404
+    assert clients["supplier"].delete(sprint_path, headers=scoped).status_code == 403
+    assert manager.delete(sprint_path, headers=scoped).status_code == 200
+    item = task.json()
+    task_path = f"{P}/tasks/{item['id']}?expected_version={item['version']}"
+    assert clients["supplier"].delete(task_path, headers=scoped).status_code == 403
+    assert manager.delete(task_path, headers=scoped).status_code == 403
+    assert admin.delete(task_path, headers={"X-Board-ID": "1"}).status_code == 404
+    assert admin.delete(task_path, headers=scoped).status_code == 200
     assert manager.get(P + "/tasks", headers=scoped).json() == []
     assert manager.get(P + "/sprints", headers=scoped).json() == []
     assert manager.delete(f"{P}/boards/{board_id}", headers=scoped).status_code == 200

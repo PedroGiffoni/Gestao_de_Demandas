@@ -612,6 +612,21 @@ nav[aria-label="Menu principal"] {
   gap: 8px;
   white-space: nowrap;
 }
+.page-filters { margin: 0 0 20px; }
+.page-filters > summary {
+  width: fit-content;
+  padding: 9px 12px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+  background: hsl(var(--card));
+  cursor: pointer;
+  font-weight: 600;
+}
+.page-filters > summary span {
+  color: hsl(var(--muted-foreground));
+  font-weight: 400;
+}
+.page-filters .filters { margin: 8px 0 0; }
 .filters {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));

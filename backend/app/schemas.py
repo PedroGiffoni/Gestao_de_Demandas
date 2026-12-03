@@ -86,6 +86,7 @@ class ProfessionalInput(Input):
     function: str = Field(min_length=1, max_length=160)
     seniority: str = Field(min_length=1, max_length=80)
     user_id: StrictInt | None = None
+    rate_cents: StrictInt | None = Field(default=None, gt=0, le=100000000)
     active: bool = True
 
 

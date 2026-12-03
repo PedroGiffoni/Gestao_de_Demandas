@@ -373,6 +373,13 @@ def test_monthly_html_uses_approved_cards_and_frozen_rates(clients):
     assert clients["no_grant"].get(activity_url, params=params).status_code == 200
     assert clients["no_grant"].get(technical_url, params={**params, "financial": "true"}).status_code == 403
     assert data(admin.get(activity_url, params={"month": "2000-01"}))["ativs"] == []
+    current = completed.json()
+    path = f"{P}/tasks/{task['id']}?expected_version={current['version']}"
+    assert clients["manager"].delete(path).status_code == 403
+    assert admin.delete(path).status_code == 200
+    assert admin.get(f"{P}/tasks/{task['id']}").status_code == 404
+    archived = data(admin.get(technical_url, params={**params, "financial": "true"}))
+    assert archived["ativs"][0]["costCents"] == 96000
     other = admin.post(P + "/boards", json={"name": "Outro quadro do relatório"})
     assert other.status_code == 201
     assert data(admin.get(activity_url, params=params, headers={"X-Board-ID": str(other.json()["id"])}))["ativs"] == []

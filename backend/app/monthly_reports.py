@@ -8,10 +8,10 @@ from pathlib import Path
 from unicodedata import normalize
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_
+from sqlalchemy import and_, select
 
 from .models import Approval, Assignment, Board, Hours, Sprint, Supplier, Task
-from .services import current_schema, field_value, scoped_tasks
+from .services import current_schema, field_value
 from .settings import APP_TIMEZONE, local_today, timestamp_date
 
 ASSET = Path(__file__).with_name("report_assets") / "monthly_template.html"
@@ -63,7 +63,7 @@ def build_monthly_report(db, user, month, kind, financial):
     model["oss"] = []
     people, used_orders = {}, {}
     query = (
-        scoped_tasks(db, user)
+        select(Task).where(Task.board_id == user.active_board_id)
         .add_columns(Approval, Assignment, Supplier, Sprint.name, Hours.comment)
         .join(Approval, and_(Approval.task_id == Task.id, Approval.hours_version == Task.hours_version))
         .join(Assignment, and_(Assignment.id == Approval.assignment_id, Assignment.task_id == Task.id))

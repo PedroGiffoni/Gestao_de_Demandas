@@ -821,11 +821,26 @@ def suppliers(
     ]
 
 
-def professional_payload(row):
+def professional_payload(row, rate_cents):
     return {
         "id": row.id, "name": row.name, "email": row.email, "function": row.function,
         "seniority": row.seniority, "active": row.active, "user_id": row.user_id,
+        "rate_cents": rate_cents,
     }
+
+
+def current_professional_rate(db, identity):
+    return db.scalar(select(Rate.cents).where(Rate.supplier_id == identity).order_by(Rate.id.desc()).limit(1))
+
+
+def set_professional_rate(db, user, row, cents):
+    previous = current_professional_rate(db, row.id)
+    if cents is None or cents == previous:
+        return previous
+    reason = "Atualização no cadastro de profissionais" if previous is not None else "Tarifa inicial"
+    db.add(Rate(supplier_id=row.id, cents=cents, author_id=user.id, reason=reason))
+    audit(db, user, "supplier", row.id, "rate_created", cents=cents, reason=reason)
+    return cents
 
 
 def validate_professional_account(db, user_id):
@@ -841,29 +856,31 @@ def validate_professional_account(db, user_id):
 @app.get(PREFIX + "/professionals")
 def list_professionals(user=Depends(current_user), db=Depends(get_db)):
     require_admin(user)
-    return [professional_payload(row) for row in db.scalars(select(Supplier).order_by(Supplier.name, Supplier.id))]
+    rate = select(Rate.cents).where(Rate.supplier_id == Supplier.id).order_by(Rate.id.desc()).limit(1).scalar_subquery()
+    return [professional_payload(row, cents) for row, cents in db.execute(select(Supplier, rate).order_by(Supplier.name, Supplier.id))]
 
 
 @app.post(PREFIX + "/professionals", status_code=201)
 def create_professional(data: ProfessionalInput, user=Depends(current_user), db=Depends(get_db)):
     require_admin(user)
     validate_professional_account(db, data.user_id)
-    row = Supplier(**data.model_dump())
+    row = Supplier(**data.model_dump(exclude={"rate_cents"}))
     db.add(row)
     db.flush()
+    cents = set_professional_rate(db, user, row, data.rate_cents)
     audit(db, user, "supplier", row.id, "professional_created")
     db.commit()
-    return professional_payload(row)
+    return professional_payload(row, cents)
 
 
 @app.put(PREFIX + "/professionals/{identity}")
 def update_professional(identity: int, data: ProfessionalInput, user=Depends(current_user), db=Depends(get_db)):
     require_admin(user)
-    row = db.get(Supplier, identity)
+    row = db.get(Supplier, identity, with_for_update=True)
     if not row:
         fail("Profissional não encontrado.", 404)
     previous_active = row.active
-    changes = data.model_dump(exclude={"user_id"})
+    changes = data.model_dump(exclude={"user_id", "rate_cents"})
     if data.user_id is not None and data.user_id != row.user_id:
         if row.user_id is not None:
             fail("O vínculo de uma conta já atribuída é imutável.")
@@ -871,9 +888,10 @@ def update_professional(identity: int, data: ProfessionalInput, user=Depends(cur
         changes["user_id"] = data.user_id
     for field, value in changes.items():
         setattr(row, field, value)
+    cents = set_professional_rate(db, user, row, data.rate_cents)
     audit(db, user, "supplier", row.id, "professional_updated", previous_active=previous_active, active=row.active)
     db.commit()
-    return professional_payload(row)
+    return professional_payload(row, cents)
 
 
 @app.patch(PREFIX + "/professionals/{identity}/status")
@@ -886,7 +904,7 @@ def update_professional_status(identity: int, data: ProfessionalStatus, user=Dep
     row.active = data.active
     audit(db, user, "supplier", row.id, "professional_updated", previous_active=previous_active, active=row.active)
     db.commit()
-    return professional_payload(row)
+    return professional_payload(row, current_professional_rate(db, identity))
 
 
 @app.post(PREFIX + "/suppliers", status_code=201)
@@ -4451,14 +4469,10 @@ def archive_sprint(
 def archive_task(
     identity: int, expected_version: int, user=Depends(current_user), db=Depends(get_db)
 ):
-    internal_manager(user)
-    row = get_task(db, user, identity, True)
+    if user.role != "admin":
+        fail("Somente administradores podem excluir atividades.", 403, "FORBIDDEN")
+    row = get_task(db, user, identity)
     version(row, expected_version)
-    if row.status != "backlog" or row.sprint_id or row.hours_version:
-        fail(
-            "Arquivamento exige atividade sem sprint e sem apontamentos no backlog.",
-            409,
-        )
     row.archived = True
     audit(db, user, "task", identity, "archived")
     db.commit()

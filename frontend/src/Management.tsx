@@ -676,6 +676,7 @@ type Professional = {
   email: string | null;
   function: string;
   seniority: string | null;
+  rate_cents: number | null;
   active: boolean;
   user_id: number | null;
 };
@@ -697,6 +698,7 @@ export function Professionals({ run }: { run: Run }) {
         email: form.get("email"),
         function: form.get("function"),
         seniority: form.get("seniority"),
+        rate_cents: decimalToUnits(String(form.get("rate")), 100),
         active: form.get("active") === "true",
         user_id: current?.user_id ?? (form.get("user_id") ? Number(form.get("user_id")) : null),
       });
@@ -719,6 +721,10 @@ export function Professionals({ run }: { run: Run }) {
         <Label title="E-mail"><input name="email" type="email" defaultValue={current?.email ?? ""} maxLength={254} required /></Label>
         <Label title="Cargo"><input name="function" defaultValue={current?.function} maxLength={160} required /></Label>
         <Label title="Senioridade"><input name="seniority" defaultValue={current?.seniority ?? ""} maxLength={80} required /></Label>
+        <Label title="Valor por hora (R$)">
+          <input name="rate" type="number" min="0.01" max="1000000" step="0.01" required
+            defaultValue={current?.rate_cents == null ? "" : (current.rate_cents / 100).toFixed(2)} />
+        </Label>
         <Label title="Status"><select name="active" defaultValue={String(current?.active ?? true)}>
           <option value="true">Ativo</option><option value="false">Inativo</option>
         </select></Label>
@@ -737,9 +743,10 @@ export function Professionals({ run }: { run: Run }) {
       <div className="table-wrap">
         <table>
           <caption className="sr-only">Cadastro de profissionais</caption>
-          <thead><tr><th>Nome</th><th>E-mail</th><th>Cargo</th><th>Senioridade</th><th>Status</th><th>Ações</th></tr></thead>
+          <thead><tr><th>Nome</th><th>E-mail</th><th>Cargo</th><th>Senioridade</th><th>Valor por hora</th><th>Status</th><th>Ações</th></tr></thead>
           <tbody>{catalogue.data.map((person) => <tr key={person.id}>
             <td>{person.name}</td><td>{person.email ?? "—"}</td><td>{person.function}</td><td>{person.seniority ?? "—"}</td>
+            <td>{person.rate_cents == null ? "Sem tarifa" : `${money(person.rate_cents)}/h`}</td>
             <td><span className={person.active ? "badge done" : "badge"}>{person.active ? "Ativo" : "Inativo"}</span></td>
             <td><div className="actions">
               <button aria-label={`Editar profissional ${person.name}`} onClick={() => setEditing(person)}>Editar</button>
