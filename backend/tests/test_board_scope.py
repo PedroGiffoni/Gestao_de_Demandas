@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.db import Base
 from app.main import create_board
-from app.models import Board, BoardMember, KanbanColumn, Role, User
+from app.models import Board, BoardMember, KanbanColumn, Role, Supplier, User
 from app.schemas import BoardInput
 
 
@@ -19,6 +19,7 @@ def test_new_board_gets_independent_columns_and_membership():
         db.flush()
         db.add(Board(id=1, name="Quadro principal", author_id=admin.id))
         db.add(BoardMember(board_id=1, user_id=admin.id, granted_by=admin.id))
+        db.add(Supplier(name="Fornecedor de teste", function="Dados", user_id=supplier.id))
         db.add_all(
             [
                 KanbanColumn(key=key, title=title, is_system=True, category=category,

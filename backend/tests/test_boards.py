@@ -81,3 +81,38 @@ def test_rename_default_review_column(clients):
     assert renamed.json()["key"] == "review"
     columns = admin.get(P + "/board/columns").json()
     assert next(column for column in columns if column["key"] == "review")["title"] == "Validação do cliente"
+
+
+def test_admin_can_remove_a_board_from_active_use(clients):
+    admin = clients["admin"]
+    created = admin.post(P + "/boards", json={"name": "Quadro temporário", "user_ids": [2]})
+    assert created.status_code == 201, created.text
+    identity = created.json()["id"]
+    path = f"{P}/boards/{identity}"
+    assert clients["manager"].delete(path).status_code == 403
+    assert admin.delete(P + "/boards/1").status_code == 409
+    assert admin.delete(path, headers={"X-Board-ID": str(identity)}).status_code == 200
+    assert identity not in {board["id"] for board in admin.get(P + "/boards").json()}
+    assert admin.get(P + "/board/columns", headers={"X-Board-ID": str(identity)}).status_code == 403
+    assert admin.delete(path).status_code == 404
+
+
+def test_professional_catalogue_and_inactive_supplier_access(clients):
+    admin = clients["admin"]
+    supplier = clients["supplier"]
+    path = P + "/professionals"
+    profile = {
+        "name": "Pessoa de exemplo", "email": "pessoa@example.test",
+        "function": "Engenharia de Dados", "seniority": "Pleno", "active": True,
+    }
+    assert supplier.get(path).status_code == 403
+    created = admin.post(path, json=profile)
+    assert created.status_code == 201, created.text
+    assert created.json()["seniority"] == "Pleno"
+    assert created.json()["user_id"] is None
+    assert supplier.get(P + "/auth/me").status_code == 200
+    assert admin.patch(path + "/1/status", json={"active": False}).status_code == 200
+    assert supplier.get(P + "/auth/me").status_code == 403
+    assert admin.post(P + "/boards", json={"name": "Restrito", "user_ids": [4]}).status_code == 422
+    assert admin.put(path + "/1", json=profile).status_code == 200
+    assert supplier.get(P + "/auth/me").status_code == 200

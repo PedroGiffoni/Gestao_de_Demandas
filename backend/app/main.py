@@ -96,6 +96,8 @@ from .schemas import (
     UserProfileInput,
     UserInput,
     SupplierInput,
+    ProfessionalInput,
+    ProfessionalStatus,
     SupplierCreate,
     RateInput,
     TaskCreate,
@@ -337,7 +339,11 @@ def require_admin(user):
 def validate_board_members(db, user_ids):
     if not user_ids:
         return
-    available = set(db.scalars(select(User.id).where(User.id.in_(user_ids), User.active.is_(True))))
+    active_professionals = select(Supplier.user_id).where(Supplier.active.is_(True), Supplier.user_id.is_not(None))
+    available = set(db.scalars(select(User.id).where(
+        User.id.in_(user_ids), User.active.is_(True),
+        (User.role != "supplier") | User.id.in_(active_professionals),
+    )))
     if available != set(user_ids):
         fail("Um ou mais usuários selecionados estão indisponíveis.")
 
@@ -414,6 +420,20 @@ def update_board(identity: int, data: BoardInput, user=Depends(current_user), db
     return next(board for board in board_list_payload(db, user) if board["id"] == identity)
 
 
+@app.delete(PREFIX + "/boards/{identity}")
+def delete_board(identity: int, user=Depends(current_user), db=Depends(get_db)):
+    require_admin(user)
+    row = db.scalar(select(Board).where(Board.id == identity).with_for_update())
+    if not row or not row.active:
+        fail("Quadro não encontrado.", 404, "NOT_FOUND")
+    if row.id == 1:
+        fail("O quadro principal serve de modelo para novos quadros.", 409, "PRIMARY_BOARD")
+    row.active = False
+    audit(db, user, "board", identity, "deleted", name=row.name)
+    db.commit()
+    return {"ok": True}
+
+
 @app.post(PREFIX + "/auth/login")
 def login(data: Login, request: Request, response: Response, db=Depends(get_db)):
     key = (request.client.host, data.username.casefold())
@@ -429,6 +449,10 @@ def login(data: Login, request: Request, response: Response, db=Depends(get_db))
     if not valid or not user or not user.active:
         failures[key].append(time.monotonic())
         fail("Credenciais inválidas.", 401, "INVALID_CREDENTIALS")
+    if user.role == "supplier":
+        professional = supplier_for(db, user)
+        if not professional or not professional.active or not list_visible_boards(db, user):
+            fail("Acesso de fornecedor indisponível.", 403, "PROFESSIONAL_ACCESS_DENIED")
     failures.pop(key, None)
     token, csrf = secrets.token_urlsafe(48), secrets.token_urlsafe(32)
     db.add(
@@ -794,6 +818,74 @@ def suppliers(
     ]
 
 
+def professional_payload(row):
+    return {
+        "id": row.id, "name": row.name, "email": row.email, "function": row.function,
+        "seniority": row.seniority, "active": row.active, "user_id": row.user_id,
+    }
+
+
+def validate_professional_account(db, user_id):
+    if user_id is None:
+        return
+    account = db.get(User, user_id)
+    if not account or account.role != "supplier":
+        fail("Selecione uma conta de fornecedor.")
+    if db.scalar(select(Supplier.id).where(Supplier.user_id == user_id)):
+        fail("Essa conta já está vinculada a outro profissional.", 409)
+
+
+@app.get(PREFIX + "/professionals")
+def list_professionals(user=Depends(current_user), db=Depends(get_db)):
+    require_admin(user)
+    return [professional_payload(row) for row in db.scalars(select(Supplier).order_by(Supplier.name, Supplier.id))]
+
+
+@app.post(PREFIX + "/professionals", status_code=201)
+def create_professional(data: ProfessionalInput, user=Depends(current_user), db=Depends(get_db)):
+    require_admin(user)
+    validate_professional_account(db, data.user_id)
+    row = Supplier(**data.model_dump())
+    db.add(row)
+    db.flush()
+    audit(db, user, "supplier", row.id, "professional_created")
+    db.commit()
+    return professional_payload(row)
+
+
+@app.put(PREFIX + "/professionals/{identity}")
+def update_professional(identity: int, data: ProfessionalInput, user=Depends(current_user), db=Depends(get_db)):
+    require_admin(user)
+    row = db.get(Supplier, identity)
+    if not row:
+        fail("Profissional não encontrado.", 404)
+    previous_active = row.active
+    changes = data.model_dump(exclude={"user_id"})
+    if data.user_id is not None and data.user_id != row.user_id:
+        if row.user_id is not None:
+            fail("O vínculo de uma conta já atribuída é imutável.")
+        validate_professional_account(db, data.user_id)
+        changes["user_id"] = data.user_id
+    for field, value in changes.items():
+        setattr(row, field, value)
+    audit(db, user, "supplier", row.id, "professional_updated", previous_active=previous_active, active=row.active)
+    db.commit()
+    return professional_payload(row)
+
+
+@app.patch(PREFIX + "/professionals/{identity}/status")
+def update_professional_status(identity: int, data: ProfessionalStatus, user=Depends(current_user), db=Depends(get_db)):
+    require_admin(user)
+    row = db.get(Supplier, identity)
+    if not row:
+        fail("Profissional não encontrado.", 404)
+    previous_active = row.active
+    row.active = data.active
+    audit(db, user, "supplier", row.id, "professional_updated", previous_active=previous_active, active=row.active)
+    db.commit()
+    return professional_payload(row)
+
+
 @app.post(PREFIX + "/suppliers", status_code=201)
 def create_supplier(data: SupplierCreate, user=Depends(current_user), db=Depends(get_db)):
     require(user, "manage_suppliers")
@@ -1055,6 +1147,10 @@ def calendar_subscription_feed(
     user = db.get(User, feed.user_id) if feed else None
     if not feed or not user or not user.active:
         _calendar_auth_error()
+    if user.role == "supplier":
+        professional = supplier_for(db, user)
+        if not professional or not professional.active:
+            _calendar_auth_error()
     visible_board_ids = [board.id for board in list_visible_boards(db, user)]
     tasks = list(
         db.scalars(

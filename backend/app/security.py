@@ -63,6 +63,10 @@ def current_user(request: Request, db=Depends(get_db)):
     user = db.get(User, session.user_id)
     if not user or not user.active:
         raise HTTPException(401, "Sessão inválida.")
+    if user.role == "supplier":
+        professional = supplier_for(db, user)
+        if not professional or not professional.active:
+            raise HTTPException(403, {"code": "PROFESSIONAL_INACTIVE", "message": "Acesso de fornecedor indisponível."})
     request.state.actor_id = user.id
     request.state.db_bind = db.get_bind()
     if request.method not in {"GET", "HEAD", "OPTIONS"} and not secrets.compare_digest(

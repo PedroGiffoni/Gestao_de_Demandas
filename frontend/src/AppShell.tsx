@@ -158,6 +158,13 @@ function Navigation({
       visible: account.permissions.includes("approve_hours"),
     },
     {
+      to: "/profissionais",
+      label: "Profissionais",
+      icon: UsersRound,
+      group: "Gestão",
+      visible: account.role === "admin",
+    },
+    {
       to: "/fornecedores",
       label: "Fornecedores",
       icon: UsersRound,

@@ -55,7 +55,7 @@ import {
   type Sprint,
 } from "./types";
 import { TaskList, Board, TaskDetail } from "./Tasks";
-import { Sprints, Suppliers, Administration, BoardAdministration } from "./Management";
+import { Sprints, Suppliers, Professionals, Administration, BoardAdministration } from "./Management";
 import { Planning } from "./Planning";
 import { FilterSubscriptions } from "./FilterSubscriptions";
 export type Run = (action: () => Promise<unknown>) => Promise<void>;
@@ -618,6 +618,10 @@ export default function App() {
             <Route path="/planejamento" element={<Planning suppliers={suppliers.data ?? []} canPlan={account.role !== "supplier"} canCapacity={account.role !== "supplier"} canWorkflow={account.role !== "supplier"} canAutomation={account.role !== "supplier"} run={run} />} />
             <Route path="/filtros-salvos" element={<FilterSubscriptions run={run} />} />
             <Route
+              path="/profissionais"
+              element={account.role === "admin" ? <Professionals run={run} /> : <Empty>Acesso restrito a administradores.</Empty>}
+            />
+            <Route
               path="/fornecedores"
               element={
                 <Suppliers
@@ -673,7 +677,7 @@ export default function App() {
                 )
               }
             />
-            <Route path="/quadros" element={account.role === "admin" ? <BoardAdministration run={run} /> : <Empty>Acesso restrito a administradores.</Empty>} />
+            <Route path="/quadros" element={account.role === "admin" ? <BoardAdministration run={run} activeBoardId={account.active_board_id} /> : <Empty>Acesso restrito a administradores.</Empty>} />
             <Route path="*" element={<Empty>Página não encontrada.</Empty>} />
           </Routes>
         </main>

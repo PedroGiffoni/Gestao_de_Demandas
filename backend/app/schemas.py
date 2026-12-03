@@ -80,6 +80,19 @@ class SupplierInput(Input):
     active: bool = True
 
 
+class ProfessionalInput(Input):
+    name: str = Field(min_length=1, max_length=160)
+    email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    function: str = Field(min_length=1, max_length=160)
+    seniority: str = Field(min_length=1, max_length=80)
+    user_id: StrictInt | None = None
+    active: bool = True
+
+
+class ProfessionalStatus(Input):
+    active: StrictBool
+
+
 class RateInput(Input):
     cents: StrictInt = Field(gt=0, le=100000000)
     reason: str = Field(default="", max_length=500)

@@ -99,6 +99,8 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 - Ao redimensionar a janela, o quadro ajusta as colunas ao espaço disponível e mantém títulos e controles legíveis. Quando a barra de navegação aparecer, use Tab para focá-la e as setas para rolar o quadro.
 - Fluxo nativo sequencial: Backlog → A fazer → Em produção → Homologação → Concluído. Pulos e retornos não autorizados são bloqueados no servidor.
 - Arrastar cards com prévia que acompanha o cursor; também é possível mover por menu/teclado. A ordem e a etapa são persistidas com controle de concorrência.
+- Em **Quadros e acessos**, administradores podem excluir quadros adicionais. A exclusão retira o quadro da lista ativa e preserva seus dados. O quadro principal serve de modelo para novos quadros.
+- A aba **Profissionais** simula localmente o catálogo do OS Manager. Administradores cadastram e editam nome, e-mail, cargo, senioridade e status. Fornecedores com conta vinculada precisam estar ativos e autorizados em pelo menos um quadro.
 - Selecione o **Quadro ativo** acima dos filtros para atualizar o Kanban, a Visão geral, os dashboards e os relatórios. Você verá apenas os quadros aos quais tem acesso.
 - **Bloqueio** vem configurada como uma coluna adicional para sinalizar cards impedidos de avançar.
 - Administradores e gestores podem adicionar, renomear e reordenar colunas. Colunas adicionais podem ser excluídas quando estiverem vazias. Os nomes das colunas do fluxo padrão podem ser alterados sem afetar as regras de horas e aprovação.

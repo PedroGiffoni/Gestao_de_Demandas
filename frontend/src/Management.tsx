@@ -1,7 +1,7 @@
 import { formatTimestamp } from "./types";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api } from "./api";
+import { api, setActiveBoardId } from "./api";
 import {
   money,
   decimalToUnits,
@@ -675,16 +675,106 @@ export function Administration({ run }: { run: Run }) {
 
 type ManagedBoard = { id: number; name: string; description: string; active: boolean; members: { id: number; username: string; role: string; active: boolean }[] };
 type ManagedUser = { id: number; username: string; role: string; active: boolean };
+type Professional = {
+  id: number;
+  name: string;
+  email: string | null;
+  function: string;
+  seniority: string | null;
+  active: boolean;
+  user_id: number | null;
+};
 
-export function BoardAdministration({ run }: { run: Run }) {
+export function Professionals({ run }: { run: Run }) {
+  const catalogue = useQuery({ queryKey: ["professionals"], queryFn: () => api<Professional[]>("/professionals") });
+  const users = useQuery({ queryKey: ["users"], queryFn: () => api<ManagedUser[]>("/users") });
+  const [editing, setEditing] = useState<Professional | "new" | null>(null);
+  const current = typeof editing === "object" ? editing : null;
+  const availableAccounts = (users.data ?? []).filter((user) =>
+    user.active && user.role === "supplier" && !catalogue.data?.some((person) => person.user_id === user.id)
+  );
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    void run(async () => {
+      await api(current ? `/professionals/${current.id}` : "/professionals", current ? "PUT" : "POST", {
+        name: form.get("name"),
+        email: form.get("email"),
+        function: form.get("function"),
+        seniority: form.get("seniority"),
+        active: form.get("active") === "true",
+        user_id: current?.user_id ?? (form.get("user_id") ? Number(form.get("user_id")) : null),
+      });
+      setEditing(null);
+    });
+  };
+
+  return <section className="panel">
+    <div className="section-title">
+      <div>
+        <h2>Profissionais</h2>
+        <p className="muted">Cadastro local para simular o catálogo do OS Manager.</p>
+      </div>
+      <button className="primary" onClick={() => setEditing("new")}>Novo profissional</button>
+    </div>
+    {editing && <form key={current?.id ?? "new"} className="inline-form" onSubmit={submit}>
+      <h3>{current ? "Editar profissional" : "Cadastrar profissional"}</h3>
+      <div className="form-grid">
+        <Label title="Nome"><input name="name" defaultValue={current?.name} maxLength={160} required /></Label>
+        <Label title="E-mail"><input name="email" type="email" defaultValue={current?.email ?? ""} maxLength={254} required /></Label>
+        <Label title="Cargo"><input name="function" defaultValue={current?.function} maxLength={160} required /></Label>
+        <Label title="Senioridade"><input name="seniority" defaultValue={current?.seniority ?? ""} maxLength={80} required /></Label>
+        <Label title="Status"><select name="active" defaultValue={String(current?.active ?? true)}>
+          <option value="true">Ativo</option><option value="false">Inativo</option>
+        </select></Label>
+        {!current?.user_id && <Label title="Conta de fornecedor (opcional)"><select name="user_id">
+          <option value="">Sem conta vinculada</option>
+          {availableAccounts.map((user) => <option key={user.id} value={user.id}>{user.username}</option>)}
+        </select></Label>}
+      </div>
+      <div className="actions">
+        <button className="primary">Salvar profissional</button>
+        <button type="button" onClick={() => setEditing(null)}>Cancelar</button>
+      </div>
+    </form>}
+    {catalogue.isPending ? <Empty>Carregando profissionais…</Empty> : catalogue.isError ? <Empty>{catalogue.error.message}</Empty> :
+      catalogue.data.length === 0 ? <Empty>Nenhum profissional cadastrado.</Empty> :
+      <div className="table-wrap">
+        <table>
+          <caption className="sr-only">Cadastro de profissionais</caption>
+          <thead><tr><th>Nome</th><th>E-mail</th><th>Cargo</th><th>Senioridade</th><th>Status</th><th>Ações</th></tr></thead>
+          <tbody>{catalogue.data.map((person) => <tr key={person.id}>
+            <td>{person.name}</td><td>{person.email ?? "—"}</td><td>{person.function}</td><td>{person.seniority ?? "—"}</td>
+            <td><span className={person.active ? "badge done" : "badge"}>{person.active ? "Ativo" : "Inativo"}</span></td>
+            <td><div className="actions">
+              <button aria-label={`Editar profissional ${person.name}`} onClick={() => setEditing(person)}>Editar</button>
+              <button className={person.active ? "danger" : undefined} onClick={() => {
+                if (person.active && !window.confirm(`Inativar “${person.name}” e suspender o acesso da conta vinculada?`)) return;
+                void run(async () => {
+                  await api(`/professionals/${person.id}/status`, "PATCH", { active: !person.active });
+                  if (current?.id === person.id) setEditing(null);
+                });
+              }}>{person.active ? "Inativar" : "Ativar"}</button>
+            </div></td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+  </section>;
+}
+
+export function BoardAdministration({ run, activeBoardId }: { run: Run; activeBoardId: number }) {
   const boards = useQuery({ queryKey: ["boards"], queryFn: () => api<ManagedBoard[]>("/boards") });
   const users = useQuery({ queryKey: ["users"], queryFn: () => api<ManagedUser[]>("/users") });
+  const professionals = useQuery({ queryKey: ["professionals"], queryFn: () => api<Professional[]>("/professionals") });
+  const eligibleUsers = (users.data ?? []).filter((user) => user.active && (
+    user.role !== "supplier" || professionals.data?.some((person) => person.active && person.user_id === user.id)
+  ));
   const [editing, setEditing] = useState<ManagedBoard | null>(null);
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
   const startCreate = () => { setEditing(null); setSelected([]); setCreating(true); };
   const startEdit = (board: ManagedBoard) => {
-    setEditing(board); setSelected(board.members.map((member) => member.id)); setCreating(false);
+    setEditing(board); setSelected(board.members.filter((member) => eligibleUsers.some((user) => user.id === member.id)).map((member) => member.id)); setCreating(false);
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -696,6 +786,21 @@ export function BoardAdministration({ run }: { run: Run }) {
         user_ids: selected,
       });
       setEditing(null); setCreating(false); setSelected([]);
+    });
+  };
+  const removeBoard = (board: ManagedBoard) => {
+    if (!window.confirm(`Excluir o quadro “${board.name}”? Ele sairá da lista de quadros ativos e seus dados serão preservados.`)) return;
+    void run(async () => {
+      await api(`/boards/${board.id}`, "DELETE");
+      if (activeBoardId === board.id) {
+        setActiveBoardId(1);
+        window.location.reload();
+        return;
+      }
+      if (editing?.id === board.id) {
+        setEditing(null);
+        setSelected([]);
+      }
     });
   };
   const open = creating || editing !== null;
@@ -712,16 +817,19 @@ export function BoardAdministration({ run }: { run: Run }) {
       </div>
       <fieldset className="board-member-picker"><legend>Pessoas autorizadas</legend>
         <p className="muted">Fornecedores também precisam estar selecionados aqui e continuarão vendo apenas os cards atribuídos a eles.</p>
-        <div className="board-member-list">{(users.data ?? []).filter((member) => member.active).map((member) => <label key={member.id}>
+        <div className="board-member-list">{eligibleUsers.map((member) => <label key={member.id}>
           <input type="checkbox" checked={selected.includes(member.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, member.id] : current.filter((id) => id !== member.id))} />
           <span><strong>{member.username}</strong><small>{({ admin: "Administrador · acesso global", manager: "Gestor", internal: "Usuário interno", supplier: "Fornecedor · somente cards atribuídos" } as Record<string, string>)[member.role] ?? member.role}</small></span>
         </label>)}</div>
       </fieldset>
-      <div className="actions"><button className="primary" disabled={users.isPending}>{editing ? "Salvar quadro e acessos" : "Criar quadro"}</button><button type="button" onClick={() => { setEditing(null); setCreating(false); setSelected([]); }}>Cancelar</button></div>
+      <div className="actions"><button className="primary" disabled={!users.data || !professionals.data}>{editing ? "Salvar quadro e acessos" : "Criar quadro"}</button><button type="button" onClick={() => { setEditing(null); setCreating(false); setSelected([]); }}>Cancelar</button></div>
     </form>}
     {boards.isPending ? <Empty>Carregando quadros…</Empty> : boards.isError ? <Empty>Não foi possível carregar os quadros.</Empty> : <div className="board-admin-list">{(boards.data ?? []).map((board) => <article className="board-admin-card" key={board.id}>
       <div><span className="badge">{board.id === 1 ? "Principal" : "Quadro"}</span><h3>{board.name}</h3><p>{board.description || "Sem descrição."}</p><small>{board.members.length} pessoa(s) com acesso direto</small></div>
-      <button onClick={() => startEdit(board)}>Gerenciar acessos</button>
+      <div className="actions">
+        <button disabled={!users.data || !professionals.data} onClick={() => startEdit(board)}>Gerenciar acessos</button>
+        {board.id !== 1 && <button className="danger" aria-label={`Excluir quadro ${board.name}`} onClick={() => removeBoard(board)}>Excluir quadro</button>}
+      </div>
     </article>)}</div>}
     {(boards.data?.length ?? 0) === 0 && <Empty>Nenhum quadro disponível.</Empty>}
   </section>;

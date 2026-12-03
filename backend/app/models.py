@@ -79,6 +79,8 @@ class Supplier(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(160))
     function: Mapped[str] = mapped_column(String(160))
+    email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    seniority: Mapped[str | None] = mapped_column(String(80), nullable=True)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), unique=True)
 
