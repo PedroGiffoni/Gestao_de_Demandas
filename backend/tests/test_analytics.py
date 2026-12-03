@@ -372,4 +372,4 @@ def test_editorial_exports_empty_cohort_and_print_sections(clients):
     text = " ".join(page.extract_text() for page in reader.pages)
     assert "Sem base" in text and "Nenhum registro neste recorte." in text
     assert "Custo consolidado" not in text
-    assert all("Gestão de Demandas /" in page.extract_text() for page in reader.pages)
+    assert all("Sprintfy /" in page.extract_text() for page in reader.pages)

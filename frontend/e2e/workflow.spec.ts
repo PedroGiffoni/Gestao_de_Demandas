@@ -1,19 +1,19 @@
 import { test, expect, type Page } from "@playwright/test";
 async function login(page: Page, user: string) {
   await page.goto("/");
-  await expect(page).toHaveTitle("Gestão de Demandas");
+  await expect(page).toHaveTitle("Sprintfy");
   await page.getByLabel("Usuário", { exact: true }).fill(user);
   await page
     .getByLabel("Senha", { exact: true })
     .fill(process.env.E2E_PASSWORD || "DemoLocal!2026");
   await page
-    .getByRole("button", { name: /Entrar na Gestão de Demandas/ })
+    .getByRole("button", { name: /Entrar no Sprintfy/ })
     .click();
   await expect(
     page.getByRole("button", { name: "Sair", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Gestão de Demandas" }),
+    page.getByRole("heading", { name: "Sprintfy" }),
   ).toBeVisible();
 }
 async function textContrast(
@@ -571,7 +571,7 @@ test("identidade Sebrae temas e navegação acessível no celular", async ({
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Gestão de Demandas",
+    "Sprintfy",
   );
   await page.screenshot({
     path: "test-results/sebrae-login-claro.png",

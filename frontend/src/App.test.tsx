@@ -6,7 +6,7 @@ describe("entrada individual", () => {
     const fetcher = vi.spyOn(globalThis, "fetch");
     render(<Login onLogin={vi.fn()} />);
     fireEvent.click(
-      screen.getByRole("button", { name: /Entrar na Gestão de Demandas/ }),
+      screen.getByRole("button", { name: /Entrar no Sprintfy/ }),
     );
     await waitFor(() =>
       expect(screen.getByText("Informe o usuário.")).toBeInTheDocument(),

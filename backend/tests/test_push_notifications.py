@@ -184,7 +184,7 @@ def test_webpush_message_contains_no_card_identifiers_or_details(monkeypatch):
     send_push(subscription, settings)
 
     payload = json.loads(captured["data"])
-    assert payload["title"] == "Gestão de Demandas"
+    assert payload["title"] == "Sprintfy"
     assert "notificação" in payload["body"]
     assert "OS-" not in captured["data"]
     assert "Título de atividade privada" not in captured["data"]

@@ -166,7 +166,7 @@ def send_push(subscription_info, settings=None):
     from pywebpush import webpush
 
     payload = {
-        "title": "Gestão de Demandas",
+        "title": "Sprintfy",
         "body": "Você tem uma nova notificação. Entre na aplicação para consultar as atualizações.",
         "url": "/",
     }

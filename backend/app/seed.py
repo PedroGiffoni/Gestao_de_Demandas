@@ -103,7 +103,7 @@ def run():
         ]:
             task = Task(
                 title=title,
-                description="Demanda fictícia para explorar o fluxo do OS Manager.",
+                description="Demanda fictícia para explorar o fluxo do Sprintfy.",
                 creator_id=users["admin"].id,
             )
             db.add(task)

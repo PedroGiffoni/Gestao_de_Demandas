@@ -191,7 +191,7 @@ async def lifespan(_app):
 
 
 app = FastAPI(
-    title="Gestão de Demandas",
+    title="Sprintfy",
     version="1.0.0",
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
@@ -1035,7 +1035,7 @@ def _calendar_document(tasks, db):
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//Gestao de Demandas//Calendario//PT-BR",
+        "PRODID:-//Sprintfy//Calendario//PT-BR",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
     ]

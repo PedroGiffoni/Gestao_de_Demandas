@@ -1,6 +1,6 @@
 self.addEventListener("push", (event) => {
   event.waitUntil(
-    self.registration.showNotification("Gestão de Demandas", {
+    self.registration.showNotification("Sprintfy", {
       body: "Você tem uma nova notificação. Entre na aplicação para consultar as atualizações.",
       icon: "/marca/sebrae-cor.svg",
       badge: "/marca/sebrae-cor.svg",

@@ -8,7 +8,7 @@ async function login(page: Page) {
     .getByLabel("Senha", { exact: true })
     .fill(process.env.E2E_PASSWORD || "DemoLocal!2026");
   await page
-    .getByRole("button", { name: /Entrar na Gestão de Demandas/ })
+    .getByRole("button", { name: /Entrar no Sprintfy/ })
     .click();
   await expect(
     page.getByRole("button", { name: "Sair", exact: true }),
@@ -235,6 +235,6 @@ async function loginAs(page: Page, username: string) {
   await page.goto("/");
   await page.getByLabel("Usuário", { exact: true }).fill(username);
   await page.getByLabel("Senha", { exact: true }).fill(process.env.E2E_PASSWORD || "DemoLocal!2026");
-  await page.getByRole("button", { name: /Entrar na Gestão de Demandas/ }).click();
+  await page.getByRole("button", { name: /Entrar no Sprintfy/ }).click();
   await expect(page.getByRole("button", { name: "Sair", exact: true })).toBeVisible();
 }

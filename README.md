@@ -1,6 +1,6 @@
 <div align="center">
 
-# Gestão de Demandas
+# Sprintfy
 
 ### Do backlog à entrega. Cada etapa visível, cada decisão registrada.
 
@@ -39,7 +39,7 @@
 
 ## ✦ Uma visão compartilhada do trabalho
 
-Gestão de Demandas reúne planejamento, execução e acompanhamento em uma aplicação web em português. A equipe organiza o backlog, personaliza cada card, planeja sprints e acompanha o Kanban. O fornecedor acessa suas atividades e informa horas; o gestor autorizado revisa os apontamentos e acompanha as entregas.
+Sprintfy reúne planejamento, execução e acompanhamento em uma aplicação web em português. A equipe organiza o backlog, personaliza cada card, planeja sprints e acompanha o Kanban. O fornecedor acessa suas atividades e informa horas; o gestor autorizado revisa os apontamentos e acompanha as entregas.
 
 Os relatórios conectam esse fluxo ao histórico: **quanto tempo um card passou em cada fase, quando foi movimentado, quantos ciclos teve e como a sprint evoluiu**. Informações financeiras seguem permissões específicas no servidor.
 
@@ -510,8 +510,8 @@ Retornos de etapa seguem uma matriz conservadora; troca de fornecedor em execuç
 
 ### Planeje com clareza. Acompanhe com contexto. Entregue com histórico.
 
-**[🌐 Acessar demonstração pública](https://os-manager-phi.vercel.app)** &nbsp;·&nbsp; **[Código no GitHub · branch main](https://github.com/PedroGiffoni/Gestao_de_Demandas/tree/main)** &nbsp;·&nbsp; **[Voltar ao início ↑](#gestão-de-demandas)**
+**[🌐 Acessar demonstração pública](https://os-manager-phi.vercel.app)** &nbsp;·&nbsp; **[Código no GitHub · branch main](https://github.com/PedroGiffoni/Gestao_de_Demandas/tree/main)** &nbsp;·&nbsp; **[Voltar ao início ↑](#sprintfy)**
 
-<sub>Projeto anteriormente denominado OS Manager. Identificadores técnicos do repositório e da infraestrutura foram preservados.</sub>
+<sub>Projeto anteriormente denominado Gestão de Demandas. Identificadores técnicos do repositório e da infraestrutura foram preservados.</sub>
 
 </div>

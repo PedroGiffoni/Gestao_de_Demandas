@@ -300,7 +300,7 @@ def build_pdf(data, financial, filters):
         )
         canvas.setFillColor(C["heading"])
         canvas.setFont("FigtreeBold", 10)
-        canvas.drawString(95, h - 25, "Gestão de Demandas")
+        canvas.drawString(95, h - 25, "Sprintfy")
         canvas.setFillColor(C["muted"])
         canvas.setFont("Lato", 7.5)
         canvas.drawString(95, h - 37, "RELATÓRIO GERENCIAL · SEBRAE CEARÁ")
@@ -312,7 +312,7 @@ def build_pdf(data, financial, filters):
         canvas.drawString(
             28, 16, "Retrato estático · Escopo autorizado e filtrado · Compartilhamento restrito"
         )
-        canvas.drawRightString(w - 28, 16, f"Gestão de Demandas / {doc.page:02d}")
+        canvas.drawRightString(w - 28, 16, f"Sprintfy / {doc.page:02d}")
         canvas.restoreState()
 
     reading = executive(data, financial)
@@ -671,8 +671,8 @@ def build_pdf(data, financial, filters):
         rightMargin=28,
         topMargin=67,
         bottomMargin=42,
-        title="Relatório gerencial · Gestão de Demandas",
-        author="Gestão de Demandas",
+        title="Relatório gerencial · Sprintfy",
+        author="Sprintfy",
         allowSplitting=True,
     ).build(story, onFirstPage=page, onLaterPages=page)
     buffer.seek(0)

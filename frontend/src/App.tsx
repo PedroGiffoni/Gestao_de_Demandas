@@ -115,7 +115,7 @@ export function Login({ onLogin }: { onLogin: (user: Account) => void }) {
           <span>Sebrae Ceará</span>
         </div>
         <span className="eyebrow">Gestão do trabalho</span>
-        <h1>Gestão de Demandas</h1>
+        <h1>Sprintfy</h1>
         <p>Um espaço para organizar demandas e acompanhar suas entregas.</p>
         <form
           onSubmit={handleSubmit(async (values) => {
@@ -163,7 +163,7 @@ export function Login({ onLogin }: { onLogin: (user: Account) => void }) {
             </p>
           )}
           <button className="primary" disabled={isSubmitting}>
-            {isSubmitting ? "Entrando…" : "Entrar na Gestão de Demandas"}
+            {isSubmitting ? "Entrando…" : "Entrar no Sprintfy"}
             <ArrowRight size={18} aria-hidden="true" />
           </button>
           <div className="login-security">
@@ -171,7 +171,7 @@ export function Login({ onLogin }: { onLogin: (user: Account) => void }) {
             <span>Seu acesso é individual e protegido por permissões.</span>
           </div>
         </form>
-        <p className="login-footer">Sebrae Ceará · Gestão de Demandas</p>
+        <p className="login-footer">Sebrae Ceará · Sprintfy</p>
       </section>
       <section className="login-visual" aria-label="Sobre o sistema">
         <span className="eyebrow">Planejamento e acompanhamento</span>
@@ -403,7 +403,7 @@ export default function App() {
           <div className="page-heading">
             <div>
               <span className="eyebrow">Painel de operações</span>
-              <h1>Gestão de Demandas</h1>
+              <h1>Sprintfy</h1>
               <p>Organize entregas e acompanhe cada etapa do trabalho.</p>
             </div>
             <span className="date">

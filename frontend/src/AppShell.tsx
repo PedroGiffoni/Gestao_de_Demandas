@@ -532,7 +532,7 @@ export function AppShell({
             />
           </NavLink>
           <div className="header-product">
-            <strong>Gestão de Demandas</strong>
+            <strong>Sprintfy</strong>
             <span>Sebrae Ceará</span>
           </div>
         </div>
@@ -691,7 +691,7 @@ export function AppShell({
               height="50"
             />
             <span>
-              Gestão de Demandas<small>Sebrae Ceará</small>
+              Sprintfy<small>Sebrae Ceará</small>
             </span>
           </div>
           <span>Versão 1.0</span>

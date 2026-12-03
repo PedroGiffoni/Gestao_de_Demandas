@@ -82,11 +82,11 @@ def send_notification_email(recipient):
     if not settings:
         raise RuntimeError("SMTP is not configured")
     message = EmailMessage()
-    message["Subject"] = "Nova notificação no Gestão de Demandas"
+    message["Subject"] = "Nova notificação no Sprintfy"
     message["From"] = settings["sender"]
     message["To"] = recipient
     message.set_content(
-        "Você tem uma nova notificação no Gestão de Demandas.\n\n"
+        "Você tem uma nova notificação no Sprintfy.\n\n"
         "Entre na aplicação para consultar as atualizações às quais sua conta tem acesso:\n"
         f"{settings['app_url']}\n\n"
         "Este e-mail não contém detalhes de atividades."

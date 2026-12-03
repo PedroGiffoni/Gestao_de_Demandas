@@ -257,7 +257,7 @@ def build_export(format, data, financial, filters):
             meta.append(["Regra", note])
         meta.column_dimensions["A"].width = 28
         meta.column_dimensions["B"].width = 110
-        book.properties.creator = "Gestão de Demandas"
+        book.properties.creator = "Sprintfy"
         book.save(buffer)
         media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     buffer.seek(0)
