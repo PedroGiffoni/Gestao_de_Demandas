@@ -59,6 +59,21 @@ def decision(clients, task, approved=True, user="manager", reason=""):
     )
 
 
+def test_initial_password_policy_for_new_accounts(clients):
+    admin = clients["admin"]
+    path = P + "/users"
+    for role in ("supplier", "manager"):
+        account = {"username": f"novaconta-{role}", "role": role}
+        for invalid in ("abc1234", "abcdefgh", "12345678", "abc1234!"):
+            assert admin.post(path, json={**account, "password": invalid}).status_code == 422
+        assert admin.post(path, json={**account, "password": "abcd1234"}).status_code == 201
+
+    for role in ("admin", "internal"):
+        account = {"username": f"novaconta-{role}", "role": role}
+        assert admin.post(path, json={**account, "password": "abcd1234"}).status_code == 422
+        assert admin.post(path, json={**account, "password": "abcd12345678"}).status_code == 201
+
+
 def test_professional_creates_own_subtask_and_logs_hours_independently(clients):
     professional = clients["supplier"]
     parent = create(clients)

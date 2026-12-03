@@ -8,6 +8,8 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone, date
+import re
+
 from fastapi import FastAPI, Depends, Request, Response, Query, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.exceptions import RequestValidationError
@@ -758,6 +760,11 @@ def create_user(data: UserInput, user=Depends(current_user), db=Depends(get_db))
         fail("Somente administrador pode atribuir acessos válidos.", 403)
     if data.role == "supplier" and data.grants:
         fail("Profissional não pode receber permissões internas.")
+    if data.role in {"supplier", "manager"}:
+        if not re.fullmatch(r"(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{8,256}", data.password):
+            fail("Use pelo menos 8 caracteres, com letras e números.")
+    elif len(data.password) < 12:
+        fail("Use pelo menos 12 caracteres para este perfil.")
     row = User(
         username=data.username,
         password_hash=hasher.hash(data.password),

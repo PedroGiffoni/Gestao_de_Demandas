@@ -68,7 +68,7 @@ class PushSubscriptionInput(Input):
 
 class UserInput(Input):
     username: str = Field(min_length=3, max_length=120)
-    password: str = Field(min_length=12, max_length=256)
+    password: str = Field(min_length=8, max_length=256)
     role: str
     grants: list[str] = []
 

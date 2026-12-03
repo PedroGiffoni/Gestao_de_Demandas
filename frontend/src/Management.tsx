@@ -506,6 +506,7 @@ export function Administration({ run }: { run: Run }) {
   });
   const groups = useQuery({ queryKey: ["user-groups"], queryFn: () => api<any[]>("/user-groups") });
   const [role, setRole] = useState("supplier");
+  const usesAlphanumericPassword = role === "supplier" || role === "manager";
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<any>(null);
   const [groupEditing, setGroupEditing] = useState<any>(null);
@@ -561,11 +562,13 @@ export function Administration({ run }: { run: Run }) {
                 autoComplete="off"
               />
             </Label>
-            <Label title="Senha inicial (mínimo 12 caracteres)">
+            <Label title={usesAlphanumericPassword ? "Senha inicial (mínimo 8 caracteres, letras e números)" : "Senha inicial (mínimo 12 caracteres)"}>
               <input
                 type="password"
                 name="password"
-                minLength={12}
+                minLength={usesAlphanumericPassword ? 8 : 12}
+                maxLength={256}
+                pattern={usesAlphanumericPassword ? "(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+" : undefined}
                 required
                 autoComplete="new-password"
               />
