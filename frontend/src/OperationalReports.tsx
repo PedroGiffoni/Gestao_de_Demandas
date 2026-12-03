@@ -191,7 +191,7 @@ const eventNames: Record<string, string> = {
   schema_versioned: "Configuração atualizada",
   values_versioned: "Campos atualizados",
   reordered: "Prioridade alterada",
-  supplier_changed: "Fornecedor alterado",
+  supplier_changed: "Profissional alterado",
   comment_added: "Comentário adicionado",
   attachment_added: "Anexo adicionado",
 };
@@ -267,7 +267,7 @@ const actionLabels: Record<string, string> = {
   schema_versioned: "alterou os campos do card",
   values_versioned: "atualizou campos",
   reordered: "alterou a prioridade",
-  supplier_changed: "alterou o fornecedor",
+  supplier_changed: "alterou o profissional",
   comment_added: "comentou no card",
   attachment_added: "adicionou um anexo",
 };
@@ -372,11 +372,11 @@ function ReportOverview({
         </section>
         <section className="overview-panel overview-calendar">
           <header><div><h3>Próximas entregas</h3><p>Cards abertos com prazo nos próximos sete dias.</p></div><CalendarDays size={20} aria-hidden="true" /></header>
-          {overview.upcoming.length ? <ul className="overview-task-list">{overview.upcoming.map((card) => <li key={card.id}><time>{displayDate(card.due)}</time><div><button className="link" onClick={() => onSelect(card.id)}>{card.title}</button><small>{stages[card.status]} · {card.supplier_name ?? "Sem fornecedor"}</small></div></li>)}</ul> : <Empty>Nenhuma entrega próxima com esses filtros.</Empty>}
+          {overview.upcoming.length ? <ul className="overview-task-list">{overview.upcoming.map((card) => <li key={card.id}><time>{displayDate(card.due)}</time><div><button className="link" onClick={() => onSelect(card.id)}>{card.title}</button><small>{stages[card.status]} · {card.supplier_name ?? "Sem profissional"}</small></div></li>)}</ul> : <Empty>Nenhuma entrega próxima com esses filtros.</Empty>}
         </section>
         <section className="overview-panel overview-calendar">
           <header><div><h3>Trabalho sem agendamento</h3><p>Cards do backlog sem prazo definido.</p></div><ListTodo size={20} aria-hidden="true" /></header>
-          {overview.unscheduled.length ? <ul className="overview-task-list">{overview.unscheduled.map((card) => <li key={card.id}><span className="unscheduled-marker">—</span><div><button className="link" onClick={() => onSelect(card.id)}>{card.title}</button><small>{card.supplier_name ?? "Sem fornecedor"}</small></div></li>)}</ul> : <Empty>Nenhum card sem prazo no backlog.</Empty>}
+          {overview.unscheduled.length ? <ul className="overview-task-list">{overview.unscheduled.map((card) => <li key={card.id}><span className="unscheduled-marker">—</span><div><button className="link" onClick={() => onSelect(card.id)}>{card.title}</button><small>{card.supplier_name ?? "Sem profissional"}</small></div></li>)}</ul> : <Empty>Nenhum card sem prazo no backlog.</Empty>}
         </section>
       </div>
       <p className="overview-footnote">Os indicadores de atividade usam eventos auditados em UTC nos últimos sete dias. O gráfico de categorias usa etiquetas, que são informais e distintas de um tipo nativo.</p>
@@ -950,7 +950,7 @@ export function OperationalReports({
                               "ID",
                               "Título",
                               "Etapa",
-                              "Fornecedor",
+                              "Profissional",
                               "Fase atual",
                               "Idade do registro",
                               "Criação até 1ª conclusão",
@@ -1129,7 +1129,7 @@ export function OperationalReports({
                       value={data.summary.backlog.count}
                     />
                     <Stat
-                      label="Sem fornecedor"
+                      label="Sem profissional"
                       value={data.summary.backlog.unassigned}
                     />
                     <Stat
@@ -1142,7 +1142,7 @@ export function OperationalReports({
                     />
                   </div>
                   <p className="formula">
-                    Prontidão considera o fornecedor e os campos visíveis
+                    Prontidão considera o profissional e os campos visíveis
                     exigidos para A fazer ou Em produção. A autorização final
                     continua validada pelo servidor. Histórico incompleto pode
                     impedir medir inatividade.
@@ -1199,13 +1199,13 @@ export function OperationalReports({
                       </ul>
                     </div>
                     <div>
-                      <h3>Distribuição por fornecedor</h3>
+                      <h3>Distribuição por profissional</h3>
                       <ul>
                         {data.summary.backlog.by_supplier.map((group) => (
                           <li key={String(group.value)}>
                             {group.value == null
                               ? "Não atribuído"
-                              : `Fornecedor #${group.value}`}
+                              : `Profissional #${group.value}`}
                             : {group.count} card(s)
                           </li>
                         ))}

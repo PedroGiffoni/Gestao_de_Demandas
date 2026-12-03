@@ -13,11 +13,13 @@ import { Label, Empty, type Run } from "./App";
 export function Sprints({
   rows,
   canManage,
+  canDelete,
   canReopen,
   run,
 }: {
   rows: Sprint[];
   canManage: boolean;
+  canDelete: boolean;
   canReopen: boolean;
   run: Run;
 }) {
@@ -146,23 +148,6 @@ export function Sprints({
                   >
                     Editar sprint
                   </button>
-                  <button
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          "Arquivar sprint planejada sem vínculos?",
-                        )
-                      )
-                        run(() =>
-                          api(
-                            `/sprints/${row.id}?expected_version=${row.version}`,
-                            "DELETE",
-                          ),
-                        );
-                    }}
-                  >
-                    Arquivar sprint
-                  </button>
                 </>
               )}
               {row.state === "planned" && (
@@ -216,6 +201,13 @@ export function Sprints({
                 </button>
               )}
             </div>
+          )}
+          {canDelete && row.state === "planned" && (
+            <button className="danger" aria-label={`Excluir sprint ${row.name}`} onClick={() => {
+              if (window.confirm(`Excluir a sprint “${row.name}”? Somente sprints planejadas sem vínculos podem ser excluídas.`)) {
+                void run(() => api(`/sprints/${row.id}?expected_version=${row.version}`, "DELETE"));
+              }
+            }}>Excluir sprint</button>
           )}
           {assigning?.id === row.id && (
             <div className="inline-form">
@@ -343,7 +335,7 @@ export function Suppliers({
   return (
     <section className="panel">
       <div className="section-title">
-        <h2>Fornecedores</h2>
+        <h2>Tarifas de profissionais</h2>
         {canManage && (
           <button
             className="primary"
@@ -352,11 +344,11 @@ export function Suppliers({
               setEditing(null);
             }}
           >
-            + Cadastrar fornecedor
+            + Cadastrar profissional
           </button>
         )}
       </div>
-      <Label title="Pesquisar fornecedor">
+      <Label title="Pesquisar profissional">
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -381,7 +373,7 @@ export function Suppliers({
               />
             </Label>
             {!editing && (
-              <Label title="ID da conta de fornecedor (opcional)">
+              <Label title="ID da conta de profissional (opcional)">
                 <input type="number" name="user_id" />
               </Label>
             )}
@@ -397,7 +389,7 @@ export function Suppliers({
             </Label>
           )}
           <div className="actions">
-            <button className="primary">Salvar fornecedor</button>
+            <button className="primary">Salvar profissional</button>
             <button
               type="button"
               onClick={() => {
@@ -414,7 +406,7 @@ export function Suppliers({
         <table>
           <thead>
             <tr>
-              <th>Fornecedor</th>
+              <th>Profissional</th>
               <th>Função</th>
               <th>Situação</th>
               {financial && <th>Valor / hora</th>}
@@ -584,7 +576,7 @@ export function Administration({ run }: { run: Run }) {
                 onChange={(event) => setRole(event.target.value)}
               >
                 {["supplier", "internal", "manager", "admin"].map((value) => (
-                  <option key={value}>{value}</option>
+                  <option key={value} value={value}>{roleLabels[value]}</option>
                 ))}
               </select>
             </Label>
@@ -637,7 +629,7 @@ export function Administration({ run }: { run: Run }) {
                 <td>
                   #{user.id} {user.username}
                 </td>
-                <td>{user.role}</td>
+                <td>{roleLabels[user.role] ?? user.role}</td>
                 <td>
                   {user.grants.join(", ") || "Nenhuma concessão adicional"}
                 </td>
@@ -660,7 +652,7 @@ export function Administration({ run }: { run: Run }) {
       </div>
       <section className="inline-form" aria-labelledby="groups-title">
         <h3 id="groups-title">Grupos internos</h3>
-        <p>Grupos organizam a visibilidade de visualizações e widgets compartilhados. Contas de fornecedores não podem entrar nesses grupos.</p>
+        <p>Grupos organizam a visibilidade de visualizações e widgets compartilhados. Contas de profissionais não podem entrar nesses grupos.</p>
         <form className="form-grid" onSubmit={submitGroup}>
           <Label title="Nome do grupo"><input value={groupName} onChange={(event) => setGroupName(event.target.value)} minLength={2} maxLength={100} required placeholder="Ex.: Núcleo de Produto" /></Label>
           <Label title="Descrição"><input value={groupDescription} onChange={(event) => setGroupDescription(event.target.value)} maxLength={500} /></Label>
@@ -674,6 +666,9 @@ export function Administration({ run }: { run: Run }) {
 }
 
 type ManagedBoard = { id: number; name: string; description: string; active: boolean; members: { id: number; username: string; role: string; active: boolean }[] };
+const roleLabels: Record<string, string> = {
+  admin: "Administrador", manager: "Gestor", internal: "Usuário interno", supplier: "Profissional",
+};
 type ManagedUser = { id: number; username: string; role: string; active: boolean };
 type Professional = {
   id: number;
@@ -727,7 +722,7 @@ export function Professionals({ run }: { run: Run }) {
         <Label title="Status"><select name="active" defaultValue={String(current?.active ?? true)}>
           <option value="true">Ativo</option><option value="false">Inativo</option>
         </select></Label>
-        {!current?.user_id && <Label title="Conta de fornecedor (opcional)"><select name="user_id">
+        {!current?.user_id && <Label title="Conta de profissional (opcional)"><select name="user_id">
           <option value="">Sem conta vinculada</option>
           {availableAccounts.map((user) => <option key={user.id} value={user.id}>{user.username}</option>)}
         </select></Label>}
@@ -816,10 +811,10 @@ export function BoardAdministration({ run, activeBoardId }: { run: Run; activeBo
         <Label title="Descrição"><input name="description" maxLength={1000} defaultValue={editing?.description} placeholder="Finalidade ou equipe responsável" /></Label>
       </div>
       <fieldset className="board-member-picker"><legend>Pessoas autorizadas</legend>
-        <p className="muted">Fornecedores também precisam estar selecionados aqui e continuarão vendo apenas os cards atribuídos a eles.</p>
+        <p className="muted">Profissionais também precisam estar selecionados aqui e continuarão vendo apenas os cards atribuídos a eles.</p>
         <div className="board-member-list">{eligibleUsers.map((member) => <label key={member.id}>
           <input type="checkbox" checked={selected.includes(member.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, member.id] : current.filter((id) => id !== member.id))} />
-          <span><strong>{member.username}</strong><small>{({ admin: "Administrador · acesso global", manager: "Gestor", internal: "Usuário interno", supplier: "Fornecedor · somente cards atribuídos" } as Record<string, string>)[member.role] ?? member.role}</small></span>
+          <span><strong>{member.username}</strong><small>{({ admin: "Administrador · acesso global", manager: "Gestor", internal: "Usuário interno", supplier: "Profissional · somente cards atribuídos" } as Record<string, string>)[member.role] ?? member.role}</small></span>
         </label>)}</div>
       </fieldset>
       <div className="actions"><button className="primary" disabled={!users.data || !professionals.data}>{editing ? "Salvar quadro e acessos" : "Criar quadro"}</button><button type="button" onClick={() => { setEditing(null); setCreating(false); setSelected([]); }}>Cancelar</button></div>

@@ -36,7 +36,7 @@ export async function api<T = any>(
   }
   return response.json();
 }
-export async function download(path: string) {
+export async function download(path: string, filename?: string) {
   const response = await fetch("/api/v1" + path, {
     credentials: "same-origin",
     headers: boardHeaders(path),
@@ -50,7 +50,7 @@ export async function download(path: string) {
   const anchor = document.createElement("a");
   anchor.href = url;
   const extension = path.split("?")[0].split("/").pop();
-  anchor.download = "os-manager." + extension;
+  anchor.download = filename ?? "os-manager." + extension;
   anchor.click();
   URL.revokeObjectURL(url);
 }

@@ -22,7 +22,7 @@ type Props = {
 
 const triggerOptions = [
   ["card_created", "Card criado"], ["task_updated", "Card editado"], ["field_changed", "Valor do campo alterado"],
-  ["assignee_changed", "Responsável ou fornecedor alterado"], ["due_changed", "Prazo alterado"],
+  ["assignee_changed", "Responsável ou profissional alterado"], ["due_changed", "Prazo alterado"],
   ["priority_changed", "Prioridade alterada"], ["status_changed", "Card transicionado"],
   ["comment_added", "Comentário adicionado"], ["attachment_added", "Anexo adicionado"],
   ["link_added", "Relação entre cards criada"], ["link_removed", "Relação entre cards removida"],

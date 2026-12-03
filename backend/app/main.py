@@ -422,8 +422,11 @@ def update_board(identity: int, data: BoardInput, user=Depends(current_user), db
 
 @app.delete(PREFIX + "/boards/{identity}")
 def delete_board(identity: int, user=Depends(current_user), db=Depends(get_db)):
-    require_admin(user)
-    row = db.scalar(select(Board).where(Board.id == identity).with_for_update())
+    internal_manager(user)
+    query = select(Board).where(Board.id == identity, Board.active.is_(True))
+    if user.role == "manager":
+        query = query.where(Board.id.in_(select(BoardMember.board_id).where(BoardMember.user_id == user.id)))
+    row = db.scalar(query.with_for_update())
     if not row or not row.active:
         fail("Quadro não encontrado.", 404, "NOT_FOUND")
     if row.id == 1:
@@ -452,7 +455,7 @@ def login(data: Login, request: Request, response: Response, db=Depends(get_db))
     if user.role == "supplier":
         professional = supplier_for(db, user)
         if not professional or not professional.active or not list_visible_boards(db, user):
-            fail("Acesso de fornecedor indisponível.", 403, "PROFESSIONAL_ACCESS_DENIED")
+            fail("Acesso de profissional indisponível.", 403, "PROFESSIONAL_ACCESS_DENIED")
     failures.pop(key, None)
     token, csrf = secrets.token_urlsafe(48), secrets.token_urlsafe(32)
     db.add(
@@ -753,7 +756,7 @@ def create_user(data: UserInput, user=Depends(current_user), db=Depends(get_db))
     ):
         fail("Somente administrador pode atribuir acessos válidos.", 403)
     if data.role == "supplier" and data.grants:
-        fail("Fornecedor não pode receber permissões internas.")
+        fail("Profissional não pode receber permissões internas.")
     row = User(
         username=data.username,
         password_hash=hasher.hash(data.password),
@@ -830,7 +833,7 @@ def validate_professional_account(db, user_id):
         return
     account = db.get(User, user_id)
     if not account or account.role != "supplier":
-        fail("Selecione uma conta de fornecedor.")
+        fail("Selecione uma conta de profissional.")
     if db.scalar(select(Supplier.id).where(Supplier.user_id == user_id)):
         fail("Essa conta já está vinculada a outro profissional.", 409)
 
@@ -894,9 +897,9 @@ def create_supplier(data: SupplierCreate, user=Depends(current_user), db=Depends
     if data.user_id:
         linked = db.get(User, data.user_id)
         if not linked or linked.role != "supplier":
-            fail("Vínculo exige conta de fornecedor.")
+            fail("Vínculo exige conta de profissional.")
     if data.active and data.initial_rate_cents is None:
-        fail("Fornecedor ativo exige tarifa inicial.")
+        fail("Profissional ativo exige tarifa inicial.")
     if data.initial_rate_cents is not None:
         require(user, "change_rates")
     row = Supplier(**data.model_dump(exclude={"initial_rate_cents"}))
@@ -925,11 +928,11 @@ def edit_supplier(
         fail("Sem autorização.", 403)
     row = db.get(Supplier, identity)
     if not row:
-        fail("Fornecedor não encontrado.", 404)
+        fail("Profissional não encontrado.", 404)
     if row.user_id != data.user_id:
         fail("Vínculo de login é imutável nesta versão. Cadastre o vínculo na criação.")
     if data.active and not db.scalar(select(Rate.id).where(Rate.supplier_id == identity).limit(1)):
-        fail("Fornecedor ativo exige uma tarifa cadastrada.")
+        fail("Profissional ativo exige uma tarifa cadastrada.")
     previous = {"name": row.name, "function": row.function, "active": row.active}
     row.name, row.function, row.active = data.name, data.function, data.active
     audit(
@@ -951,7 +954,7 @@ def create_rate(identity: int, data: RateInput, user=Depends(current_user), db=D
     if user.role not in {"admin", "manager"}:
         fail("Sem autorização financeira.", 403)
     if not db.get(Supplier, identity):
-        fail("Fornecedor não encontrado.", 404)
+        fail("Profissional não encontrado.", 404)
     row = Rate(supplier_id=identity, cents=data.cents, reason=data.reason, author_id=user.id)
     db.add(row)
     audit(db, user, "supplier", identity, "rate_created")
@@ -2276,7 +2279,7 @@ def workflow_assignee_directory(user=Depends(current_user), db=Depends(get_db)):
 def create_capacity(data: CapacityInput, user=Depends(current_user), db=Depends(get_db)):
     require(user, "manage_capacity")
     if data.supplier_id and not db.get(Supplier, data.supplier_id):
-        fail("Fornecedor não encontrado.")
+        fail("Profissional não encontrado.")
     if data.user_id and not db.get(User, data.user_id):
         fail("Usuário não encontrado.")
     group_member_ids = capacity_group_member_snapshot(db, data.group_id) if data.group_id else []
@@ -2315,7 +2318,7 @@ def update_capacity(
     if not row:
         fail("Capacidade não encontrada.", 404)
     if data.supplier_id and not db.get(Supplier, data.supplier_id):
-        fail("Fornecedor não encontrado.")
+        fail("Profissional não encontrado.")
     if data.user_id and not db.get(User, data.user_id):
         fail("Usuário não encontrado.")
     group_member_ids = capacity_group_member_snapshot(db, data.group_id) if data.group_id else []
@@ -3006,6 +3009,9 @@ def create_task(data: TaskCreate, user=Depends(current_user), db=Depends(get_db)
     row = Task(
         title=data.title,
         description=data.description,
+        report_os=data.report_os,
+        report_project=data.report_project,
+        report_service=data.report_service,
         work_type=data.work_type,
         parent_id=data.parent_id,
         labels=[label.model_dump() for label in data.labels or []],
@@ -3053,6 +3059,9 @@ def create_task(data: TaskCreate, user=Depends(current_user), db=Depends(get_db)
             for key in [
                 "title",
                 "description",
+                "report_os",
+                "report_project",
+                "report_service",
                 "work_type",
                 "parent_id",
                 "labels",
@@ -3081,6 +3090,9 @@ def update_task(identity: int, data: TaskEdit, user=Depends(current_user), db=De
         for key in [
             "title",
             "description",
+            "report_os",
+            "report_project",
+            "report_service",
             "work_type",
             "parent_id",
             "labels",
@@ -3099,6 +3111,7 @@ def update_task(identity: int, data: TaskEdit, user=Depends(current_user), db=De
         data.work_type,
         data.parent_id,
     )
+    row.report_os, row.report_project, row.report_service = data.report_os, data.report_project, data.report_service
     if data.labels is not None:
         row.labels = [label.model_dump() for label in data.labels]
     row.due = data.due.isoformat() if data.due else None
@@ -3199,7 +3212,7 @@ def put_hours(identity: int, data: HoursInput, user=Depends(current_user), db=De
     version(row, data.version)
     supplier = supplier_for(db, user)
     if user.role != "supplier" or not supplier or supplier.id != row.supplier_id:
-        fail("Somente fornecedor atribuído informa horas.", 403)
+        fail("Somente profissional atribuído informa horas.", 403)
     if row.status == "done" or row.approval == "approved":
         fail("Horas aprovadas exigem reabertura formal.", 409)
     if row.status not in {"todo", "production", "review"}:
@@ -3771,7 +3784,7 @@ def list_dashboards(user=Depends(current_user), db=Depends(get_db)):
 @app.post(PREFIX + "/dashboard/dashboards", status_code=201)
 def create_dashboard(data: DashboardInput, user=Depends(current_user), db=Depends(get_db)):
     if user.role == "supplier":
-        fail("Fornecedores não podem criar dashboards.", 403, "FORBIDDEN")
+        fail("Profissionais não podem criar dashboards.", 403, "FORBIDDEN")
     default_dashboard(db, user)
     row = Dashboard(user_id=user.id, name=data.name, is_default=False)
     db.add(row)
@@ -4039,7 +4052,7 @@ def dashboard_widget_data(
             "status": "Etapa",
             "priority": "Prioridade",
             "assignee": "Responsável",
-            "supplier": "Fornecedor",
+            "supplier": "Profissional",
             "sprint": "Sprint",
             "due": "Prazo",
             "created_at": "Criado em",
@@ -4419,9 +4432,9 @@ def update_sprint(
 def archive_sprint(
     identity: int, expected_version: int, user=Depends(current_user), db=Depends(get_db)
 ):
-    require(user, "manage_sprints")
+    internal_manager(user)
     row = db.get(Sprint, identity)
-    if not row:
+    if not row or row.archived:
         fail("Sprint não encontrada.", 404)
     version(row, expected_version)
     if row.state != "planned" or db.scalar(
@@ -4438,7 +4451,7 @@ def archive_sprint(
 def archive_task(
     identity: int, expected_version: int, user=Depends(current_user), db=Depends(get_db)
 ):
-    require(user, "create_tasks")
+    internal_manager(user)
     row = get_task(db, user, identity, True)
     version(row, expected_version)
     if row.status != "backlog" or row.sprint_id or row.hours_version:

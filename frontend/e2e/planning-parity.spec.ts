@@ -1,4 +1,11 @@
 import { expect, request as playwrightRequest, test } from "@playwright/test";
+const reportCardFields = {
+  description: "Atividade técnica de teste",
+  report_os: "OS 01",
+  report_project: "Projeto de teste",
+  report_service: "Serviço de teste",
+  supplier_id: 1,
+};
 import type { APIRequestContext, Page } from "@playwright/test";
 
 async function login(page: Page) {
@@ -30,7 +37,7 @@ test("categoria configurável filtra cards independentemente da ordem visual", a
   const title = `Categoria E2E ${Date.now()}`;
   const created = await request.post("/api/v1/tasks", {
     headers: { "X-CSRF-Token": token },
-    data: { title },
+    data: { ...reportCardFields, title },
   });
   expect(created.status()).toBe(201);
   const task = await created.json();
@@ -83,7 +90,7 @@ test("calendário agenda card sem prazo por arraste", async ({ page }) => {
   const title = `Calendário E2E ${Date.now()}`;
   const created = await request.post("/api/v1/tasks", {
     headers: { "X-CSRF-Token": token },
-    data: { title },
+    data: { ...reportCardFields, title },
   });
   expect(created.status()).toBe(201);
   const task = await created.json();
@@ -138,7 +145,7 @@ test("calendário exporta os cards visíveis como arquivo iCalendar", async ({ p
   const due = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   const created = await request.post("/api/v1/tasks", {
     headers: { "X-CSRF-Token": token },
-    data: { title, due },
+    data: { ...reportCardFields, title, due },
   });
   expect(created.status()).toBe(201);
   const task = await created.json();
@@ -179,7 +186,7 @@ test("filtro JQL salvo pode ser compartilhado e aplicado por outra pessoa intern
   const title = `Filtro compartilhado E2E ${Date.now()}`;
   const created = await request.post("/api/v1/tasks", {
     headers: { "X-CSRF-Token": token },
-    data: { title },
+    data: { ...reportCardFields, title },
   });
   expect(created.status()).toBe(201);
   const task = await created.json();

@@ -46,7 +46,7 @@ def build_export(format, rows, summary, financial, filters):
         book = Workbook()
         sheet = book.active
         sheet.title = "Atividades"
-        sheet.append(columns + ["Fornecedor ID", "Sprint ID", "Prazo", "Aprovação"])
+        sheet.append(columns + ["Profissional ID", "Sprint ID", "Prazo", "Aprovação"])
         for record, item in zip(values, rows):
             sheet.append(
                 record + [item["supplier_id"], item["sprint_id"], item["due"], item["approval"]]

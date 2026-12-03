@@ -40,7 +40,7 @@ export function HoursErrorDialog({
       <h2 id="hours-error-title">Não foi possível mover a atividade</h2>
       <p id="hours-error-description">{message}</p>
       <p className="hours-error-help">
-        O fornecedor responsável deve preencher e salvar as horas na atividade.
+        O profissional responsável deve preencher e salvar as horas na atividade.
         O card permanece na etapa atual.
       </p>
       <button autoFocus onClick={onDismiss}>

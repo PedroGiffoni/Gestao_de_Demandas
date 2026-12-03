@@ -109,8 +109,11 @@ class TaskLabel(Input):
 
 class TaskInput(Input):
     title: str = Field(min_length=1, max_length=240)
-    description: str = Field(default="", max_length=10000)
-    supplier_id: StrictInt | None = None
+    description: str = Field(min_length=1, max_length=10000)
+    report_os: str = Field(min_length=1, max_length=100)
+    report_project: str = Field(min_length=1, max_length=200)
+    report_service: str = Field(min_length=1, max_length=200)
+    supplier_id: StrictInt = Field(gt=0)
     assignee_user_id: StrictInt | None = None
     due: date | None = None
     priority: StrictInt = 0
@@ -263,7 +266,7 @@ class CapacityInput(Input):
     @model_validator(mode="after")
     def valid_resource_and_range(self):
         if sum(value is not None for value in (self.supplier_id, self.user_id, self.group_id)) != 1:
-            raise ValueError("Selecione exatamente um fornecedor, usuário ou equipe.")
+            raise ValueError("Selecione exatamente um profissional, usuário ou equipe.")
         if any(value is not None and value <= 0 for value in (self.supplier_id, self.user_id, self.group_id)):
             raise ValueError("O recurso selecionado precisa ter ID positivo.")
         if self.ends < self.starts:
@@ -335,7 +338,7 @@ class WorkflowCondition(Input):
                 raise ValueError("Condição de prioridade exige número inteiro.")
         elif self.field == "supplier_assigned":
             if type(self.value) is not bool or self.operator not in {"eq", "not_eq"}:
-                raise ValueError("Condição de fornecedor exige verdadeiro/falso e igualdade.")
+                raise ValueError("Condição de profissional exige verdadeiro/falso e igualdade.")
         elif self.field == "due_overdue":
             if type(self.value) is not bool or self.operator not in {"eq", "not_eq"}:
                 raise ValueError("Condição de atraso exige verdadeiro/falso e igualdade.")

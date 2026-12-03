@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório Técnico Mensal e de Atividades · Contrato 016/2026</title>
+<style>
+:root{--azul:#2A4FDA;--azul-7:#1F3DB0;--atl:#0B2574;--ceu:#65B7FB;--azul-50:hsl(225 90% 97%);--azul-100:hsl(225 85% 93%);
+--n50:hsl(225 40% 98%);--n100:hsl(225 33% 95%);--n200:hsl(225 25% 89%);--n300:hsl(225 18% 80%);--n500:hsl(225 12% 52%);--n600:hsl(225 15% 40%);--n800:hsl(225 35% 16%);
+--ok:#15803D;--ok-bg:#DCFCE7;--warn:#B45309;--warn-bg:#FEF3C7;--err:#B91C1C;--err-bg:#FEE2E2;
+--f:"Figtree","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--fh:"Campuni","Figtree","Segoe UI",system-ui,sans-serif;
+--r:14px;--sh:0 1px 2px hsl(225 40% 20%/.06),0 4px 16px hsl(225 40% 20%/.06)}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--n50);color:var(--n800);font:14px/1.45 var(--f);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--fh);margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid var(--ceu);outline-offset:1px}
+body.mode-ed #v-rel{display:none}body.mode-rel #v-ed{display:none}
+
+/* ===== Barra superior ===== */
+.top{position:sticky;top:0;height:58px;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--atl);color:#fff;z-index:60}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}.brand img{height:28px}
+.brand div{line-height:1.2;min-width:0}.brand b{display:block;font:800 15px var(--fh);white-space:nowrap}.brand span{font-size:12px;opacity:.75;white-space:nowrap}
+.chip{display:flex;align-items:center;gap:8px;margin-left:6px;padding:4px 10px;border-radius:999px;background:hsl(0 0% 100%/.1);font-size:12px;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.rascunho{background:var(--warn-bg);color:var(--warn)}.badge.enviado{background:var(--azul-100);color:var(--azul-7)}.badge.aprovado{background:var(--ok-bg);color:var(--ok)}
+.top .sp{flex:1}
+.seg{display:inline-flex;border:1px solid hsl(0 0% 100%/.3);border-radius:9px;overflow:hidden}
+.seg button{height:34px;padding:0 14px;border:0;background:transparent;color:#fff;font-weight:600;font-size:13px;cursor:pointer}
+.seg button.on{background:#fff;color:var(--atl)}
+.tb{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:9px;border:1px solid hsl(0 0% 100%/.3);background:transparent;color:#fff;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap;transition:.15s}
+.tb:hover{background:hsl(0 0% 100%/.12)}.tb.solid{background:#fff;color:var(--atl);border-color:#fff}.tb.solid:hover{background:var(--azul-50)}
+.exbanner{background:var(--warn-bg);color:var(--warn);border-bottom:1px solid #FDE68A;padding:7px 16px;font-size:13px;font-weight:600;text-align:center}
+
+/* ===== Editor ===== */
+#v-ed{display:flex;flex-direction:column;min-height:calc(100vh - 58px)}
+.app{display:grid;grid-template-columns:230px 1fr;flex:1;min-height:0}
+.side{background:#fff;border-right:1px solid var(--n200);padding:14px 10px;display:flex;flex-direction:column;gap:3px}
+.nv{display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;border-radius:9px;background:none;font-weight:600;font-size:13.5px;color:var(--n600);cursor:pointer;text-align:left}
+.nv:hover{background:var(--n100);color:var(--n800)}.nv.on{background:var(--azul-50);color:var(--azul)}
+.nv em{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;background:var(--n100);color:var(--n600);padding:1px 7px;border-radius:999px}
+.nv.on em{background:#fff;color:var(--azul)}
+.nv .dot{margin-left:auto;font-size:10px;font-weight:700;border-radius:999px;padding:0 6px;background:var(--err-bg);color:var(--err)}.nv .dot:empty{display:none}
+.side hr{border:0;border-top:1px solid var(--n200);margin:8px 4px}
+.side .hint{padding:0 8px}
+.content{padding:22px 26px 40px;min-width:0}
+.pane{display:none;animation:fade .25s ease}.pane.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.pane>h2{font-size:22px;font-weight:900;color:var(--atl)}.pane>p.lead{margin:4px 0 18px;color:var(--n600);max-width:820px}
+.grp{background:#fff;border:1px solid var(--n200);border-radius:var(--r);padding:14px 16px 6px;margin-bottom:14px;max-width:980px}
+.grp h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--n500);margin-bottom:10px}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 14px}
+.fld{margin-bottom:12px}.fld label{display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:var(--n600)}
+.fld input,.fld select,.fld textarea,.inp{width:100%;padding:8px 10px;border:1px solid var(--n200);border-radius:8px;font-size:13px;background:#fff;transition:border-color .12s,box-shadow .12s}
+.fld input:focus,.fld select:focus,.fld textarea:focus,.inp:focus{outline:none;border-color:var(--azul);box-shadow:0 0 0 3px var(--azul-100)}
+.fld textarea{resize:vertical;min-height:60px} .fld input.inv{border-color:var(--err)}
+.fld small,.hint{display:block;color:var(--n500);font-size:11.5px;margin-top:4px;line-height:1.4}
+::placeholder{color:#A6AEBD;font-style:italic}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--n200);background:#fff;border-radius:8px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap;transition:.15s}
+.btn:hover{border-color:var(--azul);color:var(--azul)}.btn.pri{background:var(--azul);border-color:var(--azul);color:#fff}.btn.pri:hover{background:var(--azul-7);color:#fff}
+.btn.sm{padding:5px 9px;font-size:12px}
+.pcg{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;margin-bottom:14px}
+.pc{border:1px solid var(--n200);border-radius:var(--r);padding:10px;background:#fff}
+.pc-h{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.av{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font:800 12px var(--fh);color:#fff;background:var(--azul);flex:none}.av.pj{background:var(--ceu);color:var(--atl)}
+.pc-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--n600)}.pc-f b{color:var(--atl)}
+.ix{border:0;background:none;color:var(--n500);cursor:pointer;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;flex:none}.ix:hover{background:var(--err-bg);color:var(--err)}
+.osc{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center}.osc .lb{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--n500);margin-right:2px}
+.osc button{border:1px solid var(--n200);background:#fff;border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:700;color:var(--n600);cursor:pointer}
+.osc button:hover{border-color:var(--azul);color:var(--azul)}.osc button.on{background:var(--azul);border-color:var(--azul);color:#fff}
+.sub{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--n500);margin:18px 0 8px;display:flex;justify-content:space-between;max-width:980px}
+.novo{border:1px dashed var(--n300);border-radius:var(--r);padding:10px;margin-bottom:14px;background:var(--n50);max-width:980px}
+.tool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0 12px}
+.tool .sel,.tool .q{height:34px;border:1px solid var(--n200);border-radius:8px;padding:0 10px;font-size:13px;background:#fff}.tool .q{width:220px}.tool .sel{max-width:230px}.tool .sp{flex:1}
+.canvas{overflow:auto;border:1px solid var(--n200);border-radius:var(--r);background:#fff}
+table.g{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;min-width:1380px;table-layout:fixed}
+.g thead th{position:sticky;top:0;z-index:2;background:var(--n100);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--n600);padding:9px 6px;border-bottom:1px solid var(--n200);white-space:nowrap}
+.g td{padding:4px;border-bottom:1px solid var(--n100);vertical-align:top;background:#fff}
+.g tr:hover td{background:var(--n50)}
+.g td.nr{text-align:right;color:var(--n500);font-size:11.5px;padding-top:11px;border-left:3px solid transparent}.g tr.err td.nr{border-left-color:#F59E0B}
+.g input,.g textarea,.g select{width:100%;border:1px solid transparent;border-radius:6px;padding:6px;background:transparent;font-size:13px;line-height:1.35;text-overflow:ellipsis}
+.g input:hover,.g textarea:hover,.g select:hover{border-color:var(--n200)}
+.g input:focus,.g textarea:focus,.g select:focus{outline:none;border-color:var(--azul);background:#fff;box-shadow:0 0 0 3px var(--azul-100)}
+.g .cat-b{position:relative;display:block;width:100%;border:1px solid transparent;border-radius:6px;padding:6px 22px 6px 6px;background:transparent;font:inherit;font-size:13px;line-height:1.35;text-align:left;color:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g .cat-b::after{content:"";position:absolute;right:9px;top:50%;width:6px;height:6px;border-right:2px solid var(--n500);border-bottom:2px solid var(--n500);transform:translateY(-70%) rotate(45deg)}
+.g .cat-b:hover{border-color:var(--n200)}.g .cat-b:focus,.g .cat-b.aberto{outline:none;border-color:var(--azul);background:#fff;box-shadow:0 0 0 3px var(--azul-100)}
+.g .cat-b.vz{color:var(--n500);font-style:italic}
+.g .bad{border-color:#F0A3A3!important;background:#FFF5F5}
+.cpop{position:fixed;z-index:90;background:#fff;border:1px solid var(--n200);border-radius:10px;box-shadow:0 12px 32px hsl(225 50% 10%/.18);display:flex;flex-direction:column;overflow:hidden}.cpop[hidden]{display:none}
+.cpop-q{margin:8px;padding:8px 10px;border:1px solid var(--n200);border-radius:8px;font:inherit;font-size:13px}.cpop-q:focus{outline:none;border-color:var(--azul);box-shadow:0 0 0 3px var(--azul-100)}
+.cpop-l{max-height:300px;overflow:auto;padding:0 4px 6px}
+.cpop .cg{position:sticky;top:0;background:#fff;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--n500);padding:8px 8px 4px}
+.cpop .ci{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;font-size:13px;cursor:pointer}.cpop .ci span{flex:1;min-width:0}
+.cpop .ci em{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;flex:none}
+.cpop .ci.on{background:var(--azul-50)}.cpop .ci.sel{font-weight:700;color:var(--azul-7)}.cpop .ci.limpa{color:var(--n500);font-style:italic}
+.cpop-v{margin:12px;color:var(--n500);font-size:13px}
+.cpop-f{border-top:1px solid var(--n100);padding:5px 10px;font-size:11px;color:var(--n500);background:var(--n50)}
+.g textarea{resize:none;field-sizing:content;min-height:31px;overflow:hidden}
+.g .c-nr{width:40px}.g .c-d{width:132px}.g .c-p{width:170px}.g .c-s{width:58px}.g .c-o{width:116px}.g .c-j{width:160px}.g .c-c{width:270px}.g .c-h{width:74px}.g .c-a{width:62px}
+.g td.h input{text-align:right;font-weight:700}
+.g td.ac{white-space:nowrap;padding-top:6px}
+.g td.ac button{border:0;background:none;width:26px;height:26px;border-radius:6px;cursor:pointer;color:var(--n500);display:inline-grid;place-items:center}
+.g td.ac button:hover{background:var(--n100);color:var(--azul)}.g td.ac button.del:hover{background:var(--err-bg);color:var(--err)}
+table
+.vazio-ed{padding:46px 20px;text-align:center;color:var(--n600)}.vazio-ed h3{font-size:18px;color:var(--atl);margin-bottom:4px}
+.status{position:sticky;bottom:0;display:flex;gap:18px;align-items:center;padding:7px 16px;border-top:1px solid var(--n200);background:#fff;font-size:12px;color:var(--n600);z-index:20;flex-wrap:wrap}
+.status b{color:var(--n800)}.status .sp{flex:1}
+.cat-int{display:flex;gap:12px;background:#fff;border:1px solid var(--n200);border-left:4px solid var(--azul);border-radius:var(--r);padding:12px 14px;margin-bottom:14px;font-size:13px;color:var(--n600);max-width:980px}
+.svc{background:#fff;border:1px solid var(--n200);border-radius:var(--r);margin-bottom:8px;overflow:hidden;max-width:980px}
+.svc[open]{border-color:hsl(225 70% 78%);box-shadow:0 6px 20px hsl(225 60% 30%/.08)}
+.svc>summary{list-style:none;display:grid;grid-template-columns:1fr auto 20px;gap:12px;align-items:center;padding:12px 14px;cursor:pointer}
+.svc>summary::-webkit-details-marker{display:none}.svc>summary:hover{background:var(--n50)}
+.svc .pf{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--azul)}
+.svc h3{margin:2px 0 0;font-size:14.5px;font-weight:700}
+.svc .bd{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.cx-Baixa{background:#e8f7f2;color:#08785d}.cx-Média{background:#fff3dc;color:#8f5200}.cx-Alta{background:#ffe9e8;color:#a52a28}.cx-Especializada{background:#efe8ff;color:#6031bc}
+.pill.cat{background:var(--n100);color:var(--n600)}.pill.uso{background:var(--azul-50);color:var(--azul-7)}
+.svc .chev{color:var(--n500);transition:transform .25s}.svc[open] .chev{transform:rotate(180deg);color:var(--azul)}
+.svc-d{border-top:1px solid var(--n200);padding:4px 16px 14px;background:hsl(225 45% 98.5%);display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+.svc-d div{margin-top:10px}.svc-d h4{margin:0 0 3px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--atl)}.svc-d p{margin:0;font-size:13px;color:var(--n600)}.svc-d .full{grid-column:1/-1}
+.mbg{position:fixed;inset:0;z-index:100;background:hsl(225 50% 10%/.5);display:none;align-items:center;justify-content:center;padding:16px}.mbg.open{display:flex}
+.modal{background:#fff;border-radius:14px;padding:20px;width:min(560px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal h3{margin:0 0 6px;font:800 18px var(--fh);color:var(--atl)}.modal p{margin:0 0 12px;color:var(--n600);font-size:13px}
+.modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.modal textarea{width:100%;min-height:200px;font:12px/1.4 ui-monospace,Consolas,monospace;border:1px solid var(--n200);border-radius:8px;padding:10px;white-space:pre;overflow:auto}
+.modal code{background:var(--n100);padding:1px 5px;border-radius:4px;font-size:12px}.modal ul{margin:6px 0;padding-left:18px;font-size:13px}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--n800);color:#fff;padding:9px 14px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(8px);transition:.25s;z-index:200;pointer-events:none;max-width:420px}.toast.show{opacity:1;transform:none}
+
+/* ===== Relatório ===== */
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.hero{position:relative;overflow:hidden;background:var(--atl);color:#fff;padding:34px 0 92px}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;border:1.5px solid hsl(210 95% 70%/.25);pointer-events:none}
+.hero::before{width:520px;height:520px;right:-140px;top:-220px;animation:gira 40s linear infinite}
+.hero::after{width:340px;height:340px;right:120px;top:40px;border-color:hsl(225 90% 60%/.35);animation:gira 28s linear infinite reverse}
+@keyframes gira{to{transform:rotate(360deg)}}
+.hero .wrap{position:relative;z-index:1}
+.hero-top{display:flex;align-items:center;gap:16px;justify-content:space-between;flex-wrap:wrap}.hero-top img{height:44px}
+.hero-tag{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;background:hsl(0 0% 100%/.1);border:1px solid hsl(0 0% 100%/.2);padding:6px 12px;border-radius:999px}
+.hero h1{font-size:clamp(30px,5vw,52px);font-weight:900;line-height:1.05;margin:30px 0 8px}
+.hero h1 small{display:block;font:600 15px var(--f);letter-spacing:.08em;text-transform:uppercase;color:var(--ceu);margin-bottom:8px}
+.hero-sub{margin:0;font-size:16px;opacity:.85;max-width:820px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.hero-meta span{font-size:13px;padding:6px 12px;border-radius:999px;background:hsl(0 0% 100%/.08);border:1px solid hsl(0 0% 100%/.16)}.hero-meta b{font-weight:700}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:700}.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.hero .st.aprovado{color:#86EFAC}.hero .st.pend{color:#FCD34D}
+.anim-in{opacity:0;transform:translateY(14px);animation:sobe .7s cubic-bezier(.2,.7,.2,1) forwards}@keyframes sobe{to{opacity:1;transform:none}}
+.nav{position:sticky;top:58px;z-index:20;background:hsl(0 0% 100%/.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--n200)}
+.nav .wrap{display:flex;align-items:center;gap:4px;height:56px;overflow-x:auto}
+.nav a{white-space:nowrap;text-decoration:none;color:var(--n600);font-weight:600;font-size:14px;padding:8px 12px;border-radius:8px}
+.nav a:hover{background:var(--n100);color:var(--n800)}.nav a.on{color:var(--azul);background:var(--azul-50)}.nav .sp{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:-58px;position:relative;z-index:2}
+.kpi{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:18px 18px 16px;border:1px solid var(--n200);position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;left:0;top:0;height:3px;width:100%;background:var(--azul)}
+.kpi:nth-child(2)::after{background:var(--ceu)}.kpi:nth-child(3)::after{background:#F59E0B}.kpi:nth-child(4)::after{background:#14B8A6}.kpi:nth-child(5)::after{background:var(--atl)}
+.kpi small{display:block;font-size:12px;font-weight:600;color:var(--n500);text-transform:uppercase;letter-spacing:.06em}
+.kpi b{display:block;font:900 26px/1.2 var(--fh);margin-top:6px;color:var(--atl);white-space:nowrap}
+.kpi span{font-size:12.5px;color:var(--n600)}
+.kpi.dest{background:var(--atl);border-color:var(--atl)}.kpi.dest small,.kpi.dest span{color:hsl(0 0% 100%/.8)}.kpi.dest b{color:#fff}
+.sec{padding:44px 0 8px}
+.sec-h{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.sec-h h2{font-size:26px;font-weight:900;color:var(--atl)}.sec-h p{margin:4px 0 0;color:var(--n600);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:#fff;border:1px solid var(--n200);border-radius:var(--r);box-shadow:var(--sh);padding:18px 18px 16px;min-width:0}
+.card h3{font-size:16px;font-weight:800;color:var(--atl);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h3 em{font:500 12px var(--f);color:var(--n500);font-style:normal}
+.c-wide{grid-column:span 2}.c-full{grid-column:1/-1}
+.hbars{display:grid;gap:7px;margin-top:14px}
+.hb{display:grid;grid-template-columns:minmax(90px,200px) 1fr 64px;align-items:center;gap:10px;padding:3px 4px;border-radius:8px}
+.hb:hover{background:var(--n100)}
+.hb-l{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb-t{height:12px;background:var(--n100);border-radius:999px;overflow:hidden}
+.hb-f{display:block;height:100%;border-radius:999px;background:var(--c,var(--azul));animation:cresce 1s cubic-bezier(.2,.7,.2,1) var(--d,0ms) both}
+@keyframes cresce{from{width:0}}
+.hb-v{font-size:13px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.pie{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:10px}
+.pie svg{width:200px;height:200px;overflow:visible}
+.pie .wedge{transform-origin:100px 100px;animation:setor .7s cubic-bezier(.2,.7,.2,1) both}
+@keyframes setor{from{transform:scale(.2) rotate(-40deg);opacity:0}to{transform:none;opacity:1}}
+.pie .arc{animation:arco 1s cubic-bezier(.2,.7,.2,1) both}@keyframes arco{from{stroke-dasharray:0 452.4}}
+.pie .ctr{font:900 19px var(--fh);fill:var(--atl)}.pie .ctr2{font:600 11px var(--f);fill:var(--n500);letter-spacing:.06em}
+.legend{display:grid;gap:4px;width:100%}
+.lg{display:grid;grid-template-columns:12px 1fr auto auto;gap:8px;align-items:center;padding:4px 6px;border-radius:7px;font-size:12.5px}
+.lg i{width:12px;height:12px;border-radius:4px;background:var(--c)}.lg span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg b{font-variant-numeric:tabular-nums}.lg em{font-style:normal;color:var(--n500);min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.cols{margin-top:14px}
+.cols-in{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;align-items:end;height:190px;border-bottom:1px solid var(--n200)}
+.col{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;border-radius:6px 6px 0 0}
+.col.nu{background:repeating-linear-gradient(135deg,var(--n100) 0 4px,transparent 4px 8px)}
+.col i{display:block;width:72%;background:linear-gradient(180deg,var(--ceu),var(--azul));border-radius:5px 5px 0 0;animation:cresce-h .9s cubic-bezier(.2,.7,.2,1) var(--d,0ms) both}
+@keyframes cresce-h{from{height:0!important}}
+.col.nu i{background:linear-gradient(180deg,#FCD34D,#F59E0B)}
+.col .tip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--n800);color:#fff;font-size:11.5px;padding:5px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:.15s;z-index:3}.col:hover .tip{opacity:1}
+.cols-x{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;margin-top:6px;font-size:10.5px;color:var(--n500);text-align:center}.cols-x .nu{color:var(--warn);font-weight:700}
+.cols-lg{display:flex;gap:16px;font-size:12px;color:var(--n600);margin-top:10px}.cols-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.vazio{color:var(--n500);font-size:13px;margin:16px 0}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+.t th{background:var(--n100);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--n600);padding:9px 12px;border-bottom:1px solid var(--n200)}
+.t td{padding:8px 12px;border-bottom:1px solid var(--n100);vertical-align:top}
+.t tbody tr:nth-child(even) td{background:var(--n50)}
+.t .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.t .c{text-align:center}
+.t tfoot td{font-weight:800;border-top:2px solid var(--n200);border-bottom:0;background:var(--n100);color:var(--atl)}
+.t tr.fin td{background:var(--atl);color:#fff;font-size:15px;border:0}
+.t tr.sem td{color:var(--n500)}
+.t tr.pf td{background:var(--azul-50)!important;color:var(--atl);font-weight:800;border-top:2px solid var(--azul-100)}
+.t tr.pf small{font-weight:500;color:var(--n600);margin-left:8px}
+.t tr.sb td{background:var(--n100)!important;font-weight:700;color:var(--atl)}
+.t .d{white-space:nowrap;font-variant-numeric:tabular-nums}.t .d small{display:block;color:var(--n500);font-size:11px}
+.t .pj{font-size:12px;font-weight:600;color:var(--azul-7)}
+.t .ct{display:inline-flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--n600)}.t .ct i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;margin-top:5px}
+.t .evd{display:block;margin-top:3px;font-size:11.5px;color:var(--n500)}
+.t a{color:var(--azul);word-break:break-all}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.warn{background:var(--warn-bg);color:var(--warn)}.tag.info{background:var(--azul-100);color:var(--azul-7)}.tag.nd{background:var(--n200);color:var(--n600)}
+.osb{background:#fff;border:1px solid var(--n200);border-radius:var(--r);box-shadow:var(--sh);margin-bottom:18px;overflow:hidden}
+.osb-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;background:var(--n50);border-bottom:1px solid var(--n200)}
+.osb-h .cod{background:var(--azul);color:#fff;font:900 14px var(--fh);border-radius:8px;padding:3px 11px}
+.osb-h h3{font-size:18px;font-weight:800;color:var(--atl)}
+.osb-h .res{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}.osb-h .res span{font-size:12.5px;padding:4px 10px;border-radius:999px;background:var(--azul-50);color:var(--azul-7);font-weight:700}
+.osb-b{padding:4px 18px 14px}
+.osb h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--n500);margin:16px 0 8px}
+.semexec{margin:6px 0 0;font-size:13px;color:var(--n600)}
+.idg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 22px;margin:0}
+.idg div{min-width:0}.idg .w2{grid-column:span 2}
+.idg dt{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--n500)}
+.idg dd{margin:3px 0 0;font-weight:600;font-size:14px;color:var(--n800)}
+.so-print{display:none}
+footer.rf{margin-top:48px;background:#fff;border-top:1px solid var(--n200);padding:22px 0;font-size:12.5px;color:var(--n600)}
+footer.rf .wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}footer.rf img{height:30px}
+
+@media screen and (max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr 1fr}.c-wide{grid-column:1/-1}.idg{grid-template-columns:1fr 1fr}.app{grid-template-columns:1fr}.side{flex-direction:row;flex-wrap:wrap}.brand span,.chip{display:none}}
+@media screen and (max-width:640px){.wrap{padding:0 14px}.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.anim-in{opacity:1;transform:none}}
+
+/* ===== Impressão / PDF =====
+   O visual de impressão fica em body.pr, classe ligada no beforeprint (botão Exportar PDF ou Ctrl+P).
+   Assim a página 1 (capa → faturamento) é medida antes de imprimir e recebe zoom para caber numa folha. */
+@page{size:A4;margin:11mm 10mm 14mm;
+  @bottom-left{content:"Contrato 016/2026 · Relatório Técnico Mensal e de Atividades";font:8pt Figtree,'Segoe UI',Arial,sans-serif;color:#5b6482}
+  @bottom-right{content:"Página " counter(page) " de " counter(pages);font:8pt Figtree,'Segoe UI',Arial,sans-serif;color:#5b6482}}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top,.nav,.exbanner,#v-ed,.mbg,.toast,.cpop{display:none!important}
+  #v-rel{display:block!important}
+  .pg1{break-after:page}
+}
+@media screen{body.pr #v-ed,body.pr .nav{display:none!important}body.pr #v-rel{display:block!important;width:190mm}}
+body.pr *{animation:none!important;transition:none!important}
+body.pr,body.pr #v-rel{background:#fff}body.pr{font-size:11px}
+body.pr .anim-in{opacity:1!important;transform:none!important}
+body.pr .wrap{max-width:none;padding:0}
+body.pr .hero{padding:12px 0 46px;border-radius:14px}body.pr .hero::before,body.pr .hero::after{display:none}body.pr .hero .wrap{padding:0 18px}
+body.pr .hero-top img{height:28px}body.pr .hero-tag{font-size:9.5px;padding:4px 10px}
+body.pr .hero h1{font-size:24px;margin:6px 0 3px}body.pr .hero h1 small{font-size:11px;margin-bottom:4px}body.pr .hero-sub{font-size:11px}
+body.pr .kpis{grid-template-columns:repeat(5,1fr);gap:8px;margin-top:-38px}body.pr .kpi{padding:9px 10px 8px;box-shadow:none}body.pr .kpi b{font-size:16px}body.pr .kpi small{font-size:9px}body.pr .kpi span{font-size:9.5px}
+body.pr .sec{padding-top:12px}body.pr .sec-h{margin-bottom:6px}body.pr .sec-h h2{font-size:15px}body.pr .pg1 .sec-h p{display:none}
+body.pr .card{box-shadow:none;padding:9px 12px;break-inside:avoid;overflow:visible}body.pr .card h3{font-size:11.5px}body.pr .card h3 em{font-size:9.5px}
+body.pr .idg{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 14px}body.pr .idg dt{font-size:8px}body.pr .idg dd{font-size:10px;margin-top:1px}
+body.pr .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}body.pr .grid .card{grid-column:span 2}body.pr .grid .c-os{display:none}
+body.pr .pie{flex-direction:row;align-items:center;gap:12px;margin-top:6px}body.pr .pie svg{width:92px;height:92px;flex:none}
+body.pr .legend{gap:0;min-width:0;flex:1}body.pr .lg{font-size:9.5px;padding:1px 4px;gap:6px}body.pr .lg i{width:9px;height:9px}
+body.pr .hbars{gap:1px;margin-top:6px}body.pr .hb{grid-template-columns:minmax(70px,160px) 1fr 46px;padding:1px 2px}body.pr .hb-l,body.pr .hb-v{font-size:9.5px}body.pr .hb-t{height:8px}
+body.pr .cols{margin-top:6px}body.pr .cols-in{height:96px}body.pr .cols-x{font-size:8px;margin-top:3px}body.pr .cols-lg{font-size:9px;margin-top:4px}
+body.pr .so-tela{display:none}body.pr .so-print{display:block}
+body.pr .osb{box-shadow:none;break-inside:auto}body.pr .osb-h{break-after:avoid}body.pr .osb-h h3{font-size:15px}body.pr .osb h4{break-after:avoid}
+body.pr table{break-inside:auto}body.pr tr{break-inside:avoid}body.pr thead{display:table-header-group}body.pr tfoot{display:table-row-group}
+body.pr .t{font-size:10.5px}body.pr .t th{padding:6px 8px;font-size:9.5px}body.pr .t td{padding:5px 8px}body.pr .t tr.fin td{font-size:12px}
+body.pr .pg1 .t th{padding:4px 8px;font-size:8.5px}body.pr .pg1 .t td{padding:3px 8px;font-size:10px}body.pr .pg1 .t tr.fin td{font-size:11px}
+body.pr .sec-h{break-after:avoid}body.pr #faturamento .card{break-inside:avoid}
+body.pr footer.rf{margin-top:10px;padding:8px 0;break-inside:avoid}body.pr footer.rf .wrap{gap:10px;font-size:9px}body.pr footer.rf img{height:22px}
+
+body.sprintfy-export .top { display: none; }
+body.sprintfy-export .nav { top: 0; }
+body.sprintfy-export .t.at td { overflow-wrap: anywhere; white-space: pre-line; }
+</style>
+</head>
+<body class="mode-rel sprintfy-export">
+
+<header class="top">
+  <div class="brand"><img data-logo="w" alt="Sebrae"><div><b>Relatório Técnico Mensal e de Atividades</b><span>Contrato 016/2026 · Qualificar TI</span></div></div>
+  <div class="chip"><span id="chip-mes">Mês não informado</span></div>
+  <div class="sp"></div>
+  <div class="seg" role="tablist" aria-label="Modo"><button type="button" data-mode="ed" class="on">Preencher</button><button type="button" data-mode="rel">Relatório</button></div>
+  <button type="button" class="tb" id="btn-salvar" title="Baixa uma cópia deste arquivo com os dados preenchidos dentro dele"><svg class="i"><use href="#i-save"/></svg>Salvar arquivo</button>
+  <button type="button" class="tb solid" id="btn-pdf"><svg class="i"><use href="#i-pdf"/></svg>Exportar PDF</button>
+</header>
+<div class="exbanner" id="exbanner" hidden>EXEMPLO COM DADOS FICTÍCIOS · nomes, horas, valores e links são ilustrativos e não representam um relatório real.</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-os" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M3 6h18M6 12h12M10 18h4"/></symbol>
+  <symbol id="i-chevd" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+</svg>
+
+<!-- ===================== MODO PREENCHER ===================== -->
+<div id="v-ed">
+<div class="app">
+  <nav class="side" aria-label="Seções do preenchimento">
+    <button type="button" class="nv on" data-pane="dados"><svg class="i"><use href="#i-doc"/></svg>Dados e faturamento</button>
+    <button type="button" class="nv" data-pane="equipe"><svg class="i"><use href="#i-users"/></svg>Equipe e valor-hora<em id="n-eq">0</em></button>
+    <button type="button" class="nv" data-pane="os"><svg class="i"><use href="#i-os"/></svg>O.S. e projetos<em id="n-os">0</em></button>
+    <button type="button" class="nv" data-pane="ativ"><svg class="i"><use href="#i-list"/></svg>Atividades<span class="dot" id="dot-at"></span><em id="n-at">0</em></button>
+    <button type="button" class="nv" data-pane="cat"><svg class="i"><use href="#i-book"/></svg>Catálogo de serviços<em id="n-ct">0</em></button>
+    <hr>
+    <p class="hint">Salvo automaticamente neste navegador. Para enviar ou guardar, use <b>Salvar arquivo</b>. O PDF sai da aba <b>Relatório</b> (botão Exportar PDF).</p>
+  </nav>
+  <main class="content">
+
+    <section class="pane on" id="pane-dados">
+      <h2>Dados e faturamento</h2><p class="lead">Dados do contrato e das partes já vêm preenchidos. Informe o mês, a emissão e o desconto do período, se houver.</p>
+      <div class="grp"><h3>Referência</h3><div class="cols2">
+        <div class="fld"><label>Mês de referência *</label><input id="in-mes" inputmode="numeric" maxlength="7" placeholder="MM/AAAA" autocomplete="off"><small>Formato MM/AAAA. Vem preenchido com o mês anterior.</small></div>
+        <div class="fld"><label>Data de emissão *</label><input type="date" data-meta="emissao"></div>
+        <div class="fld"><label>Contrato nº</label><input data-meta="contrato"></div>
+        <div class="fld"><label>Ata de Registro de Preços nº</label><input data-meta="arp"></div></div>
+        <div class="fld"><label>Objeto</label><input data-meta="objeto"></div></div>
+      <div class="grp"><h3>Partes e responsáveis</h3><div class="cols2">
+        <div class="fld"><label>Contratante</label><input data-meta="contratante"></div>
+        <div class="fld"><label>Contratada</label><input data-meta="fornecedor"></div>
+        <div class="fld"><label>Unidade solicitante</label><input data-meta="unidade"></div>
+        <div class="fld"><label>Gestor do contrato (Sebrae/CE)</label><input data-meta="gestor"></div>
+        <div class="fld"><label>Responsável técnico (Contratada)</label><input data-meta="respTecnico"></div>
+        <div class="fld"><label>Preposto (Contratada)</label><input data-meta="preposto"></div>
+        <div class="fld"><label>Líder técnico</label><input data-meta="liderTecnico" placeholder="Nome completo"></div></div></div>
+      <div class="grp"><h3>Faturamento</h3><div class="cols2">
+        <div class="fld"><label>Descontos do período (R$)</label><input type="number" step="0.01" min="0" data-meta="desconto" placeholder="0,00"><small>Valor apurado no relatório de indicadores. Deixe vazio se não houver.</small></div>
+        <div class="fld"><label>Referência do desconto</label><input data-meta="descontoObs" placeholder="Ex.: conforme relatório de indicadores do mês"></div></div>
+        <p class="hint" style="margin:0 0 12px">O valor bruto é calculado automaticamente: horas lançadas × valor-hora de cada profissional, por O.S.</p></div>
+      </section>
+
+    <section class="pane" id="pane-equipe">
+      <h2>Equipe e valor-hora</h2><p class="lead">A equipe atual já vem cadastrada. Escolha o cargo e a senioridade de cada profissional: o valor-hora vem da Ata de Registro de Preços. Marque as O.S. em que ele atua: se for só uma, ela é preenchida sozinha nas atividades.</p>
+      <div class="pcg" id="eq-list"></div>
+      <button type="button" class="btn" id="eq-add"><svg class="i"><use href="#i-plus"/></svg>Adicionar profissional</button>
+    </section>
+
+    <section class="pane" id="pane-os">
+      <h2>O.S. e projetos</h2><p class="lead">Todo projeto pertence a uma O.S. Renomear o número de uma O.S. atualiza atividades, equipe e projetos que já a usam.</p>
+      <div class="sub"><span>Ordens de Serviço</span></div>
+      <div class="pcg" id="os-list"></div>
+      <div class="novo"><div class="row"><input class="inp" id="os-cod" placeholder="Nº (ex.: 07)" style="flex:0 0 120px"><input class="inp" id="os-nome" placeholder="Nome da O.S."><button type="button" class="btn pri" id="os-add" style="flex:0 0 auto"><svg class="i"><use href="#i-plus"/></svg>Cadastrar O.S.</button></div></div>
+      <div class="sub"><span>Projetos / produtos</span></div>
+      <div class="pcg" id="pj-list"></div>
+      <div class="novo"><div class="row"><input class="inp" id="pj-nome" placeholder="Nome do projeto ou produto"><select class="inp" id="pj-os"></select><button type="button" class="btn pri" id="pj-add" style="flex:0 0 auto"><svg class="i"><use href="#i-plus"/></svg>Cadastrar projeto</button></div></div>
+    </section>
+
+    <section class="pane" id="pane-ativ">
+      <h2>Atividades realizadas</h2><p class="lead">Uma atividade por linha, sempre vinculada a um <b>serviço do catálogo</b>. Clique no serviço e digite para buscar: a lista mostra primeiro os do perfil do profissional e os transversais.</p>
+      <div class="tool">
+        <select class="sel" id="flt-prof" aria-label="Filtrar por profissional"></select>
+        <input class="q" id="flt-q" type="search" placeholder="Buscar na descrição…" aria-label="Buscar">
+        <span class="sp"></span>
+        <button type="button" class="btn pri" id="at-add"><svg class="i"><use href="#i-plus"/></svg>Atividade</button>
+        <button type="button" class="btn" id="at-colar"><svg class="i"><use href="#i-paste"/></svg>Colar do Excel</button>
+        <button type="button" class="btn" id="at-ord"><svg class="i"><use href="#i-sort"/></svg>Ordenar</button>
+      </div>
+      <div class="canvas"><table class="g" id="grid"><thead><tr><th class="c-nr"></th><th class="c-d">Data</th><th class="c-p">Profissional</th><th class="c-s">Sprint</th><th class="c-o">O.S.</th><th class="c-j">Projeto</th><th class="c-c">Serviço do catálogo</th><th>Descrição da atividade</th><th class="c-h" style="text-align:right">Horas</th><th class="c-a"></th></tr></thead><tbody id="tb"></tbody></table>
+        <div class="vazio-ed" id="at-vazio" hidden><h3>Nenhuma atividade lançada</h3><p>Adicione a primeira atividade ou cole as linhas de uma planilha.</p></div></div>
+    </section>
+
+    <section class="pane" id="pane-cat">
+      <h2>Catálogo de serviços</h2>
+      <div class="cat-int"><svg class="i" style="color:var(--azul);margin-top:2px"><use href="#i-book"/></svg><span>Catálogo de serviços de produtos de dados do contrato. Cada atividade lançada deve indicar um destes serviços. <b>Alinhamentos e cerimônias</b> são contabilizáveis para todos os perfis, desde que vinculados a uma O.S. ou demanda, com duração, objetivo e evidência registrados; o mesmo período não pode ser apontado em outro serviço.</span></div>
+      <div class="tool"><input class="q" id="ct-q" type="search" placeholder="Buscar serviço, entregável, evidência…" style="width:260px"><select class="sel" id="ct-pf"></select>
+        <select class="sel" id="ct-cx"><option value="">Todas as complexidades</option><option>Baixa</option><option>Média</option><option>Alta</option><option>Especializada</option></select>
+        <span class="sp"></span><button type="button" class="btn" id="ct-abrir">Expandir todos</button><button type="button" class="btn" id="ct-fechar">Recolher todos</button></div>
+      <p class="hint" id="ct-cnt" style="margin:0 0 10px"></p><div id="ct-list"></div>
+    </section>
+  </main>
+</div>
+<div class="status"><span>Total <b id="s-h">0,00 h</b></span><span>Bruto <b id="s-v">R$ 0,00</b></span><span><b id="s-a">0</b> atividades</span><span><b id="s-p">0</b> profissionais</span><span class="sp"></span><span id="s-pend"></span></div>
+</div>
+
+<!-- ===================== MODO RELATÓRIO ===================== -->
+<div id="v-rel"></div>
+
+<div class="mbg" id="m-colar"><div class="modal" style="width:min(760px,100%)">
+  <h3>Colar atividades do Excel</h3>
+  <p>Copie as linhas da planilha (com ou sem cabeçalho) e cole abaixo. Ordem das colunas: <code>Data</code> <code>Profissional</code> <code>Sprint</code> <code>O.S.</code> <code>Projeto</code> <code>Serviço</code> <code>Descrição</code> <code>Horas</code>. Na coluna O.S. basta o número (ex.: OS 05). Profissionais e projetos novos são cadastrados; o serviço deve ter o nome exato do catálogo.</p>
+  <textarea id="mc-txt" placeholder="01/10/2026&#9;Nome do Profissional&#9;10&#9;OS 05&#9;Planeja&#9;Criação e evolução de dashboards e relatórios&#9;Descrição da atividade&#9;8"></textarea>
+  <label style="display:flex;gap:6px;align-items:center;margin-top:10px;font-size:13px"><input type="checkbox" id="mc-subst"> Substituir as atividades já lançadas</label>
+  <div class="acts"><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn pri" id="mc-ok">Importar</button></div>
+</div></div>
+<div class="mbg" id="m-conf"><div class="modal"><h3 id="mq-t"></h3><p id="mq-p"></p><div class="acts"><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn pri" id="mq-ok">Confirmar</button></div></div></div>
+<div class="mbg" id="m-pdf"><div class="modal"><h3>Antes de exportar o PDF</h3><div id="mp-body"></div><div class="acts"><button type="button" class="btn" data-close>Voltar e corrigir</button><button type="button" class="btn pri" id="mp-ok">Exportar mesmo assim</button></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="dados">{"id": "tpl-rtu-v1", "exemplo": false, "abrirEm": "rel", "meta": {"mes": "", "emissao": "", "contrato": "016/2026", "arp": "027/2025", "objeto": "Prestação de serviços especializados em inteligência de dados", "contratante": "SEBRAE/CE — CNPJ 07.121.494/0001-01", "fornecedor": "QUALIFICAR – TI E SERVIÇOS TERCEIRIZADOS — CNPJ 04.752.792/0001-01", "unidade": "Unidade de Inteligência Estratégica e Orçamentária", "gestor": "", "respTecnico": "", "preposto": "", "liderTecnico": "", "desconto": "", "descontoObs": ""}, "oss": [{"cod": "OS 01", "nome": "Mapeamento"}, {"cod": "OS 02", "nome": "Governança de Dados"}, {"cod": "OS 03", "nome": "Capacita Dados"}, {"cod": "OS 04", "nome": "MVP Parceiros de Negócio"}, {"cod": "OS 05", "nome": "Sustentação de BI"}, {"cod": "OS 06", "nome": "Gestão da Estratégia"}], "profs": [], "projetos": [], "ativs": []}</script>
+<script>
+(() => {
+'use strict';
+/* Cópia fiel do arquivo antes de qualquer alteração de tela (usada em "Salvar arquivo") */
+const FONTE = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const SERV = [{"profile": "Cientista de Dados", "name": "Coleta, exploração e entendimento dos dados (EDA)", "complexity": "Média", "scope": "Obter, explorar e compreender fontes de dados, identificando estrutura, distribuição, lacunas, anomalias e limitações para análise ou modelagem.", "deliverables": "Relatório de EDA; estatísticas descritivas; visualizações exploratórias; dicionário preliminar de dados.", "evidence": "Notebook ou script versionado; relatório publicado; base ou amostra analisada; registro da fonte e data de extração.", "acceptance": "Fontes, período e variáveis documentados; análises reproduzíveis; inconsistências e limitações registradas; validação do responsável de negócio.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados", "name": "Tratamento, limpeza e normalização", "complexity": "Média", "scope": "Preparar dados para análise ou modelagem, tratando ausências, duplicidades, inconsistências, formatos e valores atípicos conforme regras aprovadas.", "deliverables": "Scripts de tratamento; dados tratados; relatório de qualidade.", "evidence": "Código-fonte versionado; logs de execução; comparação antes/depois; conjunto tratado em local acordado.", "acceptance": "Regras de tratamento documentadas; execução sem erro; indicadores de qualidade comparados; amostra homologada.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados", "name": "Seleção de variáveis e engenharia de features", "complexity": "Alta", "scope": "Criar, transformar e selecionar variáveis relevantes, evitando vazamento de dados e mantendo rastreabilidade entre origem e feature.", "deliverables": "Conjunto de features; scripts; documentação das variáveis e justificativas.", "evidence": "Pipeline versionado; catálogo de features; resultados de testes e análise de importância.", "acceptance": "Features reproduzíveis; ausência de vazamento validada; ganhos ou justificativas documentados; aprovação técnica.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados", "name": "Modelagem estatística e preditiva", "complexity": "Alta", "scope": "Desenvolver, treinar e comparar modelos estatísticos, econométricos ou de machine learning alinhados ao problema de negócio.", "deliverables": "Modelos treinados; código-fonte; relatório técnico; baseline.", "evidence": "Repositório e versão do modelo; artefatos de treinamento; dataset/versionamento; relatório de experimentos.", "acceptance": "Baseline definido; métricas acordadas atingidas ou limitações justificadas; reprodutibilidade; revisão técnica concluída.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados", "name": "Avaliação e validação de modelos", "complexity": "Alta", "scope": "Avaliar desempenho, robustez, generalização, vieses e limitações com métricas adequadas ao caso de uso.", "deliverables": "Relatório de métricas; validação cruzada; comparação de modelos; análise de erros.", "evidence": "Resultados versionados; matriz de confusão ou resíduos; protocolo de validação; parecer técnico.", "acceptance": "Conjunto de validação separado; métricas e limiares aprovados; riscos documentados; modelo recomendado de forma justificada.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados", "name": "Implantação de modelos", "complexity": "Especializada", "scope": "Empacotar e disponibilizar modelos em ambiente acordado, com versionamento, testes, interfaces e procedimento de reversão.", "deliverables": "Modelo implantado; pipeline de deploy; documentação operacional; versão de release.", "evidence": "URL ou endpoint; identificação da release; logs de implantação; evidência de testes; repositório.", "acceptance": "Implantação no ambiente previsto; testes funcionais e de integração aprovados; rollback documentado; acesso validado.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados", "name": "Monitoramento e ciclo de vida de modelos", "complexity": "Especializada", "scope": "Acompanhar performance, data drift, concept drift, disponibilidade e custos, recomendando ajuste ou retreino.", "deliverables": "Dashboard; alertas; relatórios periódicos; recomendação de retreino; histórico de versões.", "evidence": "Painel publicado; regras de alerta; registros de monitoramento; chamado ou decisão de retreino.", "acceptance": "Métricas, frequência e limiares definidos; alertas testados; responsáveis estabelecidos; histórico rastreável.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados", "name": "Explicabilidade e interpretação de modelos", "complexity": "Alta", "scope": "Produzir explicações globais e locais adequadas ao público e ao risco do uso, incluindo limitações e fatores relevantes.", "deliverables": "Relatório de explicabilidade; visualizações; critérios de decisão; limitações.", "evidence": "Notebooks; artefatos SHAP/LIME ou método aplicável; relatório aprovado; exemplos de casos.", "acceptance": "Método compatível com o modelo; explicações reproduzíveis; limitações explícitas; entendimento validado com negócio.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados", "name": "Mineração de texto e análise textual", "complexity": "Alta", "scope": "Aplicar NLP para classificação, tópicos, sentimento, extração de entidades ou análise semântica de dados textuais.", "deliverables": "Corpus tratado; scripts; modelos; relatório analítico; documentação.", "evidence": "Base anonimizada quando aplicável; versão do modelo; conjunto de testes; relatório de métricas.", "acceptance": "Amostra e rótulos validados; métricas adequadas; tratamento de dados pessoais documentado; erros conhecidos registrados.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados", "name": "IA generativa, LLM e busca semântica", "complexity": "Especializada", "scope": "Desenvolver e avaliar soluções com LLMs, embeddings, RAG, agentes ou geração de conteúdo, com controles de segurança e custo.", "deliverables": "PoC ou solução; pipeline de embeddings; prompts versionados; avaliação; documentação e custos.", "evidence": "Repositório; conjunto de avaliações; logs; versão dos prompts/modelos; painel de custo e qualidade.", "acceptance": "Casos de teste aprovados; qualidade, alucinação, segurança e custo avaliados; fontes rastreáveis quando houver RAG; limites de uso documentados.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados", "name": "Web scraping e coleta de dados externos", "complexity": "Alta", "scope": "Coletar dados públicos respeitando LGPD, termos de uso, robots.txt, estabilidade da fonte e minimização de dados.", "deliverables": "Scripts; base tratada; inventário de fontes; frequência; análise de conformidade.", "evidence": "Código; logs; data/hora e URL das fontes; parecer de conformidade; amostra coletada.", "acceptance": "Fonte autorizada; coleta reprodutível; limites e frequência respeitados; dados pessoais tratados conforme orientação institucional.", "category": "Serviço especializado"}, {"profile": "Analista de UX", "name": "Pesquisa, jornada e diagnóstico de experiência", "complexity": "Média", "scope": "Investigar necessidades, contexto e jornada dos usuários para orientar decisões de produto de dados.", "deliverables": "Plano de pesquisa; roteiro; mapa de jornada; achados e recomendações priorizadas.", "evidence": "Registros anonimizados; síntese; matriz de evidências; aprovação do escopo de pesquisa.", "acceptance": "Método e amostra documentados; achados vinculados a evidências; recomendações priorizadas e validadas.", "category": "Serviço especializado"}, {"profile": "Analista de UX", "name": "Protótipos e layouts de dashboards", "complexity": "Média", "scope": "Criar wireframes, mockups e protótipos navegáveis alinhados aos requisitos, dados disponíveis e padrões institucionais.", "deliverables": "Wireframes; protótipo navegável; especificação de componentes e estados.", "evidence": "Link e versão no Figma; histórico de revisão; telas e fluxos homologados.", "acceptance": "Fluxos principais completos; estados vazios/erro/carga definidos; responsividade aplicável; homologação registrada.", "category": "Serviço especializado"}, {"profile": "Analista de UX", "name": "Design system e padrões visuais", "complexity": "Alta", "scope": "Definir, documentar e manter tokens, componentes e padrões visuais reutilizáveis para produtos de dados.", "deliverables": "Tokens; biblioteca de componentes; documentação; governança de versões.", "evidence": "Biblioteca publicada; changelog; exemplos de uso; arquivo-fonte versionado.", "acceptance": "Componentes documentados e reutilizáveis; acessibilidade verificada; versão e responsáveis definidos.", "category": "Serviço especializado"}, {"profile": "Analista de UX", "name": "Testes de usabilidade e acessibilidade", "complexity": "Alta", "scope": "Planejar e executar avaliações de usabilidade e acessibilidade, incluindo WCAG 2.2 quando aplicável.", "deliverables": "Plano de teste; relatório; severidade dos achados; backlog de correções.", "evidence": "Roteiros; registros autorizados; checklist; evidências antes/depois.", "acceptance": "Critérios e público definidos; achados classificados; correções críticas tratadas ou formalmente aceitas.", "category": "Serviço especializado"}, {"profile": "Analista de UX", "name": "Templates, componentes e conteúdo visual", "complexity": "Média", "scope": "Criar templates, componentes, infográficos, diagramas e materiais visuais reutilizáveis e editáveis.", "deliverables": "Templates; componentes; infográficos; arquivos-fonte; guia de uso.", "evidence": "Links dos arquivos; versão; exportações finais; registro de licenças de ativos.", "acceptance": "Identidade institucional aplicada; arquivos editáveis organizados; legibilidade e acessibilidade verificadas.", "category": "Serviço especializado"}, {"profile": "Analista de UX", "name": "Design instrucional e conteúdo educacional", "complexity": "Média", "scope": "Planejar materiais e trilhas de aprendizagem sobre dados, ferramentas e produtos, aplicando UX Writing e hierarquia visual.", "deliverables": "Roteiro; material didático; storyboard; trilha; plano instrucional.", "evidence": "Arquivos-fonte; versão publicada; registro de revisão técnica; lista de conteúdos.", "acceptance": "Objetivos de aprendizagem definidos; conteúdo revisado; linguagem adequada ao público; material acessível.", "category": "Serviço especializado"}, {"profile": "Engenheiro de Dados", "name": "Coleta, integração e ingestão de dados", "complexity": "Alta", "scope": "Construir e manter processos de ingestão batch ou streaming a partir de fontes autorizadas.", "deliverables": "Pipelines; conectores; scripts; documentação de fontes e fluxos.", "evidence": "Repositório; logs; lineage; configuração de execução; evidência de carga.", "acceptance": "Carga completa e reconciliada; tratamento de falhas; reexecução segura; monitoramento e acesso validados.", "category": "Serviço especializado"}, {"profile": "Engenheiro de Dados", "name": "Modelagem e armazenamento de dados", "complexity": "Alta", "scope": "Projetar modelos e estruturas para consumo analítico, integração, histórico e desempenho.", "deliverables": "Modelos conceitual/lógico/físico; DDL; dicionário; documentação.", "evidence": "Diagramas; scripts versionados; banco ou camada publicada; revisão técnica.", "acceptance": "Regras de negócio refletidas; chaves e granularidade definidas; performance e nomenclatura validadas.", "category": "Serviço especializado"}, {"profile": "Engenheiro de Dados", "name": "Transformação, ETL/ELT e performance", "complexity": "Alta", "scope": "Implementar transformações, regras de negócio, cargas incrementais e otimização de consultas.", "deliverables": "Jobs ETL/ELT; scripts; testes; relatório de performance.", "evidence": "Código; logs; plano de execução; comparação de tempo/custo; evidência de reconciliação.", "acceptance": "Resultados reconciliados; execução idempotente quando aplicável; desempenho dentro do limite acordado; testes aprovados.", "category": "Serviço especializado"}, {"profile": "Engenheiro de Dados", "name": "Orquestração, automação e DataOps", "complexity": "Especializada", "scope": "Automatizar execução, testes, versionamento e implantação de pipelines de dados.", "deliverables": "Orquestração; CI/CD; automações; runbook.", "evidence": "Pipeline de CI/CD; logs; release; configuração versionada; teste de rollback.", "acceptance": "Implantação automatizada e rastreável; segregação de ambientes; rollback testado; segredos protegidos.", "category": "Serviço especializado"}, {"profile": "Engenheiro de Dados", "name": "Qualidade e observabilidade de dados", "complexity": "Alta", "scope": "Implementar regras, métricas e alertas de qualidade, disponibilidade, volume, latência e esquema.", "deliverables": "Regras de qualidade; painel; alertas; relatório de incidentes.", "evidence": "Resultados dos testes; painel publicado; histórico de alertas; catálogo de regras.", "acceptance": "Cobertura crítica definida; limiares aprovados; alertas testados; responsáveis e fluxo de resposta definidos.", "category": "Serviço especializado"}, {"profile": "Engenheiro de Dados", "name": "Sustentação e manutenção de pipelines", "complexity": "Média", "scope": "Diagnosticar e corrigir incidentes, falhas de carga e degradações em processos de dados.", "deliverables": "Correções; registros de incidentes; análise de causa; atualização do runbook.", "evidence": "Chamado; commit/release; logs antes/depois; evidência de normalização.", "acceptance": "Serviço restabelecido; causa e impacto registrados; correção validada; ação preventiva definida quando necessária.", "category": "Serviço especializado"}, {"profile": "Analista de BI", "name": "Levantamento e diagnóstico de demandas analíticas", "complexity": "Média", "scope": "Traduzir necessidades de negócio em requisitos de informação, indicadores, dados, público e decisões suportadas.", "deliverables": "Documento de requisitos; diagnóstico; backlog priorizado; critérios de sucesso.", "evidence": "Ata ou registro de validação; backlog; protótipo inicial; responsáveis.", "acceptance": "Objetivo, público, escopo, fontes e regras aprovados; dependências registradas; aceite do demandante.", "category": "Serviço especializado"}, {"profile": "Analista de BI", "name": "Modelagem de datasets e indicadores", "complexity": "Alta", "scope": "Estruturar modelos semânticos, medidas e indicadores com regras de cálculo rastreáveis.", "deliverables": "Dataset; medidas; dicionário de KPIs; regras de cálculo; documentação.", "evidence": "Arquivo ou modelo publicado; código DAX/SQL; testes; aprovação das regras.", "acceptance": "Granularidade e fontes definidas; cálculos reconciliados; nomenclatura padronizada; desempenho validado.", "category": "Serviço especializado"}, {"profile": "Analista de BI", "name": "Criação e evolução de dashboards e relatórios", "complexity": "Alta", "scope": "Desenvolver, publicar e evoluir dashboards orientados a decisões, com desempenho, segurança e experiência adequados.", "deliverables": "Dashboard publicado; fonte versionada; guia de leitura; registro de manutenção.", "evidence": "URL; workspace e versão; arquivo-fonte; evidência de atualização e testes.", "acceptance": "Indicadores homologados; filtros e navegação funcionando; atualização sem erro; acesso e RLS validados; desempenho acordado.", "category": "Serviço especializado"}, {"profile": "Analista de BI", "name": "Publicação, versionamento e controle de ambientes", "complexity": "Média", "scope": "Gerenciar releases de BI entre desenvolvimento, homologação e produção, mantendo histórico e rastreabilidade.", "deliverables": "Release; histórico de versões; pacote por ambiente; plano de reversão.", "evidence": "Registro da implantação; versão; evidência de testes; aprovação de homologação.", "acceptance": "Ambiente correto; versão identificável; permissões validadas; rollback disponível; comunicação da mudança realizada.", "category": "Serviço especializado"}, {"profile": "Analista de BI", "name": "Curadoria e governança de indicadores", "complexity": "Alta", "scope": "Organizar o portfólio de indicadores, eliminando redundâncias e mantendo conceito, fórmula, fonte, responsável e vigência.", "deliverables": "Catálogo de indicadores; glossário; matriz de responsáveis; registro de aposentadoria.", "evidence": "Catálogo publicado; aprovação dos responsáveis; histórico de alterações.", "acceptance": "Cada indicador com definição, fórmula, fonte, periodicidade, proprietário e versão; conflitos resolvidos ou registrados.", "category": "Serviço especializado"}, {"profile": "Analista de BI", "name": "Decomposição de indicadores e análise de drivers", "complexity": "Alta", "scope": "Analisar indicadores em diferentes níveis e identificar fatores associados às variações observadas.", "deliverables": "Visões drill-down; relatório de drivers; insights; documentação de variáveis.", "evidence": "Dashboard ou notebook; trilha entre síntese e detalhe; validação do negócio.", "acceptance": "Níveis reconciliados; drivers fundamentados; limitações e hipóteses explícitas; análise reproduzível.", "category": "Serviço especializado"}, {"profile": "Analista de BI", "name": "Adoção e impacto da solução analítica", "complexity": "Média", "scope": "Acompanhar uso, engajamento, satisfação e evidências de impacto das soluções analíticas.", "deliverables": "Relatório de adoção; métricas de uso; pesquisa; plano de melhoria.", "evidence": "Logs de uso; painel; base da pesquisa; registro das ações priorizadas.", "acceptance": "Período e universo definidos; métricas comparáveis; dados pessoais minimizados; plano de ação aprovado.", "category": "Serviço especializado"}, {"profile": "Analista de BI", "name": "Consultoria analítica às áreas de negócio", "complexity": "Média", "scope": "Realizar triagem, orientação e análise técnica para o uso adequado de dados, indicadores e soluções existentes.", "deliverables": "Registro de atendimento; parecer ou recomendação; backlog; relatório de atendimento.", "evidence": "Chamado; documento de orientação; evidência de encaminhamento e conclusão.", "acceptance": "Demanda e recomendação registradas; escopo e limites claros; validação do solicitante quando aplicável.", "category": "Serviço especializado"}, {"profile": "Arquiteto de Dados", "name": "Arquitetura de dados AS-IS e TO-BE", "complexity": "Especializada", "scope": "Definir e evoluir arquitetura corporativa considerando integração, segurança, escalabilidade, custo e padrões institucionais.", "deliverables": "Diagramas AS-IS/TO-BE; decisões arquiteturais; roadmap; padrões.", "evidence": "Documentos versionados; ADRs; revisão técnica; aprovação da instância responsável.", "acceptance": "Requisitos e restrições contemplados; alternativas e trade-offs registrados; riscos, custos e transição definidos.", "category": "Serviço especializado"}, {"profile": "Arquiteto de Dados", "name": "Contratos de dados e interoperabilidade", "complexity": "Alta", "scope": "Definir contratos, esquemas, versionamento e padrões de integração entre produtores e consumidores.", "deliverables": "Contrato de dados; esquema; política de versão; guia de interoperabilidade.", "evidence": "Artefato versionado; testes de contrato; aprovação de produtores e consumidores.", "acceptance": "Campos, semântica, qualidade, SLA e compatibilidade definidos; testes automatizados quando aplicável.", "category": "Serviço especializado"}, {"profile": "Arquiteto de Dados", "name": "Governança, metadados e data lineage", "complexity": "Alta", "scope": "Estruturar padrões para catálogo, glossário, metadados e rastreabilidade da origem ao consumo.", "deliverables": "Modelo de governança; catálogo; lineage; responsabilidades.", "evidence": "Catálogo atualizado; diagramas; evidência de integração com fontes; aprovação.", "acceptance": "Ativos críticos catalogados; proprietários definidos; linhagem verificável; periodicidade de atualização estabelecida.", "category": "Serviço especializado"}, {"profile": "Arquiteto de Dados", "name": "Segurança, compliance e LGPD", "complexity": "Especializada", "scope": "Definir controles de acesso, classificação, proteção, retenção e privacidade para soluções de dados.", "deliverables": "Diretrizes; matriz de acesso; avaliação de riscos; documentação de conformidade.", "evidence": "Aprovações; configuração validada; evidência de testes; registro de tratamento de riscos.", "acceptance": "Privilégio mínimo; dados classificados; controles testados; riscos residuais aceitos pela instância competente.", "category": "Serviço especializado"}, {"profile": "Arquiteto de Dados", "name": "Performance, FinOps e observabilidade", "complexity": "Alta", "scope": "Avaliar desempenho, capacidade, custo e observabilidade, propondo otimizações mensuráveis.", "deliverables": "Relatório; baseline; recomendações; métricas e alertas.", "evidence": "Painel de custo/performance; consultas ou cargas analisadas; decisão registrada.", "acceptance": "Baseline e meta definidos; impacto estimado/medido; ausência de regressão crítica; recomendação priorizada.", "category": "Serviço especializado"}, {"profile": "Estatístico", "name": "Inferência, testes de hipóteses e avaliação de impacto", "complexity": "Alta", "scope": "Planejar e executar análises inferenciais, comparações, testes e avaliações de impacto com premissas explícitas.", "deliverables": "Plano analítico; testes; intervalos de confiança; tamanho de efeito; relatório.", "evidence": "Scripts; base analítica; resultados; parecer metodológico; revisão.", "acceptance": "Hipóteses e nível de significância definidos antes da análise; premissas verificadas; interpretação adequada; reprodutibilidade.", "category": "Serviço especializado"}, {"profile": "Estatístico", "name": "Design experimental e amostragem", "complexity": "Especializada", "scope": "Definir desenho experimental ou amostral, tamanho de amostra, poder e estratégia de seleção.", "deliverables": "Plano amostral; cálculo de amostra; desenho; protocolo; relatório.", "evidence": "Memória de cálculo; scripts; lista ou regra de seleção; aprovação metodológica.", "acceptance": "População e erro definidos; poder e perdas considerados; seleção reproduzível; limitações documentadas.", "category": "Serviço especializado"}, {"profile": "Estatístico", "name": "Séries temporais e previsão", "complexity": "Alta", "scope": "Modelar tendência, sazonalidade e incerteza para previsão de indicadores e planejamento.", "deliverables": "Modelo; previsões e intervalos; decomposição; relatório; código.", "evidence": "Backtesting; métricas por horizonte; versão do modelo e dados; gráficos.", "acceptance": "Horizonte e métrica acordados; comparação com baseline; intervalos fornecidos; estabilidade e limitações documentadas.", "category": "Serviço especializado"}, {"profile": "Desenvolvedor de Soluções de Dados", "name": "Desenvolvimento de aplicações web e mobile", "complexity": "Especializada", "scope": "Desenvolver e manter aplicações para produtos de dados, com requisitos funcionais e não funcionais, segurança, acessibilidade e operação.", "deliverables": "Aplicação; código versionado; documentação; testes; release e deploy.", "evidence": "Repositório; pipeline; ambiente publicado; relatório de testes; versão; manual operacional.", "acceptance": "Critérios funcionais atendidos; testes unitários, integração e segurança executados; vulnerabilidades críticas corrigidas; homologação e rollback registrados.", "category": "Serviço especializado"}, {"profile": "Desenvolvedor de Soluções de Dados", "name": "Desenvolvimento e integração de APIs", "complexity": "Especializada", "scope": "Desenvolver APIs seguras e versionadas para disponibilização e integração de dados e funcionalidades.", "deliverables": "API; OpenAPI/Swagger; testes; autenticação/autorização; monitoramento.", "evidence": "Endpoint; documentação; coleção de testes; logs; release; dashboard de uso.", "acceptance": "Contrato validado; testes positivos e negativos; controle de acesso; limites e erros padronizados; observabilidade configurada.", "category": "Serviço especializado"}, {"profile": "Desenvolvedor de Soluções de Dados", "name": "Testes e qualidade de software", "complexity": "Alta", "scope": "Planejar e executar testes unitários, integração, funcionais, regressão, desempenho, acessibilidade e segurança conforme risco.", "deliverables": "Plano de testes; casos; automações; relatório; evidências e defeitos.", "evidence": "Pipeline de testes; cobertura; relatórios; prints/logs; backlog de defeitos.", "acceptance": "Critérios de entrada/saída definidos; testes críticos aprovados; defeitos classificados; riscos residuais formalmente aceitos.", "category": "Serviço especializado"}, {"profile": "Desenvolvedor de Soluções de Dados", "name": "Sustentação e correção de produtos", "complexity": "Média", "scope": "Diagnosticar incidentes e defeitos, restaurar o serviço e implementar correções rastreáveis.", "deliverables": "Correção; análise de causa; release; atualização de documentação.", "evidence": "Chamado; commit; logs; teste de regressão; evidência de produção.", "acceptance": "Incidente resolvido; regressão executada; causa e impacto registrados; comunicação e documentação atualizadas.", "category": "Serviço especializado"}, {"profile": "Desenvolvedor de Soluções de Dados", "name": "Levantamento de requisitos e especificação", "complexity": "Média", "scope": "Transformar necessidades em requisitos, fluxos, regras, critérios de aceite e backlog priorizado.", "deliverables": "Requisitos funcionais e não funcionais; fluxos; backlog; critérios de aceite.", "evidence": "Documento versionado; protótipo quando aplicável; aprovação; histórico de decisões.", "acceptance": "Escopo, atores, regras, exceções e critérios testáveis definidos; dependências e exclusões registradas; homologação do responsável.", "category": "Serviço especializado"}, {"profile": "Gestão Técnica de Projetos", "name": "Discovery e definição do produto de dados", "complexity": "Alta", "scope": "Definir problema, público, hipótese de valor, resultados esperados, MVP, riscos e métricas antes da execução.", "deliverables": "Visão do produto; mapa de problema; hipóteses; MVP; métricas; backlog inicial.", "evidence": "Documento aprovado; registros de discovery; decisões e evidências; backlog priorizado.", "acceptance": "Problema e público validados; resultado mensurável; MVP e exclusões claros; riscos e dependências registrados.", "category": "Serviço especializado"}, {"profile": "Gestão Técnica de Projetos", "name": "Planejamento, roadmap e capacidade", "complexity": "Alta", "scope": "Estruturar marcos, cronograma, entregas, esforço, premissas, restrições e dependências.", "deliverables": "Roadmap; cronograma macro; estimativas; mapa de dependências; plano de mobilização.", "evidence": "Plano versionado; aprovação; registro de premissas; baseline de prazo e capacidade.", "acceptance": "Entregas e marcos vinculados ao escopo; responsáveis e dependências identificados; viabilidade validada; baseline aprovada.", "category": "Serviço especializado"}, {"profile": "Gestão Técnica de Projetos", "name": "Escopo e critérios de sucesso", "complexity": "Média", "scope": "Consolidar objetivos, entregas, limites, premissas, exclusões e indicadores de sucesso.", "deliverables": "Termo de escopo; resultados esperados; critérios de sucesso; exclusões.", "evidence": "Documento aprovado; registro de alinhamento; matriz de requisitos/entregas.", "acceptance": "Escopo testável e sem ambiguidades críticas; exclusões explícitas; critérios mensuráveis; aprovação dos responsáveis.", "category": "Serviço especializado"}, {"profile": "Gestão Técnica de Projetos", "name": "Stakeholders, papéis e governança", "complexity": "Média", "scope": "Definir stakeholders, responsabilidades, fóruns, decisões, comunicação e escalonamento.", "deliverables": "Mapa de stakeholders; matriz RACI; governança; plano de comunicação.", "evidence": "Matriz aprovada; agenda de fóruns; registro de responsáveis e alçadas.", "acceptance": "Papéis e decisões sem lacunas críticas; cadências e escalonamento definidos; responsáveis confirmados.", "category": "Serviço especializado"}, {"profile": "Gestão Técnica de Projetos", "name": "Gestão de riscos e dependências", "complexity": "Média", "scope": "Identificar, avaliar e acompanhar riscos, premissas, restrições e dependências, com resposta e responsáveis.", "deliverables": "Registro de riscos; matriz de criticidade; ações de mitigação; mapa de dependências.", "evidence": "Risk log atualizado; decisões; evidências de tratamento; revisão periódica.", "acceptance": "Probabilidade, impacto, responsável e prazo definidos; riscos críticos escalados; ações acompanhadas.", "category": "Serviço especializado"}, {"profile": "Gestão Técnica de Projetos", "name": "Mobilização e readiness para kickoff", "complexity": "Média", "scope": "Preparar equipe, acessos, recursos, materiais, governança e pré-requisitos para início formal.", "deliverables": "Checklist de readiness; agenda e material de kickoff; plano de mobilização.", "evidence": "Checklist assinado; acessos validados; ata do kickoff; pendências e responsáveis.", "acceptance": "Itens críticos concluídos ou com plano aprovado; papéis alinhados; projeto autorizado a iniciar.", "category": "Serviço especializado"}, {"profile": "Todos os perfis", "name": "Alinhamentos técnicos e cerimônias ágeis", "complexity": "Baixa", "scope": "Participar de reuniões, dailies, planejamentos, refinamentos, revisões, retrospectivas e alinhamentos necessários à execução, com contabilização das horas efetivamente trabalhadas.", "deliverables": "Registro objetivo da participação; decisões; tarefas e impedimentos atualizados; plano de ação quando aplicável.", "evidence": "Apontamento de horas vinculado à OS e atividade; convite/ata ou registro no quadro; decisões e encaminhamentos.", "acceptance": "Reunião vinculada a demanda ou entrega; duração e participantes registrados; pauta/objetivo identificável; decisões e ações documentadas sem duplicidade de horas.", "category": "Atividade transversal contabilizável"}, {"profile": "Todos os perfis", "name": "Capacitação e transferência de conhecimento", "complexity": "Média", "scope": "Transferir conhecimento relacionado às tecnologias, produtos, métodos e artefatos desenvolvidos, promovendo autonomia da equipe do SEBRAE/CE.", "deliverables": "Material; sessão ou workshop; guia; gravação quando autorizada; registro de presença.", "evidence": "Material publicado; agenda; presença; avaliação ou registro de dúvidas; repositório.", "acceptance": "Objetivos e público definidos; conteúdo aderente à solução; material entregue; sessão realizada e dúvidas registradas.", "category": "Serviço especializado"}, {"profile": "Todos os perfis", "name": "Estudo e pesquisa para qualidade técnica (P&D)", "complexity": "Média", "scope": "Investigar tecnologia, ferramenta ou abordagem necessária a uma decisão ou melhoria, com escopo e tempo previamente autorizados.", "deliverables": "Relatório comparativo; PoC; recomendação; registro de riscos e custos.", "evidence": "Código ou protótipo; matriz comparativa; fontes; decisão registrada; horas vinculadas.", "acceptance": "Pergunta de pesquisa e limite de esforço aprovados; critérios comparáveis; conclusão fundamentada; decisão ou próximo passo explícito.", "category": "Serviço especializado"}, {"profile": "Todos os perfis", "name": "Documentação técnica e reprodutibilidade", "complexity": "Média", "scope": "Produzir ou atualizar documentação necessária à operação, manutenção, auditoria, continuidade e transferência de conhecimento.", "deliverables": "Documentação técnica; runbook; diagramas; decisões; histórico de versão.", "evidence": "Documento versionado; link no repositório; revisão; changelog.", "acceptance": "Conteúdo compatível com a versão entregue; passos testados; responsáveis e dependências definidos; revisão técnica concluída.", "category": "Serviço especializado"}, {"profile": "Engenheiro de Dados; Cientista de Dados; Analista de BI", "name": "Análise e qualidade de dados", "complexity": "Alta", "scope": "Executar profiling e avaliar completude, consistência, unicidade, validade, integridade e reconciliação, sem necessariamente alterar a fonte.", "deliverables": "Relatório de qualidade; catálogo de regras; indicadores; plano de correção priorizado.", "evidence": "Resultados dos testes; consultas ou scripts versionados; amostras de divergências; painel de qualidade.", "acceptance": "Dimensões, regras e limiares aprovados; resultados reproduzíveis; desvios quantificados; responsáveis e tratamento definidos.", "category": "Serviço especializado"}, {"profile": "Engenheiro de Dados; Arquiteto de Dados; Analista de BI", "name": "Catálogo, dicionário e documentação de dados", "complexity": "Média", "scope": "Catalogar datasets, campos, conceitos, responsáveis, fontes, periodicidade, classificação e relações entre ativos.", "deliverables": "Catálogo de dados; dicionário; glossário; matriz de responsáveis; documentação de fontes.", "evidence": "Catálogo publicado; histórico de versões; links das fontes; aprovação dos responsáveis.", "acceptance": "Ativos do escopo catalogados; definições sem ambiguidades críticas; owner e periodicidade definidos; revisão concluída.", "category": "Serviço especializado"}, {"profile": "Engenheiro de Dados; Arquiteto de Dados", "name": "Migração de dados", "complexity": "Especializada", "scope": "Planejar e executar migração entre bancos, ambientes, plataformas ou tecnologias, incluindo mapeamento, transformação, corte e contingência.", "deliverables": "Plano de migração; matriz origem-destino; scripts; relatório de reconciliação; plano de rollback.", "evidence": "Logs; contagens e totais conciliados; scripts versionados; evidência do corte; aprovação de homologação.", "acceptance": "Dados críticos reconciliados; perdas e exceções justificadas; tempo de indisponibilidade respeitado; rollback testado; aceite registrado.", "category": "Serviço especializado"}, {"profile": "Desenvolvedor de Soluções de Dados; Engenheiro de Dados; Arquiteto de Dados", "name": "Integração entre sistemas", "complexity": "Especializada", "scope": "Integrar sistemas por APIs, webhooks, mensageria, filas, arquivos ou conectores, mantendo contrato, segurança e rastreabilidade.", "deliverables": "Integração implantada; contrato de interface; mapeamento; testes; documentação operacional.", "evidence": "Endpoints ou fluxos; logs; testes ponta a ponta; credenciais protegidas; release versionada.", "acceptance": "Cenários positivos, negativos e reprocessamento aprovados; dados reconciliados; erros observáveis; controle de acesso validado.", "category": "Serviço especializado"}, {"profile": "Desenvolvedor de Soluções de Dados; Engenheiro de Dados", "name": "Automação de processos de dados", "complexity": "Alta", "scope": "Automatizar rotinas manuais de coleta, tratamento, validação, geração ou distribuição de dados, com controles e tratamento de falhas.", "deliverables": "Fluxo automatizado; scripts; regras; logs; runbook; indicadores de execução.", "evidence": "Código versionado; execução agendada; logs; comparação manual versus automático; evidência de alertas.", "acceptance": "Resultado equivalente ao processo homologado; redução de esforço mensurada; exceções tratadas; reexecução segura e monitoramento ativos.", "category": "Serviço especializado"}, {"profile": "Engenheiro de Dados; Arquiteto de Dados", "name": "Administração e configuração de plataformas de dados", "complexity": "Alta", "scope": "Configurar workspaces, gateways, ambientes, conexões, capacidades, permissões e parâmetros das plataformas sob responsabilidade contratual.", "deliverables": "Ambiente configurado; matriz de acesso; inventário; documentação; rotina de backup quando aplicável.", "evidence": "Configurações exportadas; evidência de testes; acessos aprovados; registro de mudanças.", "acceptance": "Privilégio mínimo aplicado; conectividade e capacidade validadas; segregação de ambientes; documentação atualizada.", "category": "Serviço especializado"}, {"profile": "Analista de BI; Cientista de Dados; Estatístico", "name": "Análise exploratória e estudos analíticos", "complexity": "Média", "scope": "Investigar questão pontual de negócio por meio de dados, sem exigir a criação de produto analítico permanente.", "deliverables": "Relatório analítico; base tratada; visualizações; achados; recomendações e limitações.", "evidence": "Notebook ou consultas; fonte e período; relatório publicado; registro de validação.", "acceptance": "Pergunta respondida com evidências; método reproduzível; limitações explícitas; recomendações vinculadas aos resultados.", "category": "Serviço especializado"}, {"profile": "Analista de BI", "name": "Manutenção e evolução de soluções de BI", "complexity": "Média", "scope": "Realizar alterações controladas em dashboards, datasets, medidas, filtros, páginas, fontes ou regras já existentes.", "deliverables": "Versão atualizada; registro da mudança; testes; documentação revisada.", "evidence": "Arquivo-fonte; release; comparação antes/depois; homologação; histórico de versão.", "acceptance": "Mudança solicitada implementada; ausência de regressão crítica; indicadores reconciliados; atualização e acessos validados.", "category": "Serviço especializado"}, {"profile": "Analista de BI; Estatístico; Engenheiro de Dados", "name": "Auditoria e reconciliação de indicadores", "complexity": "Alta", "scope": "Investigar divergências entre sistemas, bases, relatórios ou períodos, rastreando fórmula, granularidade, corte e fonte.", "deliverables": "Memória de cálculo; mapa de divergências; consultas; conclusão técnica; plano de correção.", "evidence": "Consultas versionadas; amostras conciliadas; rastreio até a origem; aprovação das regras.", "acceptance": "Diferenças quantificadas e explicadas; fórmula e fonte validadas; saldo residual documentado; conclusão aceita pelo responsável.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados; Desenvolvedor de Soluções de Dados", "name": "PoC e experimentação de IA", "complexity": "Alta", "scope": "Testar hipótese técnica ou de valor antes do desenvolvimento definitivo, com tempo, dados e critérios previamente delimitados.", "deliverables": "PoC; protocolo; resultados; custos; limitações; recomendação Go, Ajustar ou No-Go.", "evidence": "Código ou protótipo; conjunto de testes; logs; métricas; decisão registrada.", "acceptance": "Hipótese e critérios definidos antes do teste; resultados reproduzíveis; riscos e custos apresentados; decisão formalizada.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados; Desenvolvedor de Soluções de Dados; Arquiteto de Dados", "name": "Avaliação e red team de soluções de IA", "complexity": "Especializada", "scope": "Avaliar alucinação, prompt injection, vazamento, conteúdo inadequado, robustez, privacidade e comportamento fora do escopo.", "deliverables": "Plano de avaliação; conjunto adversarial; relatório de achados; severidade; recomendações.", "evidence": "Casos e respostas registrados; versão do modelo e prompts; evidências; backlog de correções.", "acceptance": "Cobertura dos riscos acordados; falhas classificadas; itens críticos corrigidos ou aceitos; limitações de uso documentadas.", "category": "Serviço especializado"}, {"profile": "Cientista de Dados; Engenheiro de Dados", "name": "Preparação e curadoria de bases para IA", "complexity": "Alta", "scope": "Selecionar, higienizar, deduplicar, segmentar, classificar e organizar documentos ou dados para treinamento, busca semântica ou RAG.", "deliverables": "Corpus curado; metadados; regras de segmentação; relatório de qualidade; documentação de uso.", "evidence": "Dataset versionado; scripts; amostras; métricas de duplicidade/cobertura; registro de origem e licença.", "acceptance": "Origem e autorização verificadas; qualidade e cobertura medidas; dados sensíveis tratados; corpus reproduzível e validado.", "category": "Serviço especializado"}, {"profile": "Todos os perfis", "name": "Análise e resolução de incidentes", "complexity": "Alta", "scope": "Diagnosticar indisponibilidade, erro, degradação ou inconsistência em produto existente, restaurando o serviço e tratando a causa.", "deliverables": "Registro do incidente; diagnóstico; correção; análise de causa; ação preventiva quando aplicável.", "evidence": "Chamado; logs; commit ou alteração; teste de regressão; evidência de normalização.", "acceptance": "Serviço restabelecido; impacto e causa registrados; correção validada; risco residual e prevenção definidos.", "category": "Atividade transversal contabilizável"}, {"profile": "Todos os perfis", "name": "Homologação e apoio à implantação", "complexity": "Média", "scope": "Apoiar testes de aceitação, esclarecimentos, correções de implantação e entrada controlada em produção.", "deliverables": "Plano ou roteiro de homologação; registro dos resultados; pendências; aceite; checklist de implantação.", "evidence": "Casos executados; evidências; ata ou aceite; release; registro das pendências.", "acceptance": "Critérios de aceite executados; pendências críticas resolvidas; responsáveis definidos; autorização de implantação registrada.", "category": "Atividade transversal contabilizável"}, {"profile": "Todos os perfis", "name": "Revisão técnica e code review", "complexity": "Média", "scope": "Revisar código, consultas, modelos, arquitetura, pipelines, dashboards, análises ou documentação produzidos por outro profissional.", "deliverables": "Parecer ou comentários de revisão; lista de achados; recomendações; aprovação ou solicitação de ajuste.", "evidence": "Pull request ou documento comentado; checklist; registro das correções; aprovação do revisor.", "acceptance": "Escopo revisado; achados classificados; itens críticos tratados; autor e revisor identificados; decisão registrada.", "category": "Atividade transversal contabilizável"}, {"profile": "Todos os perfis", "name": "Estimativa e análise técnica da demanda", "complexity": "Média", "scope": "Avaliar viabilidade, solução, dependências, riscos, premissas e esforço antes da autorização da execução.", "deliverables": "Análise técnica; estimativa; premissas; dependências; riscos; recomendação de encaminhamento.", "evidence": "Documento ou registro no backlog; memória da estimativa; validação técnica; decisão do responsável.", "acceptance": "Escopo mínimo compreendido; estimativa baseada em premissas explícitas; riscos e dependências registrados; decisão de priorização possível.", "category": "Atividade transversal contabilizável"}];
+const LOGO_W = 'data:image/png;base64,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', LOGO_C = 'data:image/png;base64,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';
+const D0 = JSON.parse(document.getElementById('dados').textContent);
+const KEY = 'rtu-' + D0.id;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const r2 = v => Math.round((+v || 0) * 100) / 100;
+const fh = v => r2(v).toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const fn = v => r2(v).toLocaleString('pt-BR', { maximumFractionDigits:2 });
+const fm = v => r2(v).toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const DOW = ['dom','seg','ter','qua','qui','sex','sáb'];
+const FER = new Set(['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25']);
+const PAL = ['#2A4FDA','#65B7FB','#0B2574','#14B8A6','#F59E0B','#8B5CF6','#EC4899','#22C55E','#F97316','#0EA5E9','#6366F1','#EF4444','#84CC16','#A855F7','#64748B'];
+const TODOS = 'Todos os perfis', OUTROS = 'Outros serviços', TOPN = 8;
+const SEM = { cat:'Sem serviço', projeto:'Não especificado', os:'Sem O.S.' };
+const ARP = {};
+/* Cargo + senioridade definem o perfil e o valor-hora (tabela da ARP) */
+function aplicaPerfil(p){
+  if (!ARP[p.cargo]) p.cargo = '';
+  if (!p.cargo || !(p.senior in ARP[p.cargo])) p.senior = '';
+  p.perfil = [p.cargo, p.senior].filter(Boolean).join(' – ');
+  p.vh = p.senior ? String(ARP[p.cargo][p.senior]) : '';
+}
+const SVC = Object.fromEntries(SERV.map(s => [s.name, s]));
+const isoOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+const dBR = d => isoOk(d) ? d.split('-').reverse().join('/') : '—';
+const dt = d => new Date(d + 'T12:00:00');
+const naoUtil = d => { if (!isoOk(d)) return false; const w = dt(d).getDay(); return w === 0 || w === 6 || FER.has(d.slice(5)); };
+const mesTxt = m => { if (!/^\d{4}-\d{2}$/.test(m || '')) return 'Mês não informado'; const [y, mm] = m.split('-'); const t = MES[+mm - 1]; return t[0].toUpperCase() + t.slice(1) + ' de ' + y; };
+const iniciais = n => { const p = String(n || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length > 2); return ((p[0]?.[0] || '?') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
+const perfis = s => s.profile === TODOS ? [] : s.profile.split(';').map(x => x.trim());
+$$('img[data-logo]').forEach(i => i.src = i.dataset.logo === 'w' ? LOGO_W : LOGO_C);
+
+/* ---------- Estado ---------- */
+const S = D0;
+S.oss ||= []; S.profs ||= []; S.projetos ||= []; S.ativs ||= []; delete S.marcos;
+['status', 'aprovador', 'aprovadoEm', 'obs', 'cidade'].forEach(k => delete S.meta[k]);
+if (!/^\d{4}-\d{2}$/.test(S.meta.mes || '')){ const h = new Date(); h.setDate(1); h.setMonth(h.getMonth() - 1); S.meta.mes = h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0'); }
+const prof = id => S.profs.find(p => p.id === id);
+const osObj = c => S.oss.find(o => o.cod === c);
+const osLab = c => osObj(c) ? `${osObj(c).cod} – ${osObj(c).nome}` : (c || SEM.os);
+const vh = id => +(prof(id)?.vh) || 0;
+const nomeP = id => prof(id)?.nome || '(profissional não informado)';
+const projDe = n => S.projetos.find(p => p.nome === n);
+const UI = { prof:'', q:'' };
+
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2800); }
+const abrirM = id => $('#' + id).classList.add('open');
+const fecharM = () => $$('.mbg').forEach(m => m.classList.remove('open'));
+$$('[data-close]').forEach(b => b.addEventListener('click', fecharM));
+$$('.mbg').forEach(m => m.addEventListener('mousedown', e => { if (e.target === m) fecharM(); }));
+let confirmaFn = null;
+function confirmar(t, p, fn2, rot = 'Confirmar'){ $('#mq-t').textContent = t; $('#mq-p').textContent = p; $('#mq-ok').textContent = rot; confirmaFn = fn2; abrirM('m-conf'); }
+$('#mq-ok').addEventListener('click', () => { fecharM(); confirmaFn && confirmaFn(); });
+
+/* ---------- Cálculos ---------- */
+function calc(){
+  const byOS = Object.create(null);
+  const get = c => byOS[c] ||= { h:0, v:0, cents:0, n:0, pf:{} };
+  S.oss.forEach(o => get(o.cod));
+  S.ativs.forEach(a => { const o = get(a.os || ''), h = +a.horas || 0; o.h += h; o.cents += a.costCents || 0; o.n++; o.pf[a.prof] = (o.pf[a.prof] || 0) + h; });
+  let h = 0, v = 0;
+  Object.values(byOS).forEach(o => { o.v = o.cents / 100; h += o.h; v += o.v; });
+  const d = r2(+S.meta.desconto || 0);
+  return { byOS, h:r2(h), v:r2(v), d, liq:r2(v - d), n:S.ativs.length, np:new Set(S.ativs.map(a => a.prof).filter(Boolean)).size };
+}
+const horasProf = id => r2(S.ativs.filter(a => a.prof === id).reduce((s, a) => s + (+a.horas || 0), 0));
+const valorProf = id => { const m = {}; S.ativs.filter(a => a.prof === id).forEach(a => m[a.os || ''] = (m[a.os || ''] || 0) + (+a.horas || 0)); return r2(Object.values(m).reduce((s, h) => s + r2(h * vh(id)), 0)); };
+const horaOk = h => h !== '' && h != null && +h > 0 && +h <= 24 && Number.isInteger(+h * 4);
+const incompleta = a => !a.data || !a.prof || !a.os || !a.cat || !(a.desc || '').trim() || !horaOk(a.horas);
+function pend(){
+  const inc = S.ativs.filter(incompleta).length, semCat = S.ativs.filter(a => !a.cat).length;
+  const semVh = S.profs.filter(p => S.ativs.some(a => a.prof === p.id) && !(+p.vh > 0));
+  return { inc, semCat, semVh, total:inc + semVh.length };
+}
+
+/* ---------- Persistência ---------- */
+let tSave;
+function salvar(){ clearTimeout(tSave); tSave = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} }, 300); }
+function baixar(nome, conteudo, tipo){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([conteudo], { type:tipo })); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); }
+const slug = () => S.meta.mes || 'sem-mes';
+$('#btn-salvar').addEventListener('click', () => {
+  const d = { ...S, id:'rtu-' + Date.now().toString(36), exemplo:!!S.exemplo, abrirEm:'ed' };
+  const js = JSON.stringify(d).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  const html = FONTE.replace(/(<script type="application\/json" id="dados">)[\s\S]*?(<\/script>)/, (_, a, b) => a + js + b);
+  baixar(`relatorio-tecnico-mensal_${slug()}.html`, html, 'text/html;charset=utf-8');
+  toast('Arquivo salvo com os dados preenchidos.');
+});
+
+/* ---------- Navegação ---------- */
+function setMode(m){
+  document.body.classList.toggle('mode-ed', m === 'ed'); document.body.classList.toggle('mode-rel', m === 'rel');
+  $$('.seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  if (m === 'rel') renderRel();
+  scrollTo(0, 0);
+}
+$$('.seg button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+function pane(n){ $$('.nv').forEach(b => b.classList.toggle('on', b.dataset.pane === n)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + n)); }
+$$('.nv').forEach(b => b.addEventListener('click', () => pane(b.dataset.pane)));
+
+/* ---------- Dados ---------- */
+const metaIn = $$('[data-meta]');
+const inMes = $('#in-mes'), mesBR = m => /^\d{4}-\d{2}$/.test(m || '') ? m.slice(5) + '/' + m.slice(0, 4) : '';
+const pintarMeta = () => { metaIn.forEach(i => i.value = S.meta[i.dataset.meta] ?? ''); inMes.value = mesBR(S.meta.mes); inMes.classList.remove('inv'); };
+inMes.addEventListener('input', () => {
+  const d = inMes.value.replace(/\D/g, '').slice(0, 6), ok = /^(0[1-9]|1[0-2])\d{4}$/.test(d);
+  inMes.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+  inMes.classList.toggle('inv', d.length === 6 && !ok);
+  if (ok){ S.meta.mes = d.slice(2) + '-' + d.slice(0, 2); mudou(); }
+});
+inMes.addEventListener('blur', () => { if (!inMes.classList.contains('inv') && inMes.value.length < 7) pintarMeta(); });
+metaIn.forEach(i => i.addEventListener('input', () => { S.meta[i.dataset.meta] = i.type === 'number' ? i.value : i.value.trim(); mudou(); }));
+
+/* ---------- Equipe ---------- */
+const chipsOS = p => `<div class="osc"><span class="lb">O.S.</span>` + S.oss.map(o => { const on = (p.oss || []).includes(o.cod); return `<button type="button" data-os="${esc(o.cod)}" class="${on ? 'on' : ''}" aria-pressed="${on}" title="${esc(osLab(o.cod))}">${esc(o.cod)}</button>`; }).join('') + `</div>`;
+function renderEquipe(){
+  $('#eq-list').innerHTML = S.profs.map(p => `<div class="pc" data-id="${esc(p.id)}"><div class="pc-h"><span class="av">${esc(iniciais(p.nome))}</span>` +
+    `<input class="inp" data-p="nome" value="${esc(p.nome)}" placeholder="Nome completo" aria-label="Nome"><button type="button" class="ix" data-act="del" title="Remover profissional"><svg class="i"><use href="#i-x"/></svg></button></div>` +
+    `<select class="inp" data-p="cargo" aria-label="Cargo"><option value="">Cargo…</option>${Object.keys(ARP).map(c => `<option${c === p.cargo ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>` +
+    `<div class="row" style="margin-top:8px"><select class="inp" data-p="senior" aria-label="Senioridade"${p.cargo ? '' : ' disabled'}><option value="">Senioridade…</option>${Object.keys(ARP[p.cargo] || {}).map(x => `<option${x === p.senior ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` +
+    `<input class="inp" readonly tabindex="-1" value="${+p.vh ? esc(fm(+p.vh)) : ''}" placeholder="Valor-hora" aria-label="Valor-hora (tabela da ARP)" title="Valor-hora da Ata de Registro de Preços" style="flex:0 0 120px;background:var(--n50)"></div>` +
+    chipsOS(p) + `<div class="pc-f"><span><b>${fh(horasProf(p.id))} h</b> · ${fm(valorProf(p.id))}</span></div></div>`).join('');
+  $('#n-eq').textContent = S.profs.length;
+}
+$('#eq-add').addEventListener('click', () => { const p = { id:uid('p'), nome:'', cargo:'', senior:'', perfil:'', vh:'', oss:[] }; S.profs.push(p); renderEquipe(); renderFiltro(); mudou(); $(`.pc[data-id="${p.id}"] [data-p="nome"]`).focus(); });
+$('#eq-list').addEventListener('input', e => { const c = e.target.closest('.pc'), k = e.target.dataset.p; if (!c || !k) return; const p = prof(c.dataset.id); p[k] = e.target.value; if (k === 'cargo' || k === 'senior') aplicaPerfil(p); if (k === 'nome') $('.av', c).textContent = iniciais(p.nome); mudou(); });
+$('#eq-list').addEventListener('change', e => { if (e.target.dataset.p){ renderFiltro(); renderEquipe(); renderGrid(); } });
+$('#eq-list').addEventListener('click', e => {
+  const ob = e.target.closest('[data-os]');
+  if (ob){ const p = prof(ob.closest('.pc').dataset.id), c = ob.dataset.os; p.oss = (p.oss || []).includes(c) ? p.oss.filter(x => x !== c) : S.oss.map(o => o.cod).filter(x => (p.oss || []).includes(x) || x === c); renderEquipe(); mudou(); return; }
+  const b = e.target.closest('[data-act="del"]'); if (!b) return; const id = b.closest('.pc').dataset.id, p = prof(id), n = S.ativs.filter(a => a.prof === id).length;
+  confirmar('Remover profissional?', `${p.nome || 'Profissional sem nome'}${n ? ` e suas ${n} atividade(s)` : ''} serão removidos.`, () => { S.profs = S.profs.filter(x => x.id !== id); S.ativs = S.ativs.filter(a => a.prof !== id); tudo(); }, 'Remover');
+});
+
+/* ---------- O.S. e projetos ---------- */
+function renderOS(){
+  const c = calc();
+  $('#os-list').innerHTML = S.oss.map((o, i) => `<div class="pc" data-i="${i}"><div class="pc-h"><input class="inp" data-o="cod" value="${esc(o.cod)}" style="flex:0 0 90px" aria-label="Número da O.S."><input class="inp" data-o="nome" value="${esc(o.nome)}" aria-label="Nome da O.S."><button type="button" class="ix" title="Remover O.S."><svg class="i"><use href="#i-x"/></svg></button></div>` +
+    `<div class="pc-f" style="margin-top:0"><span><b>${fh(c.byOS[o.cod]?.h || 0)} h</b> · ${c.byOS[o.cod]?.n || 0} atividade(s) · ${S.projetos.filter(p => p.os === o.cod).length} projeto(s)</span></div></div>`).join('');
+  $('#pj-os').innerHTML = '<option value="">O.S. do projeto…</option>' + S.oss.map(o => `<option value="${esc(o.cod)}">${esc(osLab(o.cod))}</option>`).join('');
+  $('#n-os').textContent = S.oss.length;
+  renderProjetos();
+}
+function renderProjetos(){
+  const ord = S.oss.map(o => o.cod);
+  const lst = S.projetos.map((p, i) => ({ p, i })).sort((a, b) => ((ord.indexOf(a.p.os) + 1) || 99) - ((ord.indexOf(b.p.os) + 1) || 99) || a.p.nome.localeCompare(b.p.nome, 'pt'));
+  const tot = {}; S.ativs.forEach(a => tot[a.projeto] = (tot[a.projeto] || 0) + (+a.horas || 0));
+  $('#pj-list').innerHTML = lst.map(({ p, i }) => `<div class="pc" data-i="${i}"><div class="pc-h"><span class="av pj">${esc(iniciais(p.nome))}</span><input class="inp" data-k="nome" value="${esc(p.nome)}" aria-label="Projeto"><button type="button" class="ix" title="Remover projeto"><svg class="i"><use href="#i-x"/></svg></button></div>` +
+    `<select class="inp" data-k="os" aria-label="O.S. do projeto"><option value="">Selecione a O.S.…</option>${S.oss.map(o => `<option value="${esc(o.cod)}"${o.cod === p.os ? ' selected' : ''}>${esc(osLab(o.cod))}</option>`).join('')}</select>` +
+    `<div class="pc-f"><span><b>${fh(tot[p.nome] || 0)} h</b></span></div></div>`).join('');
+}
+function trocaOS(old, nv){ S.ativs.forEach(a => { if (a.os === old) a.os = nv; }); S.projetos.forEach(p => { if (p.os === old) p.os = nv; }); S.profs.forEach(p => { p.oss = (p.oss || []).map(o => o === old ? nv : o); }); }
+$('#os-list').addEventListener('change', e => {
+  const inp = e.target; if (!inp.dataset.o) return; const i = +inp.closest('.pc').dataset.i, o = S.oss[i]; let v = inp.value.trim();
+  if (!v){ inp.value = o[inp.dataset.o]; return; }
+  if (inp.dataset.o === 'cod'){
+    if (/^\d+$/.test(v)) v = 'OS ' + v.padStart(2, '0');
+    if (S.oss.some((x, j) => j !== i && norm(x.cod) === norm(v))){ toast('Já existe uma O.S. com esse número.'); inp.value = o.cod; return; }
+    const old = o.cod; o.cod = v; trocaOS(old, v);
+  } else o.nome = v;
+  tudo();
+});
+$('#os-list').addEventListener('click', e => {
+  if (!e.target.closest('.ix')) return; const i = +e.target.closest('.pc').dataset.i, c = S.oss[i].cod;
+  const na = S.ativs.filter(a => a.os === c).length, np = S.projetos.filter(p => p.os === c).length;
+  if (na || np) return toast(`${c} tem ${np} projeto(s) e ${na} atividade(s). Mova-os para outra O.S. antes de remover.`);
+  confirmar('Remover O.S.?', `${osLab(c)} será removida do cadastro.`, () => { S.oss.splice(i, 1); S.profs.forEach(p => p.oss = (p.oss || []).filter(x => x !== c)); tudo(); }, 'Remover');
+});
+function addOS(){
+  let cod = $('#os-cod').value.trim(); const nome = $('#os-nome').value.trim();
+  if (!cod) return $('#os-cod').focus(); if (!nome) return $('#os-nome').focus();
+  if (/^\d+$/.test(cod)) cod = 'OS ' + cod.padStart(2, '0');
+  if (S.oss.some(o => norm(o.cod) === norm(cod))) return toast('Já existe uma O.S. com esse número.');
+  S.oss.push({ cod, nome }); S.oss.sort((a, b) => a.cod.localeCompare(b.cod, 'pt', { numeric:true })); $('#os-cod').value = ''; $('#os-nome').value = ''; tudo(); toast(`${cod} – ${nome} cadastrada.`);
+}
+$('#os-add').addEventListener('click', addOS);
+$('#pj-list').addEventListener('change', e => {
+  const el = e.target, k = el.dataset.k; if (!k) return; const i = +el.closest('.pc').dataset.i, p = S.projetos[i];
+  if (k === 'nome'){ const v = el.value.trim(), old = p.nome; if (!v){ el.value = old; return; } if (S.projetos.some((x, j) => j !== i && norm(x.nome) === norm(v))){ toast('Já existe um projeto com esse nome.'); el.value = old; return; } p.nome = v; S.ativs.forEach(a => { if (a.projeto === old) a.projeto = v; }); }
+  else { p.os = el.value; if (p.os) S.ativs.forEach(a => { if (a.projeto === p.nome) a.os = p.os; }); }
+  tudo();
+});
+$('#pj-list').addEventListener('click', e => {
+  if (!e.target.closest('.ix')) return; const i = +e.target.closest('.pc').dataset.i, p = S.projetos[i], n = S.ativs.filter(a => a.projeto === p.nome).length;
+  if (n) return toast(`“${p.nome}” está em ${n} atividade(s). Altere essas atividades antes de remover.`);
+  S.projetos.splice(i, 1); renderProjetos(); mudou();
+});
+function addProj(){
+  const v = $('#pj-nome').value.trim(), os = $('#pj-os').value; if (!v) return $('#pj-nome').focus(); if (!os){ toast('Selecione a O.S. do projeto.'); return $('#pj-os').focus(); }
+  if (S.projetos.some(p => norm(p.nome) === norm(v))) return toast('Projeto já cadastrado.');
+  S.projetos.push({ nome:v, os }); $('#pj-nome').value = ''; renderProjetos(); renderGrid(); mudou(); toast(`Projeto “${v}” cadastrado em ${os}.`);
+}
+$('#pj-add').addEventListener('click', addProj);
+$('#pj-nome').addEventListener('keydown', e => { if (e.key === 'Enter') addProj(); });
+
+const osOpts = (cur, curto) => '<option value="">O.S.…</option>' + S.oss.map(o => `<option value="${esc(o.cod)}"${o.cod === cur ? ' selected' : ''} title="${esc(osLab(o.cod))}">${esc(curto ? o.cod : osLab(o.cod))}</option>`).join('');
+
+/* ---------- Atividades ---------- */
+function perfisCat(p){
+  const n = ' ' + norm(p?.perfil) + ' ', r = [];
+  if (/\bux\b/.test(n)) r.push('Analista de UX');
+  if (n.includes('engenharia de dados') || n.includes('engenheiro de dados')) r.push('Engenheiro de Dados');
+  if (n.includes('ciencia de dados') || n.includes('cientista')) r.push('Cientista de Dados');
+  if (n.includes('business intelligence') || /\bbi\b/.test(n)) r.push('Analista de BI');
+  if (n.includes('solucoes de dados') || n.includes('desenvolvedor')) r.push('Desenvolvedor de Soluções de Dados');
+  if (n.includes('arquitet')) r.push('Arquiteto de Dados');
+  if (n.includes('estatist')) r.push('Estatístico');
+  if (n.includes('gestao tecnica') || n.includes('gerente')) r.push('Gestão Técnica de Projetos');
+  return r;
+}
+const PERFIS_CAT = [...new Set(SERV.flatMap(perfis))].sort((a, b) => a.localeCompare(b, 'pt'));
+const catBtn = v => `<button type="button" class="cat-b${v ? '' : ' vz'}" data-f="cat" aria-haspopup="listbox" aria-label="Serviço do catálogo" title="${esc(v ? v + ' — ' + (SVC[v]?.scope || '') : 'Clique ou comece a digitar para buscar')}">${esc(v || 'Selecione o serviço…')}</button>`;
+function projOpts(os, cur){
+  const op = p => `<option value="${esc(p.nome)}"${p.nome === cur ? ' selected' : ''}>${esc(p.nome)}</option>`;
+  let h = '<option value="">Projeto…</option>';
+  if (os) h += S.projetos.filter(p => p.os === os).sort((a, b) => a.nome.localeCompare(b.nome, 'pt')).map(op).join('');
+  else S.oss.forEach(o => { const l = S.projetos.filter(p => p.os === o.cod); if (l.length) h += `<optgroup label="${esc(osLab(o.cod))}">${l.sort((a, b) => a.nome.localeCompare(b.nome, 'pt')).map(op).join('')}</optgroup>`; });
+  if (cur && !projDe(cur)) h += `<option value="${esc(cur)}" selected>${esc(cur)}</option>`;
+  return h;
+}
+const profOpts = cur => '<option value="">Profissional…</option>' + S.profs.map(p => `<option value="${esc(p.id)}"${p.id === cur ? ' selected' : ''}>${esc(p.nome || '(sem nome)')}</option>`).join('');
+const rowHTML = (a, i) => `<tr data-id="${esc(a.id)}"><td class="nr">${i + 1}</td>` +
+  `<td><input type="date" data-f="data" value="${esc(a.data)}" aria-label="Data"></td><td><select data-f="prof" aria-label="Profissional">${profOpts(a.prof)}</select></td>` +
+  `<td><input data-f="sprint" value="${esc(a.sprint)}" inputmode="numeric" placeholder="nº" aria-label="Sprint"></td><td><select data-f="os" aria-label="O.S.">${osOpts(a.os, 1)}</select></td>` +
+  `<td><select data-f="projeto" aria-label="Projeto">${projOpts(a.os, a.projeto)}</select></td><td>${catBtn(a.cat)}</td>` +
+  `<td><textarea data-f="desc" rows="1" placeholder="O que foi feito e qual o resultado/entrega" aria-label="Descrição">${esc(a.desc)}</textarea></td>` +
+  `<td class="h"><input data-f="horas" value="${a.horas === '' || a.horas == null ? '' : esc(String(a.horas).replace('.', ','))}" inputmode="decimal" maxlength="5" placeholder="0,00" title="Horas em múltiplos de 0,25 (ex.: 0,25 · 1,5 · 2,75)" aria-label="Horas"></td>` +
+  `<td class="ac"><button type="button" data-act="dup" title="Duplicar linha"><svg class="i"><use href="#i-copy"/></svg></button><button type="button" class="del" data-act="del" title="Excluir linha"><svg class="i"><use href="#i-x"/></svg></button></td></tr>`;
+function marcarRow(tr, a){
+  const f = { data:!a.data, prof:!a.prof, os:!a.os, cat:!a.cat, desc:!(a.desc || '').trim(), horas:!horaOk(a.horas) };
+  $$('[data-f]', tr).forEach(el => el.classList.toggle('bad', !!f[el.dataset.f])); tr.classList.toggle('err', Object.values(f).some(Boolean));
+}
+function renderFiltro(){
+  $('#flt-prof').innerHTML = '<option value="">Todos os profissionais</option>' + S.profs.map(p => `<option value="${esc(p.id)}">${esc(p.nome || '(sem nome)')}</option>`).join('');
+  if (UI.prof && !prof(UI.prof)) UI.prof = ''; $('#flt-prof').value = UI.prof;
+}
+const visiveis = () => S.ativs.filter(a => (!UI.prof || a.prof === UI.prof) && (!UI.q || norm(a.desc).includes(UI.q)));
+function renderGrid(){
+  if (popBtn) fechaCat();
+  const v = visiveis(); $('#tb').innerHTML = v.map(rowHTML).join('');
+  $$('#tb tr').forEach(tr => marcarRow(tr, S.ativs.find(x => x.id === tr.dataset.id)));
+  $('#at-vazio').hidden = !!v.length; $('#grid').style.display = v.length ? '' : 'none'; rodape();
+}
+$('#flt-prof').addEventListener('change', e => { UI.prof = e.target.value; renderGrid(); });
+let tq; $('#flt-q').addEventListener('input', e => { clearTimeout(tq); tq = setTimeout(() => { UI.q = norm(e.target.value); renderGrid(); }, 200); });
+function novaAtiv(base){
+  if (!S.profs.length){ pane('equipe'); toast('Cadastre os profissionais primeiro.'); return; }
+  const ult = base || [...S.ativs].reverse().find(a => !UI.prof || a.prof === UI.prof), pid = UI.prof || ult?.prof || '', p = prof(pid), m = S.meta.mes;
+  const a = base ? { ...base, id:uid('a') } : { id:uid('a'), data:ult?.data || (/^\d{4}-\d{2}$/.test(m) ? m + '-01' : ''), prof:pid, sprint:ult?.sprint || '', os:((p?.oss || []).length === 1 ? p.oss[0] : '') || ult?.os || '', projeto:'', cat:'', desc:'', horas:'' };
+  S.ativs.splice(base ? S.ativs.indexOf(base) + 1 : S.ativs.length, 0, a); renderGrid(); mudou();
+  const tr = $(`#tb tr[data-id="${a.id}"]`); if (tr){ tr.scrollIntoView({ block:'nearest' }); $(base ? '[data-f="data"]' : '[data-f="cat"]', tr).focus(); }
+}
+$('#at-add').addEventListener('click', () => novaAtiv());
+$('#at-ord').addEventListener('click', () => { const o = Object.fromEntries(S.profs.map((p, i) => [p.id, i])); S.ativs.sort((a, b) => (o[a.prof] ?? 999) - (o[b.prof] ?? 999) || (a.data || '').localeCompare(b.data || '')); renderGrid(); mudou(); toast('Ordenadas por profissional e data.'); });
+function aplicar(a, f, v, tr){
+  if (f === 'horas'){
+    const t = String(v).replace(/\./g, ',').replace(/[^\d,]/g, '').replace(/^([^,]*,)|,/g, (m, a) => a || '').replace(/(,\d{0,2}).*/, '$1'), el = $('[data-f="horas"]', tr);
+    if (el.value !== t) el.value = t;
+    const n = +t.replace(',', '.'); v = t === '' || t === ',' || !horaOk(n) ? '' : n;
+  }
+  a[f] = f === 'horas' ? v : f === 'sprint' ? String(v).replace(/\D/g, '') : v;
+  if (f === 'sprint' && a.sprint !== v) $('[data-f="sprint"]', tr).value = a.sprint;
+  if (f === 'prof'){ const p = prof(v); if (!a.os && (p?.oss || []).length === 1){ a.os = p.oss[0]; $('[data-f="os"]', tr).innerHTML = osOpts(a.os, 1); $('[data-f="projeto"]', tr).innerHTML = projOpts(a.os, a.projeto); } }
+  if (f === 'os'){ const pj = projDe(a.projeto); if (a.projeto && pj?.os && pj.os !== v) a.projeto = ''; $('[data-f="projeto"]', tr).innerHTML = projOpts(a.os, a.projeto); }
+  if (f === 'projeto' && v){ const pj = projDe(v); if (pj?.os && a.os !== pj.os){ a.os = pj.os; $('[data-f="os"]', tr).innerHTML = osOpts(a.os, 1); } }
+  marcarRow(tr, a); mudou();
+}
+const tbEl = $('#tb');
+tbEl.addEventListener('input', e => { const f = e.target.dataset.f; if (!f || e.target.tagName === 'SELECT') return; const tr = e.target.closest('tr'); aplicar(S.ativs.find(x => x.id === tr.dataset.id), f, e.target.value, tr); });
+tbEl.addEventListener('change', e => {
+  if (e.target.dataset.f === 'horas'){ const a = S.ativs.find(x => x.id === e.target.closest('tr').dataset.id); if (horaOk(a.horas)) e.target.value = fh(a.horas); else if (e.target.value) toast('Horas devem ser múltiplos de 0,25 (ex.: 0,25 · 1,5 · 2,75), até 24.'); return; }
+  const f = e.target.dataset.f; if (!f || e.target.tagName !== 'SELECT') return; const tr = e.target.closest('tr'); aplicar(S.ativs.find(x => x.id === tr.dataset.id), f, e.target.value, tr); if (f === 'prof') renderEquipe(); });
+tbEl.addEventListener('click', e => {
+  const cb = e.target.closest('.cat-b'); if (cb) return popBtn === cb ? fechaCat(true) : abreCat(cb);
+  const b = e.target.closest('[data-act]'); if (!b) return; const tr = b.closest('tr'), a = S.ativs.find(x => x.id === tr.dataset.id);
+  if (b.dataset.act === 'dup') return novaAtiv(a);
+  S.ativs = S.ativs.filter(x => x !== a); renderGrid(); renderEquipe(); renderOS(); mudou();
+});
+
+/* ---------- Serviço do catálogo: painel com busca ---------- */
+const pop = document.createElement('div'); pop.className = 'cpop'; pop.hidden = true;
+pop.innerHTML = '<input type="search" class="cpop-q" placeholder="Buscar serviço do catálogo…" autocomplete="off" aria-label="Buscar serviço do catálogo"><div class="cpop-l" role="listbox"></div><div class="cpop-f">Busca no nome e no escopo · ↑ ↓ navegar · Enter escolher · Esc fechar</div>';
+document.body.appendChild(pop);
+const popQ = $('.cpop-q', pop), popL = $('.cpop-l', pop), BUSCA = Object.fromEntries(SERV.map(s => [s.name, norm(s.name + ' ' + s.scope)]));
+let popBtn = null;
+const ativDe = btn => S.ativs.find(x => x.id === btn.closest('tr').dataset.id);
+function marcaCi(el){ $$('.ci.on', popL).forEach(x => x.classList.remove('on')); if (el){ el.classList.add('on'); el.scrollIntoView({ block:'nearest' }); } }
+function catLista(){
+  const a = ativDe(popBtn), keys = perfisCat(prof(a.prof)), q = norm(popQ.value).split(' ').filter(Boolean), visto = new Set();
+  const grupo = (rot, l) => {
+    l = l.filter(s => q.every(w => BUSCA[s.name].includes(w)) && !(q.length && visto.has(s.name))); l.forEach(s => visto.add(s.name));
+    return l.length ? `<div class="cg">${esc(rot)}</div>` + l.map(s => `<div class="ci${s.name === a.cat ? ' sel' : ''}" role="option" data-v="${esc(s.name)}" title="${esc(s.scope)}"><span>${esc(s.name)}</span><em class="cx-${esc(s.complexity)}">${esc(s.complexity)}</em></div>`).join('') : '';
+  };
+  const doPerfil = x => SERV.filter(s => perfis(s).includes(x));
+  let h = keys.map(x => grupo(`${x} · perfil do profissional`, doPerfil(x))).join('') + grupo('Transversais · todos os perfis', SERV.filter(s => s.profile === TODOS)) +
+    PERFIS_CAT.filter(x => !keys.includes(x)).map(x => grupo(x, doPerfil(x))).join('');
+  if (a.cat && !q.length) h = '<div class="ci limpa" role="option" data-v="">Limpar seleção</div>' + h;
+  popL.innerHTML = h || '<p class="cpop-v">Nenhum serviço encontrado.</p>';
+  marcaCi((!q.length && $('.ci.sel', popL)) || $('.ci:not(.limpa)', popL));
+}
+function abreCat(btn, txt = ''){
+  if (popBtn) popBtn.classList.remove('aberto');
+  popBtn = btn; btn.classList.add('aberto'); popQ.value = txt; pop.hidden = false;
+  const r = btn.getBoundingClientRect(), w = Math.min(Math.max(r.width, 460), innerWidth - 16), abaixo = innerHeight - r.bottom;
+  pop.style.width = w + 'px'; pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  if (abaixo < 380 && r.top > abaixo){ pop.style.top = ''; pop.style.bottom = (innerHeight - r.top + 4) + 'px'; } else { pop.style.bottom = ''; pop.style.top = (r.bottom + 4) + 'px'; }
+  catLista(); popQ.focus();
+}
+function fechaCat(foco){ if (!popBtn) return; const b = popBtn; popBtn = null; pop.hidden = true; b.classList.remove('aberto'); if (foco && b.isConnected) b.focus(); }
+function escolhe(v){
+  const b = popBtn, tr = b.closest('tr'); fechaCat(true);
+  aplicar(ativDe(b), 'cat', v, tr); b.outerHTML = catBtn(v); const nb = $('[data-f="cat"]', tr); marcarRow(tr, ativDe(nb)); nb.focus();
+}
+popQ.addEventListener('input', catLista);
+popQ.addEventListener('keydown', e => {
+  const l = $$('.ci', popL), i = l.indexOf($('.ci.on', popL));
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); marcaCi(l[Math.max(0, Math.min(l.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]); }
+  else if (e.key === 'Enter'){ e.preventDefault(); if (i >= 0) escolhe(l[i].dataset.v); }
+  else if (e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); fechaCat(true); }
+  else if (e.key === 'Tab') fechaCat(true);
+});
+popL.addEventListener('mousedown', e => e.preventDefault());
+popL.addEventListener('click', e => { const c = e.target.closest('.ci'); if (c) escolhe(c.dataset.v); });
+popL.addEventListener('mousemove', e => { const c = e.target.closest('.ci'); if (c && !c.classList.contains('on')) { $$('.ci.on', popL).forEach(x => x.classList.remove('on')); c.classList.add('on'); } });
+document.addEventListener('mousedown', e => { if (popBtn && !pop.contains(e.target) && !popBtn.contains(e.target)) fechaCat(); });
+document.addEventListener('scroll', e => { if (popBtn && !pop.contains(e.target)) fechaCat(); }, true);
+tbEl.addEventListener('keydown', e => {
+  const cb = e.target.closest && e.target.closest('.cat-b'); if (!cb) return;
+  if (e.key === 'ArrowDown'){ e.preventDefault(); abreCat(cb); }
+  else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey){ e.preventDefault(); abreCat(cb, e.key); }
+});
+
+/* Colar do Excel */
+const casa = (lista, v) => { const n = norm(v); if (!n) return ''; return lista.find(x => norm(x) === n) || lista.find(x => norm(x).startsWith(n) || n.startsWith(norm(x))) || ''; };
+function dataISO(v){
+  v = String(v || '').trim(); let m;
+  if ((m = v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/))){ const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+  if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
+  if (/^\d{5}$/.test(v)) return new Date(Date.UTC(1899, 11, 30) + (+v) * 864e5).toISOString().slice(0, 10);
+  return '';
+}
+function colarTSV(txt, subst){
+  const ls = txt.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith('#')); if (!ls.length) return null;
+  const sep = ls[0].includes('\t') ? '\t' : ';'; const rows = ls.map(l => l.split(sep).map(c => c.trim().replace(/^"|"$/g, '')));
+  if (norm(rows[0][0]).startsWith('data')) rows.shift(); if (subst) S.ativs = [];
+  let n = 0, np = 0, nj = 0, sc = 0; const cods = S.oss.map(o => o.cod), svn = SERV.map(s => s.name);
+  rows.forEach(r => {
+    if (r.length < 7) return; const [d, nome, sp, os, pj, sv, desc, hs] = r;
+    let osc = ''; const mm = String(os || '').match(/(\d+)/); if (mm){ const c = 'OS ' + mm[1].padStart(2, '0'); if (cods.includes(c)) osc = c; }
+    let p = nome && S.profs.find(x => norm(x.nome) === norm(nome)); if (!p && nome){ p = { id:uid('p'), nome, cargo:'', senior:'', perfil:'', vh:'', oss:osc ? [osc] : [] }; S.profs.push(p); np++; }
+    let projeto = casa(S.projetos.map(x => x.nome), pj); if (!projeto && pj){ projeto = pj; S.projetos.push({ nome:pj, os:osc }); nj++; }
+    if (projeto && !osc) osc = projDe(projeto)?.os || '';
+    const cat = casa(svn, sv); if (!cat) sc++;
+    const h = String(hs || '').replace(/[^\d,.\-]/g, '').replace(',', '.');
+    S.ativs.push({ id:uid('a'), data:dataISO(d), prof:p ? p.id : '', sprint:String(sp || '').replace(/\D/g, ''), os:osc || ((p?.oss || []).length === 1 ? p.oss[0] : ''), projeto, cat, desc:desc || '', horas:horaOk(h) ? +h : '' }); n++;
+  });
+  return { n, np, nj, sc };
+}
+$('#at-colar').addEventListener('click', () => { $('#mc-txt').value = ''; $('#mc-subst').checked = false; abrirM('m-colar'); setTimeout(() => $('#mc-txt').focus(), 50); });
+$('#mc-ok').addEventListener('click', () => {
+  const r = colarTSV($('#mc-txt').value, $('#mc-subst').checked); if (!r || !r.n) return toast('Nenhuma linha reconhecida. Confira a ordem das 8 colunas.');
+  fecharM(); UI.prof = ''; tudo(); toast(`${r.n} atividade(s) importada(s)${r.np ? ` · ${r.np} profissional(is) novo(s)` : ''}${r.nj ? ` · ${r.nj} projeto(s) novo(s)` : ''}${r.sc ? ` · ${r.sc} sem serviço reconhecido (marcadas em vermelho)` : ''}.`);
+});
+
+/* ---------- Catálogo ---------- */
+$('#ct-pf').innerHTML = '<option value="">Todos os perfis</option>' + [...new Set(SERV.flatMap(perfis))].sort((a, b) => a.localeCompare(b, 'pt')).map(p => `<option>${esc(p)}</option>`).join('');
+function renderCat(){
+  const q = norm($('#ct-q').value), p = $('#ct-pf').value, c = $('#ct-cx').value, uso = {}; S.ativs.forEach(a => { if (a.cat) uso[a.cat] = (uso[a.cat] || 0) + (+a.horas || 0); });
+  const abertos = new Set($$('#ct-list .svc[open]').map(d => d.dataset.n));
+  const l = SERV.filter(s => (!p || s.profile === TODOS || perfis(s).includes(p)) && (!c || s.complexity === c) && (!q || norm(Object.values(s).join(' ')).includes(q)))
+    .sort((x, y) => (x.profile === TODOS) - (y.profile === TODOS) || x.profile.localeCompare(y.profile, 'pt') || x.name.localeCompare(y.name, 'pt'));
+  $('#ct-cnt').innerHTML = `<b>${l.length}</b> de ${SERV.length} serviços. Clique para ver escopo, entregáveis, evidências e critério de aceite.`;
+  $('#ct-list').innerHTML = l.map(s => `<details class="svc" data-n="${esc(s.name)}"${abertos.has(s.name) ? ' open' : ''}><summary><div><div class="pf">${esc(s.profile)}</div><h3>${esc(s.name)}</h3></div>` +
+    `<div class="bd">${uso[s.name] ? `<span class="pill uso">${fh(uso[s.name])} h no mês</span>` : ''}<span class="pill cx-${esc(s.complexity)}">${esc(s.complexity)}</span><span class="pill cat">${esc(s.category)}</span></div><svg class="i chev"><use href="#i-chevd"/></svg></summary>` +
+    `<div class="svc-d"><div class="full"><h4>Descrição / escopo</h4><p>${esc(s.scope)}</p></div><div><h4>Entregáveis</h4><p>${esc(s.deliverables)}</p></div><div><h4>Evidência de entrega</h4><p>${esc(s.evidence)}</p></div><div class="full"><h4>Critério de aceite</h4><p>${esc(s.acceptance)}</p></div></div></details>`).join('') || '<p class="hint">Nenhum serviço corresponde aos filtros.</p>';
+  $('#n-ct').textContent = SERV.length;
+}
+let tc; $('#ct-q').addEventListener('input', () => { clearTimeout(tc); tc = setTimeout(renderCat, 150); });
+['#ct-pf', '#ct-cx'].forEach(s => $(s).addEventListener('change', renderCat));
+$('#ct-abrir').addEventListener('click', () => $$('#ct-list .svc').forEach(d => d.open = true));
+$('#ct-fechar').addEventListener('click', () => $$('#ct-list .svc').forEach(d => d.open = false));
+
+/* ---------- Barra, status, topo ---------- */
+function topo(){
+  $('#chip-mes').textContent = mesTxt(S.meta.mes);
+  $('#exbanner').hidden = !S.exemplo; $('#n-at').textContent = S.ativs.length;
+  $('#dot-at').textContent = S.ativs.filter(incompleta).length || '';
+}
+function rodape(){
+  const c = calc(), p = pend();
+  $('#s-h').textContent = fh(c.h) + ' h'; $('#s-v').textContent = fm(c.v); $('#s-a').textContent = c.n; $('#s-p').textContent = c.np;
+  $('#s-pend').innerHTML = p.total ? `<b style="color:var(--err)">${p.inc}</b> atividade(s) incompleta(s)${p.semVh.length ? ` · <b style="color:var(--warn)">${p.semVh.length}</b> sem valor-hora` : ''}` : '<b style="color:var(--ok)">Sem pendências</b>';
+}
+let tM;
+function mudou(){ salvar(); topo(); rodape(); clearTimeout(tM); tM = setTimeout(() => { if ($('#pane-equipe').classList.contains('on')) $$('#eq-list .pc').forEach(c => { const p = prof(c.dataset.id); if (p) $('.pc-f', c).innerHTML = `<span><b>${fh(horasProf(p.id))} h</b> · ${fm(valorProf(p.id))}</span>`; }); if ($('#pane-cat').classList.contains('on')) renderCat(); }, 250); }
+function tudo(){ pintarMeta(); renderFiltro(); renderEquipe(); renderOS(); renderGrid(); renderCat(); topo(); rodape(); salvar(); }
+
+/* =====================================================  RELATÓRIO  ===================================================== */
+const val = (a, k) => (a[k] || '').trim() || SEM[k];
+function agrupa(arr, fn2){ const m = new Map(); arr.forEach(a => { const k = fn2(a); const o = m.get(k) || { key:k, h:0, n:0 }; o.h += +a.horas || 0; o.n++; m.set(k, o); }); return [...m.values()].sort((a, b) => b.h - a.h); }
+function barras(itens){
+  const max = Math.max(1, ...itens.map(i => i.h));
+  return itens.length ? `<div class="hbars">` + itens.map((i, ix) => `<div class="hb" style="--c:${i.c};--d:${Math.min(ix, 14) * 45}ms" title="${esc(i.label || i.key)}: ${fn(i.h)} h · ${i.n} atividade(s)"><span class="hb-l">${esc(i.label || i.key)}</span><span class="hb-t"><span class="hb-f" style="width:${(i.h / max * 100).toFixed(2)}%"></span></span><span class="hb-v">${fn(i.h)} h</span></div>`).join('') + `</div>` : '<p class="vazio">Sem dados.</p>';
+}
+const legenda = (itens, tot) => `<div class="legend">${itens.map(i => `<div class="lg" style="--c:${i.c}"><i></i><span title="${esc(i.key)}">${esc(i.key)}</span><b>${fn(i.h)} h</b><em>${(i.h / tot * 100).toFixed(1).replace('.', ',')}%</em></div>`).join('')}</div>`;
+function pizza(itens, rosca){
+  const tot = itens.reduce((s, i) => s + i.h, 0); if (!tot) return '<p class="vazio">Sem dados.</p>';
+  if (!rosca){
+    let a0 = -Math.PI / 2;
+    const segs = itens.map((i, ix) => { const fr = i.h / tot, a1 = a0 + fr * 2 * Math.PI, P = a => `${(100 + 100 * Math.cos(a)).toFixed(3)} ${(100 + 100 * Math.sin(a)).toFixed(3)}`;
+      const d = fr >= .9999 ? 'M100 0A100 100 0 1 1 99.99 0Z' : `M100 100L${P(a0)}A100 100 0 ${fr > .5 ? 1 : 0} 1 ${P(a1)}Z`; a0 = a1;
+      return `<path class="wedge" d="${d}" fill="${i.c}" stroke="#fff" stroke-width="1.5" style="animation-delay:${ix * 90}ms"><title>${esc(i.key)}: ${fn(i.h)} h</title></path>`; }).join('');
+    return `<svg viewBox="0 0 200 200" role="img" aria-label="Gráfico de pizza">${segs}</svg>` + legenda(itens, tot);
+  }
+  const R = 72, SW = 34, C = 2 * Math.PI * R; let acc = 0;
+  const segs = itens.map(i => { const len = i.h / tot * C; const s = `<circle class="arc" r="${R}" cx="100" cy="100" fill="none" stroke="${i.c}" stroke-width="${SW}" stroke-dasharray="${len.toFixed(3)} ${(C - len).toFixed(3)}" stroke-dashoffset="${(-acc).toFixed(3)}" transform="rotate(-90 100 100)"><title>${esc(i.key)}: ${fn(i.h)} h</title></circle>`; acc += len; return s; }).join('');
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="Gráfico de distribuição">${segs}<text x="100" y="102" text-anchor="middle" class="ctr">${fn(tot)} h</text><text x="100" y="120" text-anchor="middle" class="ctr2">TOTAL</text></svg>` + legenda(itens, tot);
+}
+function colunas(arr){
+  const m = /^\d{4}-\d{2}$/.test(S.meta.mes || '') ? S.meta.mes : (arr.find(a => a.data)?.data || '').slice(0, 7); if (!m) return '<p class="vazio">Sem dados.</p>';
+  const [y, mm] = m.split('-').map(Number), n = new Date(y, mm, 0).getDate(), soma = {}; arr.forEach(a => { soma[a.data] = (soma[a.data] || 0) + (+a.horas || 0); });
+  const dias = Array.from({ length:n }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`), max = Math.max(1, ...dias.map(d => soma[d] || 0));
+  return `<div class="cols-in">${dias.map((d, i) => { const h = soma[d] || 0, nu = naoUtil(d); return `<div class="col${nu ? ' nu' : ''}"><i style="height:${(h / max * 100).toFixed(2)}%;--d:${i * 18}ms"></i><span class="tip">${DOW[dt(d).getDay()]} ${dBR(d).slice(0, 5)} · ${fn(h)} h${nu ? ' · não útil' : ''}</span></div>`; }).join('')}</div>` +
+    `<div class="cols-x">${dias.map(d => `<span class="${naoUtil(d) ? 'nu' : ''}">${+d.slice(8)}</span>`).join('')}</div>` +
+    `<div class="cols-lg"><span><i style="background:var(--azul)"></i>Dia útil</span><span><i style="background:#F59E0B"></i>Fim de semana ou feriado nacional</span></div>`;
+}
+const nomeCurto = s => String(s || '').split('—')[0].split(' – CNPJ')[0].trim();
+
+function renderRel(){
+  const M = S.meta, C = calc(), A = S.ativs;
+  const technical = S.kind === 'tecnico-mensal', financial = technical && S.financial;
+  const title = technical ? 'Relatório Técnico Mensal' : 'Relatório de Atividades';
+  const catRank = agrupa(A, a => val(a, 'cat')).map(x => x.key), cor = c => c === SEM.cat || c === OUTROS ? '#94A3B8' : PAL[catRank.indexOf(c) % PAL.length];
+  const osKeys = [...new Set(A.map(a => a.os || ''))], corO = k => k === '' ? '#94A3B8' : PAL[osKeys.indexOf(k) % PAL.length];
+  document.title = title + " · " + mesTxt(M.mes);
+
+  const hero = `<header class="hero"><div class="wrap"><div class="hero-top anim-in"><img data-logo="w" alt="Sebrae"><span class="hero-tag">${'Sprintfy · ' + esc(S.board)}</span></div>` +
+    `<h1 class="anim-in" style="animation-delay:.1s"><small>${title}</small>${esc(mesTxt(M.mes))}</h1>` +
+    `<p class="hero-sub anim-in" style="animation-delay:.2s">${esc(M.objeto || '')}${M.arp ? ` · Ata de Registro de Preços nº ${esc(M.arp)}` : ''} · ${esc(nomeCurto(M.contratante) || 'Sebrae/CE')} × ${esc(nomeCurto(M.fornecedor) || 'Contratada')}</p>` +
+    `</div></header>`;
+  const nav = `<nav class="nav" aria-label="Seções do relatório"><div class="wrap"><a href="#visao" class="on">Visão geral</a>${technical ? '<a href="#dashboard">Dashboard</a>' : ''}${financial ? '<a href="#faturamento">Faturamento</a>' : ''}<a href="#por-os">Atividades por O.S.</a><span class="sp"></span><button type="button" class="btn pri" data-print><svg class="i"><use href="#i-pdf"/></svg>Exportar PDF</button></div></nav>`;
+  const kpis = `<section id="visao"><div class="kpis"><div class="kpi anim-in" style="animation-delay:.35s"><small>Horas executadas</small><b>${fh(C.h)} h</b><span>no mês</span></div>` +
+    (financial ? (
+    `<div class="kpi anim-in" style="animation-delay:.42s"><small>Valor bruto</small><b>${fm(C.v)}</b><span>horas × valor-hora</span></div>` +
+    `<div class="kpi anim-in" style="animation-delay:.49s"><small>Descontos</small><b>${C.d ? '− ' + fm(C.d) : fm(0)}</b><span>${esc(M.descontoObs || 'sem desconto no período')}</span></div>` +
+    `<div class="kpi dest anim-in" style="animation-delay:.56s"><small>Valor a faturar</small><b>${fm(C.liq)}</b><span>bruto − descontos</span></div>`
+    ) : '') +
+    `<div class="kpi anim-in" style="animation-delay:.63s"><small>Atividades</small><b>${C.n}</b><span>${C.np} profissional(is)</span></div></div></section>`;
+
+  const prInf = agrupa(A, a => a.prof).map(x => ({ ...x, label:nomeP(x.key), c:'linear-gradient(90deg,#2A4FDA,#65B7FB)' }));
+  const osInf = agrupa(A, a => a.os || '').map(x => ({ ...x, key:x.key ? osLab(x.key) : SEM.os, c:corO(x.key) }));
+  const sv = agrupa(A, a => val(a, 'cat')); let svIt = sv.map(x => ({ ...x, c:cor(x.key) }));
+  if (sv.length > TOPN + 1){ const resto = sv.slice(TOPN); svIt = svIt.slice(0, TOPN).concat([{ key:OUTROS, h:resto.reduce((s, x) => s + x.h, 0), n:resto.reduce((s, x) => s + x.n, 0), c:cor(OUTROS) }]); }
+  const pj = agrupa(A, a => val(a, 'projeto')), pjIt = pj.map((x, i) => ({ ...x, c:x.key === SEM.projeto ? '#94A3B8' : PAL[i % 2] }));
+  const pjPr = pjIt.length > 10 ? pjIt.slice(0, 9).concat([{ key:`Demais ${pjIt.length - 9} projetos`, h:pjIt.slice(9).reduce((s, x) => s + x.h, 0), n:pjIt.slice(9).reduce((s, x) => s + x.n, 0), c:'#94A3B8' }]) : pjIt;
+  const dash = `<section id="dashboard" class="sec"><div class="sec-h"><div><h2>Dashboard</h2><p>Distribuição das horas aprovadas na competência selecionada.</p></div></div><div class="grid">` +
+    `<article class="card c-wide"><h3>Horas por profissional</h3>${barras(prInf)}</article>` +
+    `<article class="card c-os"><h3>Horas por O.S.</h3><div class="pie">${pizza(osInf, false)}</div></article>` +
+    `<article class="card"><h3>Horas por serviço do catálogo <em>${sv.length ? sv.length + ' serviço(s)' : ''}</em></h3><div class="pie">${pizza(svIt, true)}</div></article>` +
+    `<article class="card c-wide"><h3>Horas por projeto <em>${pj.length ? pj.length + ' projeto(s)' : ''}</em></h3><div class="so-tela">${barras(pjIt)}</div><div class="so-print">${barras(pjPr)}</div></article>` +
+    `<article class="card c-full"><h3>Horas por data de aprovação</h3><div class="cols">${colunas(A)}</div></article></div></section>`;
+
+  const osCods = [...S.oss.map(o => o.cod)]; Object.keys(C.byOS).forEach(k => { if (!osCods.includes(k) && (C.byOS[k].n || k)) osCods.push(k); });
+  const fat = `<section id="faturamento" class="sec"><div class="sec-h"><div><h2>Faturamento</h2><p>Memória de cálculo baseada nas horas aprovadas e na tarifa registrada no card.</p></div></div><div class="card" style="padding:0;overflow:hidden"><table class="t"><thead><tr><th style="width:12%">O.S.</th><th>Nome</th><th class="num">Profissionais</th><th class="num">Horas</th><th class="num">Valor bruto</th></tr></thead><tbody>` +
+    osCods.map(c => { const o = C.byOS[c] || { h:0, v:0, n:0, pf:{} }; return `<tr class="${o.n ? '' : 'sem'}"><td><b>${esc(c || SEM.os)}</b></td><td>${esc(osObj(c)?.nome || '')}${o.n ? '' : ' · sem execução no período'}</td><td class="num">${Object.keys(o.pf).length}</td><td class="num">${fh(o.h)}</td><td class="num">${fm(o.v)}</td></tr>`; }).join('') +
+    `</tbody><tfoot><tr><td colspan="3">Total bruto</td><td class="num">${fh(C.h)}</td><td class="num">${fm(C.v)}</td></tr>` +
+    `<tr><td colspan="4" style="font-weight:600;color:var(--n600)">(−) Descontos${M.descontoObs ? ' · ' + esc(M.descontoObs) : ''}</td><td class="num">${C.d ? '− ' + fm(C.d) : fm(0)}</td></tr>` +
+    `<tr class="fin"><td colspan="4"><b>VALOR A FATURAR</b></td><td class="num"><b>${fm(C.liq)}</b></td></tr></tfoot></table></div></section>`;
+
+  const blocos = [], vazias = [];
+  osCods.forEach(c => {
+    const acts = A.filter(a => (a.os || '') === c), o = C.byOS[c] || { h:0, v:0, n:0, pf:{} };
+    if (!acts.length){ if (c) vazias.push(osLab(c)); return; }
+    const pids = [...new Set(acts.map(a => a.prof))].sort((a, b) => nomeP(a).localeCompare(nomeP(b), 'pt'));
+    const eq = financial && pids.length ? `<h4>A. Equipe, horas e valor</h4><table class="t"><thead><tr><th>Profissional</th><th>Perfil</th><th class="num">Horas</th><th class="num">Valor-hora</th><th class="num">Valor total</th></tr></thead><tbody>` +
+      pids.map(id => {
+        const h = o.pf[id] || 0;
+        const lines = acts.filter(a => a.prof === id);
+        const rates = [...new Set(lines.map(a => a.rateCents))];
+        const total = lines.reduce((sum, a) => sum + a.costCents, 0) / 100;
+        const rate = rates.length === 1 ? fm(rates[0] / 100) : 'Variável por card';
+        return `<tr><td>${esc(nomeP(id))}</td><td>${esc(prof(id)?.perfil || '—')}</td><td class="num">${fh(h)}</td><td class="num">${rate}</td><td class="num">${fm(total)}</td></tr>`;
+      }).join('') +
+      `</tbody><tfoot><tr><td colspan="2">Total da O.S.</td><td class="num">${fh(o.h)}</td><td></td><td class="num">${fm(o.v)}</td></tr></tfoot></table>` : '';
+    let at = '';
+    if (acts.length){
+      at = `<h4>${eq ? 'B' : 'A'}. Atividades realizadas</h4><table class="t at"><colgroup><col style="width:11%"><col style="width:6%"><col style="width:15%"><col style="width:21%"><col><col style="width:8%"></colgroup><thead><tr><th>Aprovação</th><th class="c">Sprint</th><th>Projeto</th><th>Serviço do catálogo</th><th>Atividade</th><th class="num">Horas</th></tr></thead><tbody>`;
+      pids.forEach(id => { const l = acts.filter(a => a.prof === id).sort((a, b) => (a.data || '').localeCompare(b.data || '')); const th = l.reduce((s, a) => s + (+a.horas || 0), 0);
+        at += `<tr class="pf"><td colspan="6">${esc(nomeP(id))}<small>${esc(prof(id)?.perfil || '')}</small></td></tr>` +
+          l.map(a => `<tr><td class="d">${dBR(a.data)}<small>${a.data ? DOW[dt(a.data).getDay()] : ''}</small></td><td class="c">${esc(a.sprint || '—')}</td><td class="pj">${esc(val(a, 'projeto'))}</td><td><span class="ct" style="--c:${cor(val(a, 'cat'))}"><i></i>${esc(val(a, 'cat'))}</span></td><td>${esc(a.desc || '—')}</td><td class="num"><b>${fh(a.horas)}</b></td></tr>`).join('') +
+          `<tr class="sb"><td colspan="5" style="text-align:right">Subtotal · ${esc(nomeP(id))}</td><td class="num">${fh(th)}</td></tr>`; });
+      at += `</tbody><tfoot><tr><td colspan="5">Total de horas da O.S. · ${acts.length} atividade(s)</td><td class="num">${fh(o.h)}</td></tr></tfoot></table>`;
+    }
+    blocos.push(`<article class="osb"><div class="osb-h"><span class="cod">${esc(c || SEM.os)}</span><h3>${esc(osObj(c)?.nome || '')}</h3><div class="res"><span>${fh(o.h)} h</span>${financial ? `<span>${fm(o.v)}</span>` : ''}<span>${o.n} atividade(s)</span></div></div><div class="osb-b">${eq}${at}</div></article>`);
+  });
+  const porOS = `<section id="por-os" class="sec"><div class="sec-h"><div><h2>Atividades por O.S.</h2><p>Equipe e atividades de cada ordem de serviço, com o serviço do catálogo vinculado a cada atividade.</p></div></div>` +
+    (blocos.join('') || '<div class="card"><p class="vazio" style="margin:0">Nenhuma atividade lançada.</p></div>') + (vazias.length ? `<p class="semexec"><b>Sem execução no período:</b> ${vazias.map(esc).join(' · ')}.</p>` : '') + `</section>`;
+
+
+  const L = [['Mês de referência', mesTxt(M.mes)], ['Data de emissão', isoOk(M.emissao) && dBR(M.emissao)], ['Contrato nº', M.contrato], ['Ata de Registro de Preços nº', M.arp],
+    ['Objeto', M.objeto, 'w2'], ['Unidade solicitante', M.unidade, 'w2'], ['Contratante', M.contratante, 'w2'], ['Contratada', M.fornecedor, 'w2'],
+    ['Gestor do contrato', M.gestor], ['Responsável técnico', M.respTecnico], ['Preposto', M.preposto], ['Líder técnico', M.liderTecnico]];
+  const ident = `<section id="identificacao" class="sec"><div class="sec-h"><div><h2>Identificação</h2><p>Contrato, partes e responsáveis.</p></div></div><div class="card"><dl class="idg">${L.map(([k, v, c]) => `<div${c ? ` class="${c}"` : ''}><dt>${k}</dt><dd>${esc(v || '—')}</dd></div>`).join('')}</dl></div></section>`;
+  const foot = `<footer class="rf"><div class="wrap"><img data-logo="c" alt="Sebrae"><span>Serviço de Apoio às Micro e Pequenas Empresas do Estado do Ceará · Av. Monsenhor Tabosa, 777 · Praia de Iracema · Fortaleza/CE</span></div></footer>`;
+  $('#v-rel').innerHTML = nav + `<div class="pg1">${hero}<div class="wrap">${kpis}${technical ? ident + dash : ''}${financial ? fat : ''}<p class="hint">Fonte: cards concluídos com aprovação vigente no mês, no fuso da aplicação. A data indicada é a da aprovação registrada.</p>${S.incompleteCards ? `<p class="hint">Cards concluídos fora do relatório por dados incompletos: ${S.incompleteCards}.</p>` : ''}</div></div><main class="wrap">${porOS}</main>` + foot;
+  $$('#v-rel img[data-logo]').forEach(i => i.src = i.dataset.logo === 'w' ? LOGO_W : LOGO_C);
+  $$('#v-rel [data-print]').forEach(b => b.addEventListener('click', imprimir));
+  const links = $$('#v-rel .nav a');
+  links.forEach(a => a.addEventListener('click', e => { e.preventDefault(); const t = $(a.getAttribute('href')); if (t) scrollTo({ top:t.getBoundingClientRect().top + scrollY - 118, behavior:'smooth' }); }));
+}
+
+/* ---------- Exportar PDF ---------- */
+const MM = 96 / 25.4, ALTURA_PG = 268 * MM;   /* A4 297 mm − margens 25 mm − folga 4 mm */
+function prepPrint(){
+  if (!document.body.classList.contains('mode-rel') || !$('#v-rel .pg1')) renderRel();
+  document.body.classList.add('pr');
+  const g = $('#v-rel .pg1'); g.style.zoom = 1;
+  const h = g.getBoundingClientRect().height; g.style.zoom = h > ALTURA_PG ? (ALTURA_PG / h).toFixed(3) : 1;
+}
+addEventListener('beforeprint', prepPrint);
+addEventListener('afterprint', () => { document.body.classList.remove('pr'); const g = $('#v-rel .pg1'); if (g) g.style.zoom = ''; });
+function printNow(){ fecharM(); setMode('rel'); setTimeout(() => window.print(), 250); }
+function imprimir(){
+  const p = pend(); if (S.kind || !p.total || S.exemplo) return printNow();
+  $('#mp-body').innerHTML = `<p>Há pendências no preenchimento:</p><ul>${p.inc ? `<li><b>${p.inc}</b> atividade(s) incompleta(s)${p.semCat ? ` (${p.semCat} sem serviço do catálogo)` : ''}.</li>` : ''}${p.semVh.length ? `<li><b>${p.semVh.length}</b> profissional(is) com horas e sem valor-hora: ${p.semVh.map(x => esc(x.nome || '(sem nome)')).join(', ')}.</li>` : ''}</ul><p>No PDF, escolha “Salvar como PDF” e mantenha ativada a opção de gráficos de segundo plano.</p>`;
+  abrirM('m-pdf');
+}
+$('#btn-pdf').addEventListener('click', imprimir);
+$('#mp-ok').addEventListener('click', printNow);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharM(); });
+
+setMode('rel');
+})();
+</script>
+</body>
+</html>

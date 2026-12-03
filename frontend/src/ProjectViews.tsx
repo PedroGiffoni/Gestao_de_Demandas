@@ -44,13 +44,13 @@ export function timelineDependencies(tasks: Task[]): TimelineDependency[] {
 }
 export const boardQuickFilters: BoardQuickFilter[] = [
   { id: "overdue", label: "Atrasadas", query: "is:overdue" },
-  { id: "no-supplier", label: "Sem fornecedor", query: "no:supplier" },
+  { id: "no-supplier", label: "Sem profissional", query: "no:supplier" },
   { id: "no-sprint", label: "Sem sprint", query: "no:sprint" },
   { id: "pending-approval", label: "Aprovação pendente", query: "approval:pending" },
 ];
 
 const filterKeys = new Set([
-  "status", "state", "supplier", "fornecedor", "sprint", "priority", "label", "labels",
+  "status", "state", "supplier", "profissional", "fornecedor", "sprint", "priority", "label", "labels",
   "approval", "title", "due", "date", "created", "has", "no", "is",
 ]);
 export function isQuickFilterQueryAllowed(query: string): boolean {
@@ -204,7 +204,7 @@ export function filterBoardTasks(
         switch (key) {
           case "status": case "state":
             matched = any(task.status) || any(columnName.get(task.status)); break;
-          case "supplier": case "fornecedor":
+          case "supplier": case "profissional": case "fornecedor":
             matched = choices.some((choice) => choice === "@me" ? task.supplier_id === meSupplierId : norm(task.supplier_id) === choice || supplierName.get(String(task.supplier_id)) === choice); break;
           case "sprint": matched = choices.some((choice) => choice === "@current" ? activeSprintIds.has(String(task.sprint_id)) : norm(task.sprint_id) === choice || sprintName.get(String(task.sprint_id)) === choice); break;
           case "priority": matched = choices.some((choice) => {
@@ -291,18 +291,18 @@ export function ViewTools({
           <small className="project-query-help">Use AND/OR, parênteses, comparações, IN/NOT IN, IS EMPTY e ORDER BY. <code>statusCategory</code> aceita To Do, In Progress e Done; <code>resolutiondate</code> filtra e ordena pela última conclusão auditada, ficando vazio quando o card está reaberto. A busca respeita seu acesso e pode ser salva na visualização.</small>
           <label>Agrupar por
             <select value={groupBy} onChange={(event) => onGroup(event.target.value)}>
-              <option value="">Sem agrupamento</option><option value="status">Status</option><option value="supplier">Fornecedor</option><option value="sprint">Sprint</option><option value="priority">Prioridade</option><option value="approval">Aprovação</option><option value="parent">Card pai</option><option value="work_type">Tipo</option>
+              <option value="">Sem agrupamento</option><option value="status">Status</option><option value="supplier">Profissional</option><option value="sprint">Sprint</option><option value="priority">Prioridade</option><option value="approval">Aprovação</option><option value="parent">Card pai</option><option value="work_type">Tipo</option>
             </select>
           </label>
           <label>Ordenar por
             <select value={sortBy} onChange={(event) => onSort(event.target.value)}>
-              <option value="">Ordem do quadro</option><option value="priority">Prioridade</option><option value="title">Título</option><option value="due">Prazo</option><option value="created_at">Criação</option><option value="supplier">Fornecedor</option>
+              <option value="">Ordem do quadro</option><option value="priority">Prioridade</option><option value="title">Título</option><option value="due">Prazo</option><option value="created_at">Criação</option><option value="supplier">Profissional</option>
             </select>
           </label>
           <button className="project-sort-direction" onClick={onDirection} aria-label={descending ? "Ordenação decrescente" : "Ordenação crescente"}>{descending ? "↓ Decrescente" : "↑ Crescente"}</button>
           <label>Recortar por
             <select value={sliceBy} onChange={(event) => { onSliceBy(event.target.value); onSliceValue(""); }}>
-              <option value="">Sem recorte</option><option value="status">Status</option><option value="supplier">Fornecedor</option><option value="sprint">Sprint</option><option value="priority">Prioridade</option><option value="approval">Aprovação</option><option value="label">Etiqueta</option>
+              <option value="">Sem recorte</option><option value="status">Status</option><option value="supplier">Profissional</option><option value="sprint">Sprint</option><option value="priority">Prioridade</option><option value="approval">Aprovação</option><option value="label">Etiqueta</option>
             </select>
           </label>
           {sliceBy && <label>Valor do recorte

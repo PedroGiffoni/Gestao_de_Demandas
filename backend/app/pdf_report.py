@@ -420,7 +420,7 @@ def build_pdf(data, financial, filters):
     )
     backlog = data["summary"]["backlog"]
     story += table(
-        ["No backlog", "Sem fornecedor", "Em atraso", "Sem alteração observada"],
+        ["No backlog", "Sem profissional", "Em atraso", "Sem alteração observada"],
         [
             [
                 backlog["count"],
@@ -431,7 +431,7 @@ def build_pdf(data, financial, filters):
         ],
     )
     story += table(
-        ["Card", "Atividade", "Fornecedor", "Idade", "Na fase atual"],
+        ["Card", "Atividade", "Profissional", "Idade", "Na fase atual"],
         [
             [
                 f"OS-{c['id']}",
@@ -463,7 +463,7 @@ def build_pdf(data, financial, filters):
         "Demandas do recorte",
         "Relação completa de cards; os detalhes individuais seguem nas próximas páginas.",
     )
-    headers = ["ID", "Atividade", "Etapa", "Fornecedor", "Na fase atual", "Até 1ª conclusão"] + (
+    headers = ["ID", "Atividade", "Etapa", "Profissional", "Na fase atual", "Até 1ª conclusão"] + (
         ["Custo consolidado"] if financial else []
     )
     rows = [
@@ -493,7 +493,7 @@ def build_pdf(data, financial, filters):
                     p(
                         STATUSES.get(card["status"], card["status"])
                         + " · "
-                        + (card["supplier_name"] or "Sem fornecedor")
+                        + (card["supplier_name"] or "Sem profissional")
                         + " · Observado até "
                         + stamp(card["as_of"]),
                         "small",
@@ -625,7 +625,7 @@ def build_pdf(data, financial, filters):
     for key, label in [
         ("status", "Etapa"),
         ("sprint_id", "Sprint ID"),
-        ("supplier_id", "Fornecedor ID"),
+        ("supplier_id", "Profissional ID"),
         ("starts", "Criados desde"),
         ("ends", "Criados até"),
         ("min_phase_hours", "Tempo mínimo na fase (h)"),

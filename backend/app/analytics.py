@@ -257,7 +257,7 @@ def profile(row, events, hours, approvals, reference, actors, closure=None):
     final_completion = completions[-1] if completions and row["status"] == "done" else None
     missing = []
     if not row.get("supplier_id"):
-        missing.append("Fornecedor para registrar as horas")
+        missing.append("Profissional para registrar as horas")
     for field in row["fields"]:
         if not set(field["required_for"]) & {"todo", "production"}:
             continue

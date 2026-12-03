@@ -1,7 +1,9 @@
 from datetime import date
-from fastapi import APIRouter, Depends, Query
+from typing import Literal
+from fastapi import APIRouter, Depends, Query, Response
 from .db import get_db
-from .security import current_user
+from .security import current_user, require
+from .monthly_reports import build_monthly_report
 from .services import fail
 from .reporting import records
 from .report_filters import catalogue, filter_context, filter_summary
@@ -114,3 +116,30 @@ def card_analysis(
     from .analytics import card_detail
 
     return card_detail(db, user, identity, sprint_id)
+
+
+@router.get("/monthly/{kind}.html")
+def monthly_html(
+    kind: Literal["atividades", "tecnico-mensal"],
+    month: str = Query(pattern=r"^(19[0-9]{2}|20[0-9]{2})-(0[1-9]|1[0-2])$"),
+    financial: bool = False,
+    user=Depends(current_user),
+    db=Depends(get_db),
+):
+    if user.role not in {"admin", "manager"}:
+        fail("Relatórios mensais disponíveis apenas para administradores e gestores.", 403)
+    if financial:
+        if kind != "tecnico-mensal" or user.role not in {"admin", "manager"}:
+            fail("Exportação financeira restrita ao relatório técnico mensal.", 403)
+        require(user, "view_financial")
+        require(user, "export_financial")
+    html = build_monthly_report(db, user, month, kind, financial)
+    return Response(
+        html,
+        media_type="text/html",
+        headers={
+            "Content-Disposition": f'attachment; filename="sprintfy-relatorio-{kind}-{month}.html"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

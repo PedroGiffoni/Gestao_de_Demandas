@@ -4,7 +4,7 @@
 
 ### Do backlog à entrega. Cada etapa visível, cada decisão registrada.
 
-**Demandas · Scrum · Kanban · Fornecedores · Horas · Análises**
+**Demandas · Scrum · Kanban · Profissionais · Horas · Análises**
 
 ## 🌐 [ABRIR A DEMONSTRAÇÃO PÚBLICA → os-manager-phi.vercel.app](https://os-manager-phi.vercel.app)
 
@@ -39,7 +39,7 @@
 
 ## ✦ Uma visão compartilhada do trabalho
 
-Sprintfy reúne planejamento, execução e acompanhamento em uma aplicação web em português. A equipe organiza o backlog, personaliza cada card, planeja sprints e acompanha o Kanban. O fornecedor acessa suas atividades e informa horas; o gestor autorizado revisa os apontamentos e acompanha as entregas.
+Sprintfy reúne planejamento, execução e acompanhamento em uma aplicação web em português. A equipe organiza o backlog, personaliza cada card, planeja sprints e acompanha o Kanban. O profissional acessa suas atividades e informa horas; o gestor autorizado revisa os apontamentos e acompanha as entregas.
 
 Os relatórios conectam esse fluxo ao histórico: **quanto tempo um card passou em cada fase, quando foi movimentado, quantos ciclos teve e como a sprint evoluiu**. Informações financeiras seguem permissões específicas no servidor.
 
@@ -51,8 +51,8 @@ A experiência visual segue a referência Sebrae Ceará fornecida para o projeto
 | :--- | :--- | :--- |
 | **Quadros independentes** — admin cria quadros e libera acesso por pessoa | **Kanban configurável** — drag and drop, colunas adicionais, etiquetas e WIP indicativo | **Relatórios de cards** — lead time, tempo por etapa, ciclos e histórico |
 | **Backlog e hierarquia** — busca, prioridade, prazo, épicos, histórias, tarefas e subtarefas | **Cards individuais** — campos, opções, visibilidade e obrigatoriedade por etapa | **Relatórios de sprint e backlog** — evolução, previsões, pendências e idade |
-| **Sprints Scrum** — planejar, iniciar, encerrar e reabrir com autorização | **Horas e aprovação** — envio pelo fornecedor, rejeição, correção e decisão registrada | **Análises ágeis** — burndown, burnup, fluxo cumulativo, ciclo e control chart |
-| **Fornecedores** — cadastro individual, tarifas versionadas e tarifa congelada por alocação | **Colaboração** — comentários, anexos, observadores, notificações e feed de atividade | **Filtros e dashboards** — consultas salvas, widgets e métricas operacionais |
+| **Sprints Scrum** — planejar, iniciar, encerrar e reabrir com autorização | **Horas e aprovação** — envio pelo profissional, rejeição, correção e decisão registrada | **Análises ágeis** — burndown, burnup, fluxo cumulativo, ciclo e control chart |
+| **Profissionais** — cadastro individual, tarifas versionadas e tarifa congelada por alocação | **Colaboração** — comentários, anexos, observadores, notificações e feed de atividade | **Filtros e dashboards** — consultas salvas, widgets e métricas operacionais |
 | **Permissões granulares** — papel, concessões e acesso por quadro | **Views** — quadro, tabela, linha do tempo e calendário; filtros persistidos | **Exportações** — Excel, PDF e HTML, seguindo filtros e permissões |
 | **Planejamento** — releases, componentes, dependências e capacidade de equipe | **Workflows e automações** — regras visuais, gatilhos, condições, ações e auditoria | **Histórico auditável** — autoria, instante e diferenças por alteração de negócio |
 
@@ -71,15 +71,15 @@ flowchart LR
 ```
 
 - **Quem cria o card** escolhe incluir horas previstas e se a resposta será obrigatória.
-- **O fornecedor responsável** informa as horas; horas utilizadas positivas são exigidas para revisão.
+- **O profissional responsável** informa as horas; horas utilizadas positivas são exigidas para revisão.
 - **O gestor com `approve_hours`** aprova ou rejeita a versão enviada. Somente gestor conclui, após aprovação.
 - **O backend** valida escopo, transição, campos e versão antes de persistir qualquer alteração.
 
 ## 🗂️ Quadros separados por equipe
 
-A aplicação pode manter vários quadros independentes para, por exemplo, demandas internas e trabalho de fornecedores. **Somente administradores** criam quadros e gerenciam quais contas têm acesso. O administrador vê todos os quadros; os demais usuários veem os quadros em que foram incluídos. Gestores e usuários internos não podem conceder acesso por conta própria.
+A aplicação pode manter vários quadros independentes para, por exemplo, demandas internas e trabalho de profissionais. **Somente administradores** criam quadros e gerenciam quais contas têm acesso. O administrador vê todos os quadros; os demais usuários veem os quadros em que foram incluídos. Gestores e usuários internos não podem conceder acesso por conta própria.
 
-Cada quadro isola tarefas, sprints, colunas, views, filtros, releases, componentes, capacidade, workflows, automações, dashboards e eventos de desenvolvimento. A seleção do quadro é enviada à API, que aplica o escopo no servidor em consultas, alterações e arquivos exportados. Ser membro de um quadro não amplia as permissões do papel: **fornecedores continuam vendo apenas atividades atribuídas a eles**, sem tarifas, custos, relatórios ou auditoria interna.
+Cada quadro isola tarefas, sprints, colunas, views, filtros, releases, componentes, capacidade, workflows, automações, dashboards e eventos de desenvolvimento. A seleção do quadro é enviada à API, que aplica o escopo no servidor em consultas, alterações e arquivos exportados. Ser membro de um quadro não amplia as permissões do papel: **profissionais continuam vendo apenas atividades atribuídas a eles**, sem tarifas, custos, relatórios ou auditoria interna.
 
 O primeiro quadro preserva os dados anteriores à separação. A migração `0041` acrescenta `board_id` às entidades do escopo e mantém as informações existentes nesse quadro.
 
@@ -87,10 +87,10 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 
 ### Operação dos cards
 
-- Cadastro, edição, arquivamento auditado, prioridades ordenáveis, busca, filtros, prazo, fornecedor responsável e responsável interno opcional.
+- Cadastro, edição, arquivamento auditado, prioridades ordenáveis, busca, filtros, prazo, profissional responsável e responsável interno opcional.
 - Tipos de trabalho: épico, história, tarefa, bug e subtarefa; relação pai-filho e dependências tipadas, como bloqueia, relaciona e duplica.
 - Etiquetas por card com texto e cor escolhidos por quem cria/edita, até oito por card.
-- Campos individuais por card: texto curto/longo, número, data, seleção, checkbox, usuário, fornecedor, horas previstas/utilizadas e anexos. Rótulo, ordem, opções, visibilidade, permissões e obrigatoriedade são configuráveis; alterações são versionadas e não removem valores silenciosamente.
+- Campos individuais por card: texto curto/longo, número, data, seleção, checkbox, usuário, profissional, horas previstas/utilizadas e anexos. Rótulo, ordem, opções, visibilidade, permissões e obrigatoriedade são configuráveis; alterações são versionadas e não removem valores silenciosamente.
 - Horas previstas não são incluídas por padrão. Ao criar o card, o autor escolhe não incluir, incluir como opcional ou exigir antes da produção. Horas utilizadas positivas continuam necessárias para envio à revisão.
 - Comentários, anexos com limite de 5 MiB por arquivo e histórico por atividade. O histórico registra quem alterou o card, horas, campos, relações, status, sprint, aprovações e colaboração, com instante UTC e diferenças disponíveis.
 
@@ -99,8 +99,8 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 - Ao redimensionar a janela, o quadro ajusta as colunas ao espaço disponível e mantém títulos e controles legíveis. Quando a barra de navegação aparecer, use Tab para focá-la e as setas para rolar o quadro.
 - Fluxo nativo sequencial: Backlog → A fazer → Em produção → Homologação → Concluído. Pulos e retornos não autorizados são bloqueados no servidor.
 - Arrastar cards com prévia que acompanha o cursor; também é possível mover por menu/teclado. A ordem e a etapa são persistidas com controle de concorrência.
-- Em **Quadros e acessos**, administradores podem excluir quadros adicionais. A exclusão retira o quadro da lista ativa e preserva seus dados. O quadro principal serve de modelo para novos quadros.
-- A aba **Profissionais** simula localmente o catálogo do OS Manager. Administradores cadastram e editam nome, e-mail, cargo, senioridade e status. Fornecedores com conta vinculada precisam estar ativos e autorizados em pelo menos um quadro.
+- Admin e Gestor podem excluir pelo Kanban os quadros adicionais aos quais têm acesso, pelo Backlog as atividades sem sprint ou apontamentos e, em Sprints, as sprints planejadas sem vínculos. A exclusão preserva os dados e o quadro principal serve de modelo para novos quadros.
+- A aba **Profissionais** simula localmente o catálogo do OS Manager. Administradores cadastram e editam nome, e-mail, cargo, senioridade e status. Profissionais com conta vinculada precisam estar ativos e autorizados em pelo menos um quadro.
 - Selecione o **Quadro ativo** acima dos filtros para atualizar o Kanban, a Visão geral, os dashboards e os relatórios. Você verá apenas os quadros aos quais tem acesso.
 - **Bloqueio** vem configurada como uma coluna adicional para sinalizar cards impedidos de avançar.
 - Administradores e gestores podem adicionar, renomear e reordenar colunas. Colunas adicionais podem ser excluídas quando estiverem vazias. Os nomes das colunas do fluxo padrão podem ser alterados sem afetar as regras de horas e aprovação.
@@ -114,33 +114,34 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 - CRUD de sprints com nome, objetivo, responsável e datas; inclusão de cards elegíveis e proteção contra participação simultânea em sprints ativas.
 - Encerrar congela os indicadores e devolve ao Backlog as tarefas não concluídas, sem apagar horas, anexos, campos ou histórico; reabertura formal exige permissão e motivo.
 - Releases/versões com datas e publicação; componentes; épicos e hierarquia; links entre cards e dependências.
-- Capacidade de equipe por período, com membros internos e fornecedores, carga estimada em dias úteis, visualização diária e sugestão de redistribuição versionada. A previsão depende do histórico e não promete data de entrega.
+- Capacidade de equipe por período, com membros internos e profissionais, carga estimada em dias úteis, visualização diária e sugestão de redistribuição versionada. A previsão depende do histórico e não promete data de entrega.
 - Linha do tempo com início planejado, prazo e relações de dependência. Calendário tem exportação `.ics` e feed pessoal somente leitura com chave revogável.
 
 ### Workflows e automações
 
-- Gestores com concessão específica configuram transições e condições por tipo de card, prioridade, fornecedor, etiqueta, hierarquia, aprovação e situação do prazo. Regras nativas de segurança e horas não podem ser desativadas.
-- Automações por eventos de criação/edição, mudança de etapa, responsável, fornecedor, prioridade ou prazo, comentário, anexo, relação, horas, aprovação, sprint e eventos de desenvolvimento; também podem rodar diariamente ou em dias selecionados da semana, em UTC.
+- Gestores com concessão específica configuram transições e condições por tipo de card, prioridade, profissional, etiqueta, hierarquia, aprovação e situação do prazo. Regras nativas de segurança e horas não podem ser desativadas.
+- Automações por eventos de criação/edição, mudança de etapa, responsável, profissional, prioridade ou prazo, comentário, anexo, relação, horas, aprovação, sprint e eventos de desenvolvimento; também podem rodar diariamente ou em dias selecionados da semana, em UTC.
 - Condições usam valores permitidos, atraso, janela de vencimento, release/componente, dependências e tipo de relação. Ações seguras incluem editar campos personalizados escalares, prioridade, etiqueta, comentário, prazo relativo à criação, responsável interno e observador.
 - Cada regra aceita até dez ações configuradas; execuções são idempotentes por regra/data e têm log consultável. Não há scripts arbitrários.
 - Webhooks assinados opcionais para GitHub, GitLab e Bitbucket registram metadados de branch, commit, PR, estado e ambiente e podem iniciar regras. Não buscam dados diretamente nas APIs externas.
 
 ### Dashboards e relatórios
 
-- Dashboards pessoais com widgets de barras, linha, pizza, métrica, matriz 2D ou tabela de resultados; filtros JQL, dimensões e medidas de cards, prioridade, fornecedor, responsável, sprint, aprovação, release, componente, hierarquia, datas, atraso, horas e custo quando autorizado.
-- Relatórios operacionais de **Cards, Sprints e Backlog**, com período, sprint, fornecedor, status, campos nativos e campos individuais como filtros. Descrição não é filtro. A opção de relatório completo limpa os filtros gerais e de campos para administradores.
+- Dashboards pessoais com widgets de barras, linha, pizza, métrica, matriz 2D ou tabela de resultados; filtros JQL, dimensões e medidas de cards, prioridade, profissional, responsável, sprint, aprovação, release, componente, hierarquia, datas, atraso, horas e custo quando autorizado.
+- Relatórios operacionais de **Cards, Sprints e Backlog**, com período, sprint, profissional, status, campos nativos e campos individuais como filtros. Descrição não é filtro. A opção de relatório completo limpa os filtros gerais e de campos para administradores.
 - Análise de card: tempo acumulado e atual em cada etapa, datas de entrada/saída, ciclos de produção e reabertura, lead time, idade, mudanças, relações e dados permitidos do card.
 - Análise ágil por sprint: burndown de cards e esforço, burnup, fluxo cumulativo, tempo de ciclo, control chart com dispersão e percentis, velocidade em horas planejadas, progresso e snapshot de encerramento.
 - Relatórios de release e épico incluem cards, status, prazo, esforço, componentes e hierarquia; filtros aplicados restringem tanto a tabela quanto os indicadores.
-- Exportação real em **XLSX, PDF e HTML** respeita filtros, quadro, escopo do usuário e permissões financeiras. Fornecedores não têm menu, rota API ou exportação de relatórios.
+- Em **Relatórios**, exporte o **Relatório de Atividades** e o **Relatório Técnico Mensal** em HTML a partir dos cards concluídos com aprovação vigente no mês. Admin e Gestor podem exportar. Descrição, O.S., projeto, serviço do catálogo e profissional são obrigatórios no cadastro e na edição. O técnico pode incluir faturamento com autorização financeira.
+- Exportação real em **XLSX, PDF e HTML** respeita filtros, quadro, escopo do usuário e permissões financeiras. Profissionais não têm menu, rota API ou exportação de relatórios.
 - Métricas descrevem contagens, tempos corridos e horas registradas. Percentis de ciclo não são metas/SLA; idade média considera cards abertos. Custos consolidados usam horas aprovadas e snapshot tarifário.
 
 ### Usuários, contatos e notificações
 
-- Papéis: administrador, gestor, usuário interno e fornecedor. Concessões explícitas controlam ações como gestão de usuários, quadros, fornecedores, tarifas, sprints, workflows, automações, capacidade, aprovação, finanças e exportações.
+- Papéis: administrador, gestor, usuário interno e profissional. Concessões explícitas controlam ações como gestão de usuários, quadros, profissionais, tarifas, sprints, workflows, automações, capacidade, aprovação, finanças e exportações.
 - Perfil próprio com edição de nome/contatos e fotografia, tema claro/escuro e preferências pessoais.
 - Observadores por card, notificações internas e assinaturas diárias/semanais de filtros. E-mail e Web Push são opcionais e exigem configuração; mensagens externas são genéricas.
-- Fornecedor consulta somente cards atribuídos a sua conta no quadro autorizado, informa/edita horas e acompanha a decisão de aprovação. Não acessa fornecedor/tarifa, custos, relatórios, dashboards de gestão ou auditoria interna.
+- Profissional consulta somente cards atribuídos a sua conta no quadro autorizado, informa/edita horas e acompanha a decisão de aprovação. Não acessa profissional/tarifa, custos, relatórios, dashboards de gestão ou auditoria interna.
 
 ### O que não faz parte desta versão
 
@@ -155,7 +156,7 @@ Marketplace de plugins foi retirado do escopo. Também não há paridade integra
 
 ![Dashboard claro com tarefas planejadas, concluídas, pendentes, horas e distribuição por etapa](docs/media/dashboard-light.png)
 
-Filtros por sprint, fornecedor, status e período. Os indicadores vêm do banco; custos aparecem somente para quem tem autorização financeira.
+Filtros por sprint, profissional, status e período. Os indicadores vêm do banco; custos aparecem somente para quem tem autorização financeira.
 
 </details>
 
@@ -285,7 +286,7 @@ Em Linux/macOS, substitua os executáveis do virtualenv por `.venv/bin/python` e
 | Usuário | Experiência disponível |
 | :--- | :--- |
 | `admin` | Administração e todas as permissões |
-| `gestor` | Demandas, sprints, fornecedores/tarifas, aprovação e acesso financeiro |
+| `gestor` | Demandas, sprints, profissionais/tarifas, aprovação e acesso financeiro |
 | `gestor_sem_aprovacao` | Gestão operacional; sem aprovação de horas e sem finanças |
 | `interno` | Criação de tarefas, configuração de cards, sprints e exportações operacionais |
 | `fornecedor` | Ana Exemplo: tarefas próprias e horas; sem acesso a relatórios |
@@ -298,12 +299,12 @@ O seed exige `OS_MANAGER_ALLOW_DEMO_SEED=true` e recusa modificar um banco que j
 
 ## 🎬 Experimente o fluxo completo
 
-1. **Prepare a equipe.** Entre como `admin` ou `gestor`; consulte o fornecedor fictício e sua tarifa.
-2. **Crie a demanda.** No Backlog, atribua o fornecedor. Em horas previstas, escolha não incluir, incluir como opcional ou exigir resposta. Salvar o card sem estimativa é permitido.
+1. **Prepare a equipe.** Entre como `admin` ou `gestor`; consulte o profissional fictício e sua tarifa.
+2. **Crie a demanda.** No Backlog, atribua o profissional. Em horas previstas, escolha não incluir, incluir como opcional ou exigir resposta. Salvar o card sem estimativa é permitido.
 3. **Personalize.** Abra o construtor individual, adicione campos, configure opções, ordem e obrigatoriedade por etapa; salve a configuração.
 4. **Planeje a sprint.** Crie uma sprint, inclua o card e inicie. O vínculo leva a atividade a A fazer.
-5. **Execute como fornecedor.** Entre como `fornecedor`. Se a estimativa foi configurada como obrigatória, informe-a antes da produção. Informe o total utilizado antes de enviar à revisão.
-6. **Revise como gestor.** Rejeite com justificativa, veja a sinalização ao fornecedor e faça uma nova submissão. Aprove como gestor autorizado e conclua o card.
+5. **Execute como profissional.** Entre como `fornecedor`. Se a estimativa foi configurada como obrigatória, informe-a antes da produção. Informe o total utilizado antes de enviar à revisão.
+6. **Revise como gestor.** Rejeite com justificativa, veja a sinalização ao profissional e faça uma nova submissão. Aprove como gestor autorizado e conclua o card.
 7. **Analise.** Em Relatórios, filtre a atividade, consulte fases/ciclos, abra o histórico e exporte Excel, PDF ou HTML. Custos dependem das permissões financeiras.
 8. **Feche o ciclo.** Encerre a sprint com outra tarefa pendente: ela volta ao backlog, preservando horas, configuração e histórico da sprint encerrada.
 
@@ -322,7 +323,7 @@ A alocação guarda a tarifa vigente naquele momento. Reajustes não reescrevem 
 
 ```mermaid
 flowchart TB
-    U[Equipe e fornecedores] --> UI[React + TypeScript · Vite]
+    U[Equipe e profissionais] --> UI[React + TypeScript · Vite]
     UI -->|REST /api/v1 · sessão + CSRF| API[FastAPI · Pydantic]
     API --> ACL[Permissões e escopo no servidor]
     ACL --> SVC[Serviços e regras de negócio]
@@ -361,7 +362,7 @@ Gestao_de_Demandas/
 
 ### Segurança e integridade
 
-Sessões usam cookie **HttpOnly**, com `Secure` em HTTPS; mutações exigem proteção CSRF. Autorização e isolamento de fornecedores são aplicados na API, inclusive nos detalhes por ID, anexos e exportações. Tarifas e custos não são enviados ao fornecedor. Configurações de card, transições, decisões de horas e mudanças relevantes têm trilha de auditoria.
+Sessões usam cookie **HttpOnly**, com `Secure` em HTTPS; mutações exigem proteção CSRF. Autorização e isolamento de profissionais são aplicados na API, inclusive nos detalhes por ID, anexos e exportações. Tarifas e custos não são enviados ao profissional. Configurações de card, transições, decisões de horas e mudanças relevantes têm trilha de auditoria.
 
 Papel e permissão são distintos: um gestor sem concessão explícita não aprova horas nem acessa finanças. Conflitos de versão exigem recarregar antes de tentar novamente. Consulte a [matriz de permissões](docs/PERMISSIONS.md) e as [decisões de negócio](docs/DECISIONS.md).
 
@@ -502,7 +503,7 @@ Auditorias de dependências não foram executadas nesta rodada; os resultados an
 - [ ] Avaliar atualização de dependências e medidas institucionais como SSO/MFA.
 - [ ] Evoluir previsões, percentis e burndown avançado após validação de escopo.
 
-Retornos de etapa seguem uma matriz conservadora; troca de fornecedor em execução é bloqueada para preservar o histórico. Não há avaliação subjetiva de produtividade nem integrações corporativas externas nesta versão. Os limites completos estão documentados, sem promessa de prontidão institucional.
+Retornos de etapa seguem uma matriz conservadora; troca de profissional em execução é bloqueada para preservar o histórico. Não há avaliação subjetiva de produtividade nem integrações corporativas externas nesta versão. Os limites completos estão documentados, sem promessa de prontidão institucional.
 
 ---
 

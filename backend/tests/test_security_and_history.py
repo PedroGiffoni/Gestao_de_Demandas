@@ -1,3 +1,4 @@
+from .conftest import REPORT_CARD_FIELDS
 from .test_acceptance import hours
 import os
 import subprocess
@@ -136,6 +137,7 @@ def test_archive_preserves_records_and_spreadsheet_formulas_are_text(clients):
         .put(
             f"{P}/tasks/{task['id']}",
             json={
+                **REPORT_CARD_FIELDS,
                 "title": '=HYPERLINK("http://example.invalid")',
                 "supplier_id": 1,
                 "version": task["version"],

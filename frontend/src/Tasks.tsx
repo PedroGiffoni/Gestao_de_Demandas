@@ -45,16 +45,26 @@ import { Label, Empty, type Run } from "./App";
 import { FieldBuilder, FieldValueForm } from "./Fields";
 import { Collaboration } from "./Collaboration";
 import { CalendarView, ProjectTable, QuickFilters, TimelineView, ViewTools, boardQuickFilters, filterBoardTasks, isQuickFilterQueryAllowed, type BoardQuickFilter, type ProjectColumn, type SavedProjectView, type ViewLayout } from "./ProjectViews";
+function canDeleteBacklogTask(task: Task) {
+  return task.status === "backlog" && !task.sprint_id && !task.hours_version;
+}
+
+async function deleteBacklogTask(task: Task) {
+  await api(`/tasks/${task.id}?expected_version=${task.version}`, "DELETE");
+}
+
 export function TaskList({
   query,
   suppliers,
   canCreate,
+  canDelete = false,
   run,
   open,
 }: {
   query: string;
   suppliers: Supplier[];
   canCreate: boolean;
+  canDelete?: boolean;
   run: Run;
   open: (task: Task) => void;
 }) {
@@ -120,9 +130,10 @@ export function TaskList({
                 <tr>
                   <th>Atividade</th>
                   <th>Etapa</th>
-                  <th>Fornecedor</th>
+                  <th>Profissional</th>
                   <th>Previstas / utilizadas</th>
                   <th>Aprovação</th>
+                  {canDelete && <th>Ações</th>}
                 </tr>
               </thead>
               <tbody>
@@ -159,6 +170,13 @@ export function TaskList({
                       {task.used_minutes / 60}h
                     </td>
                     <td>{approvals[task.approval]}</td>
+                    {canDelete && <td>{canDeleteBacklogTask(task) && <button className="danger"
+                      aria-label={`Excluir atividade ${task.title}`}
+                      onClick={() => {
+                        if (window.confirm(`Excluir a atividade “${task.title}”? O histórico será preservado.`)) {
+                          void run(() => deleteBacklogTask(task));
+                        }
+                      }}>Excluir</button>}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -184,8 +202,11 @@ export function TaskList({
 }
 const taskSchema = z.object({
   title: z.string().min(1, "Informe o título.").max(240),
-  description: z.string().max(10000),
-  supplier_id: z.string(),
+  description: z.string().trim().min(1).max(10000),
+  report_os: z.string().trim().min(1).max(100),
+  report_project: z.string().trim().min(1).max(200),
+  report_service: z.string().trim().min(1).max(200),
+  supplier_id: z.string().min(1),
   assignee_user_id: z.string(),
   due: z.string(),
   priority: z.coerce.number().int(),
@@ -216,6 +237,9 @@ function TaskForm({
     defaultValues: {
       title: task?.title ?? "",
       description: task?.description ?? "",
+      report_os: task?.report_os ?? "",
+      report_project: task?.report_project ?? "",
+      report_service: task?.report_service ?? "",
       supplier_id: task?.supplier_id?.toString() ?? "",
       assignee_user_id: task?.assignee_user_id?.toString() ?? "",
       due: task?.due ?? "",
@@ -264,8 +288,15 @@ function TaskForm({
         </Label>
       )}
       <Label title="Descrição">
-        <textarea {...register("description")} />
+        <textarea {...register("description")} required maxLength={10000} />
       </Label>
+      <div className="form-grid">
+        <Label title="O.S."><input {...register("report_os")} required maxLength={100} /></Label>
+        <Label title="Projeto"><input {...register("report_project")} required maxLength={200} /></Label>
+        <Label title="Serviço do catálogo"><input {...register("report_service")} required maxLength={200} /></Label>
+      </div>
+      {(errors.description || errors.report_os || errors.report_project || errors.report_service) &&
+        <small role="alert">Preencha a descrição, a O.S., o projeto e o serviço do catálogo.</small>}
       <fieldset className="label-builder">
         <legend>Etiquetas do card</legend>
         {labels.map((label, index) => (
@@ -339,9 +370,9 @@ function TaskForm({
             {parents.data?.filter((row) => row.id !== task?.id && (eligibleParentType(row.work_type) || row.id === task?.parent_id)).map((row) => <option value={row.id} key={row.id}>OS-{row.id} · {row.title}{eligibleParentType(row.work_type) ? "" : " · vínculo existente"}</option>)}
           </select>
         </Label>
-        <Label title="Fornecedor responsável">
-          <select {...register("supplier_id")}>
-            <option value="">Não atribuído</option>
+        <Label title="Profissional responsável">
+          <select {...register("supplier_id")} required>
+            <option value="">Selecione um profissional</option>
             {suppliers
               .filter((row) => row.active || row.id === task?.supplier_id)
               .map((row) => (
@@ -435,7 +466,7 @@ function DraggableTask({
         {task.title}
       </button>
       <small className="card-supplier">
-        Fornecedor responsável: {suppliers.find((row) => row.id === task.supplier_id)?.name ?? "Não atribuído"}
+        Profissional responsável: {suppliers.find((row) => row.id === task.supplier_id)?.name ?? "Não atribuído"}
       </small>
       <TaskLabels labels={task.labels} />
       <p>{task.description.slice(0, 95)}</p>
@@ -609,6 +640,7 @@ export function Board({
   sprints = [],
   account,
   run,
+  onDeleteBoard,
   open,
 }: {
   query: string;
@@ -616,6 +648,7 @@ export function Board({
   sprints?: Sprint[];
   account: Account;
   run: Run;
+  onDeleteBoard?: () => void;
   open: (task: Task) => void;
 }) {
   const [advancedQuery, setAdvancedQuery] = useState("");
@@ -831,7 +864,7 @@ export function Board({
   const customFieldMap = new Map<string, { key: string; label: string }>();
   for (const task of allTasks) for (const field of task.fields) customFieldMap.set(field.id, { key: field.id, label: field.label });
   const availableFields: { key: string; label: string }[] = [
-    { key: "title", label: "Card" }, { key: "status", label: "Status" }, { key: "supplier", label: "Fornecedor" }, { key: "sprint", label: "Sprint" },
+    { key: "title", label: "Card" }, { key: "status", label: "Status" }, { key: "supplier", label: "Profissional" }, { key: "sprint", label: "Sprint" },
     { key: "priority", label: "Prioridade" }, { key: "labels", label: "Etiquetas" }, { key: "due", label: "Prazo" }, { key: "approval", label: "Aprovação" },
     { key: "created_at", label: "Criado em" }, { key: "description", label: "Descrição" }, { key: "estimated_minutes", label: "Horas previstas" }, { key: "used_minutes", label: "Horas utilizadas" },
     { key: "parent", label: "Card pai" }, { key: "work_type", label: "Tipo de card" },
@@ -846,6 +879,7 @@ export function Board({
         <h2 id="kanban-heading">Quadro Kanban</h2>
         <span>Arraste pela alça ou abra o card para mover pelo menu.</span>
         {account.role === "admin" && <Link to="/quadros">Quadros e acessos</Link>}
+        {onDeleteBoard && <button className="danger" onClick={onDeleteBoard}>Excluir quadro</button>}
       </div>
       <ViewTools views={viewQuery.data ?? []} activeId={activeViewId} currentUserId={account.id} layout={layout} query={filterQuery} advancedQuery={advancedQuery} groupBy={groupBy} sortBy={sortBy} zoom={zoom} fields={availableFields} visibleFields={displayedFields} sliceBy={sliceBy} sliceValue={sliceValue} sliceOptions={sliceOptions} sumBy={sumBy} descending={descending} financial={account.role !== "supplier" && account.permissions.includes("view_financial")} shared={sharedView} sharedRoles={sharedRoles} sharedGroupIds={sharedGroupIds} groups={shareGroups.data ?? []} canShare={account.permissions.includes("manage_planning")}
           onSelect={selectView} onLayout={setLayout} onQuery={setFilterQuery} onAdvancedQuery={setAdvancedQuery} onGroup={setGroupBy} onSort={setSortBy} onZoom={setZoom}
@@ -939,7 +973,7 @@ export function Board({
                 <div className="card-top"><small>OS-{activeTask.id}</small><GripVertical size={18} aria-hidden="true" /></div>
                 <div className="card-title">{activeTask.title}</div>
                 <small className="card-supplier">
-                  Fornecedor responsável: {suppliers.find((row) => row.id === activeTask.supplier_id)?.name ?? "Não atribuído"}
+                  Profissional responsável: {suppliers.find((row) => row.id === activeTask.supplier_id)?.name ?? "Não atribuído"}
                 </small>
                 <TaskLabels labels={activeTask.labels} />
                 <p>{activeTask.description.slice(0, 95)}</p>
@@ -1085,6 +1119,11 @@ export function TaskDetail({
               {stages[task.status] ?? task.status_title ?? task.status}
             </span>
             <p>{task.description}</p>
+            <dl className="form-grid">
+              <div><dt>O.S.</dt><dd>{task.report_os || "—"}</dd></div>
+              <div><dt>Projeto</dt><dd>{task.report_project || "—"}</dd></div>
+              <div><dt>Serviço do catálogo</dt><dd>{task.report_service || "—"}</dd></div>
+            </dl>
             <TaskLabels labels={task.labels} />
             <p className={task.approval === "rejected" ? "rejection" : "muted"}>
               {approvals[task.approval]}{" "}
@@ -1219,27 +1258,21 @@ export function TaskDetail({
                   />
                 </details>
               )}
-            {account.permissions.includes("create_tasks") &&
-              task.status === "backlog" &&
-              !task.sprint_id &&
-              !task.hours_version && (
+            {(account.role === "admin" || account.role === "manager") && canDeleteBacklogTask(task) && (
                 <button
                   onClick={() => {
                     if (
                       window.confirm(
-                        "Arquivar esta atividade sem apagar o histórico?",
+                        "Excluir esta atividade? O histórico será preservado.",
                       )
                     )
                       run(async () => {
-                        await api(
-                          `/tasks/${identity}?expected_version=${task.version}`,
-                          "DELETE",
-                        );
+                        await deleteBacklogTask(task);
                         close();
                       });
                   }}
                 >
-                  Arquivar atividade
+                  Excluir atividade
                 </button>
               )}
           </>
@@ -1366,7 +1399,7 @@ function HoursForm({ task, run }: { task: Task; run: Run }) {
         });
       }}
     >
-      <h3>Apontamento do fornecedor</h3>
+      <h3>Apontamento do profissional</h3>
       <div className="form-grid">
         <Label title="Horas utilizadas (total)">
           <input

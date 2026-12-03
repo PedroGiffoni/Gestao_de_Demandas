@@ -1,16 +1,17 @@
+from .conftest import REPORT_CARD_FIELDS
 def test_hierarchy_releases_components_and_dependencies(clients):
     admin = clients["admin"]
-    epic = admin.post("/api/v1/tasks", json={"title": "Iniciativa", "work_type": "epic"})
+    epic = admin.post("/api/v1/tasks", json={**REPORT_CARD_FIELDS, "title": "Iniciativa", "work_type": "epic"})
     assert epic.status_code == 201, epic.text
     task = admin.post(
         "/api/v1/tasks",
-        json={"title": "Atividade filha", "work_type": "task", "parent_id": epic.json()["id"]},
+        json={**REPORT_CARD_FIELDS, "title": "Atividade filha", "work_type": "task", "parent_id": epic.json()["id"]},
     )
     assert task.status_code == 201, task.text
     assert task.json()["parent_id"] == epic.json()["id"]
     assert task.json()["work_type"] == "task"
 
-    subtask = admin.post("/api/v1/tasks", json={"title": "Subtarefa", "work_type": "subtask"})
+    subtask = admin.post("/api/v1/tasks", json={**REPORT_CARD_FIELDS, "title": "Subtarefa", "work_type": "subtask"})
     assert subtask.status_code == 422
 
     release = admin.post(
@@ -43,8 +44,8 @@ def test_hierarchy_releases_components_and_dependencies(clients):
 
 def test_link_added_and_removed_trigger_matching_automations(clients):
     admin = clients["admin"]
-    source = admin.post("/api/v1/tasks", json={"title": "Origem da relação"}).json()
-    target = admin.post("/api/v1/tasks", json={"title": "Destino da relação"}).json()
+    source = admin.post("/api/v1/tasks", json={**REPORT_CARD_FIELDS, "title": "Origem da relação"}).json()
+    target = admin.post("/api/v1/tasks", json={**REPORT_CARD_FIELDS, "title": "Destino da relação"}).json()
     created_rule = admin.post(
         "/api/v1/automations",
         json={
@@ -122,6 +123,7 @@ def test_internal_owner_and_capacity_forecast(clients):
     created = admin.post(
         "/api/v1/tasks",
         json={
+            **REPORT_CARD_FIELDS,
             "title": "Demanda interna planejada",
             "supplier_id": 1,
             "assignee_user_id": 2,
@@ -167,8 +169,8 @@ def test_internal_owner_and_capacity_forecast(clients):
 
 def test_supplier_only_sees_releases_linked_to_owned_work(clients):
     admin = clients["admin"]
-    own = admin.post("/api/v1/tasks", json={"title": "Tarefa atribuída", "supplier_id": 1}).json()
-    other = admin.post("/api/v1/tasks", json={"title": "Tarefa alheia", "supplier_id": 2}).json()
+    own = admin.post("/api/v1/tasks", json={**REPORT_CARD_FIELDS, "title": "Tarefa atribuída", "supplier_id": 1}).json()
+    other = admin.post("/api/v1/tasks", json={**REPORT_CARD_FIELDS, "title": "Tarefa alheia", "supplier_id": 2}).json()
     own_release = admin.post("/api/v1/releases", json={"name": "Entrega do fornecedor A"}).json()
     private_release = admin.post(
         "/api/v1/releases", json={"name": "Entrega do fornecedor B"}
@@ -195,7 +197,7 @@ def test_workflow_restrictions_and_safe_automation(clients):
         },
     )
     assert transition.status_code == 201, transition.text
-    task = admin.post("/api/v1/tasks", json={"title": "Ação automática", "supplier_id": 1}).json()
+    task = admin.post("/api/v1/tasks", json={**REPORT_CARD_FIELDS, "title": "Ação automática", "supplier_id": 1}).json()
     blocked = clients["supplier"].post(
         f"/api/v1/tasks/{task['id']}/move",
         json={"version": task["version"], "status": "todo", "priority": task["priority"]},
@@ -214,7 +216,7 @@ def test_workflow_restrictions_and_safe_automation(clients):
         },
     )
     assert rule.status_code == 201, rule.text
-    automated = admin.post("/api/v1/tasks", json={"title": "Nova regra"})
+    automated = admin.post("/api/v1/tasks", json={**REPORT_CARD_FIELDS, "title": "Nova regra"})
     assert automated.status_code == 201, automated.text
     assert automated.json()["priority"] == 15
     history = admin.get(f"/api/v1/audit?entity=task&identity={automated.json()['id']}")
@@ -239,7 +241,7 @@ def test_agile_sprint_reports_are_derived_and_internal_only(clients):
     )
     task = admin.post(
         "/api/v1/tasks",
-        json={"title": "Card do relatório", "supplier_id": 1, "estimate_policy": "optional"},
+        json={**REPORT_CARD_FIELDS, "title": "Card do relatório", "supplier_id": 1, "estimate_policy": "optional"},
     ).json()
     linked = admin.post(
         f"/api/v1/sprints/{sprint.json()['id']}/tasks",
@@ -387,7 +389,7 @@ def test_group_shared_views_and_widgets_are_limited_to_active_members(clients):
 def test_tasks_api_accepts_status_category_query(clients):
     created = clients["admin"].post(
         "/api/v1/tasks",
-        json={"title": "Filtro por categoria", "estimate_policy": "absent"},
+        json={**REPORT_CARD_FIELDS, "title": "Filtro por categoria", "estimate_policy": "absent"},
     )
     assert created.status_code == 201, created.text
     identity = created.json()["id"]
@@ -405,7 +407,7 @@ def test_tasks_api_accepts_status_category_query(clients):
 def test_manager_can_configure_status_category_independent_of_column_order(clients):
     task = clients["admin"].post(
         "/api/v1/tasks",
-        json={"title": "Categoria explícita", "estimate_policy": "absent"},
+        json={**REPORT_CARD_FIELDS, "title": "Categoria explícita", "estimate_policy": "absent"},
     )
     assert task.status_code == 201
     identity = task.json()["id"]
@@ -457,11 +459,11 @@ def test_dashboard_matrix_widget_returns_filtered_cross_tab_data(clients):
     admin = clients["admin"]
     first = admin.post(
         "/api/v1/tasks",
-        json={"title": "Matriz: prioridade baixa", "priority": 1, "estimate_policy": "absent"},
+        json={**REPORT_CARD_FIELDS, "title": "Matriz: prioridade baixa", "priority": 1, "estimate_policy": "absent"},
     )
     second = admin.post(
         "/api/v1/tasks",
-        json={"title": "Matriz: prioridade alta", "priority": 5, "estimate_policy": "absent"},
+        json={**REPORT_CARD_FIELDS, "title": "Matriz: prioridade alta", "priority": 5, "estimate_policy": "absent"},
     )
     assert first.status_code == 201 and second.status_code == 201
     widget = admin.post(
@@ -537,7 +539,7 @@ def test_dashboard_widget_order_is_personal_and_scope_checked(clients):
 def test_field_changed_automation_filters_native_edits_and_records_trigger(clients):
     admin = clients["admin"]
     created = admin.post(
-        "/api/v1/tasks", json={"title": "Gatilho por campo", "supplier_id": 1}
+        "/api/v1/tasks", json={**REPORT_CARD_FIELDS, "title": "Gatilho por campo", "supplier_id": 1}
     )
     assert created.status_code == 201, created.text
     task = created.json()
@@ -557,6 +559,7 @@ def test_field_changed_automation_filters_native_edits_and_records_trigger(clien
             f"/api/v1/tasks/{current['id']}",
             json={
                 "version": current["version"],
+                **REPORT_CARD_FIELDS,
                 "title": title,
                 "description": current["description"],
                 "supplier_id": current["supplier_id"],
@@ -589,7 +592,7 @@ def test_field_changed_automation_filters_native_edits_and_records_trigger(clien
     assert event["details"]["changed_fields"] == ["priority"]
 
     custom_task = admin.post(
-        "/api/v1/tasks", json={"title": "Gatilho de campo personalizado"}
+        "/api/v1/tasks", json={**REPORT_CARD_FIELDS, "title": "Gatilho de campo personalizado"}
     ).json()
     schema = admin.put(
         f"/api/v1/tasks/{custom_task['id']}/schema",

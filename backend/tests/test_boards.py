@@ -1,3 +1,4 @@
+from .conftest import REPORT_CARD_FIELDS
 P = "/api/v1"
 
 
@@ -45,8 +46,8 @@ def test_board_isolation_and_supplier_assignment_scope(clients):
 
     manager = clients["manager"]
     manager.headers["X-Board-ID"] = str(board_id)
-    own = manager.post(P + "/tasks", json={"title": "Atividade do novo quadro", "supplier_id": 1})
-    other_supplier = manager.post(P + "/tasks", json={"title": "Outra atividade", "supplier_id": 2})
+    own = manager.post(P + "/tasks", json={**REPORT_CARD_FIELDS, "title": "Atividade do novo quadro", "supplier_id": 1})
+    other_supplier = manager.post(P + "/tasks", json={**REPORT_CARD_FIELDS, "title": "Outra atividade", "supplier_id": 2})
     assert own.status_code == 201, own.text
     assert other_supplier.status_code == 201, other_supplier.text
 
@@ -89,7 +90,7 @@ def test_admin_can_remove_a_board_from_active_use(clients):
     assert created.status_code == 201, created.text
     identity = created.json()["id"]
     path = f"{P}/boards/{identity}"
-    assert clients["manager"].delete(path).status_code == 403
+    assert clients["supplier"].delete(path).status_code == 403
     assert admin.delete(P + "/boards/1").status_code == 409
     assert admin.delete(path, headers={"X-Board-ID": str(identity)}).status_code == 200
     assert identity not in {board["id"] for board in admin.get(P + "/boards").json()}
@@ -116,3 +117,32 @@ def test_professional_catalogue_and_inactive_supplier_access(clients):
     assert admin.post(P + "/boards", json={"name": "Restrito", "user_ids": [4]}).status_code == 422
     assert admin.put(path + "/1", json=profile).status_code == 200
     assert supplier.get(P + "/auth/me").status_code == 200
+
+
+def test_manager_can_delete_only_items_in_authorized_boards(clients):
+    admin, manager = clients["admin"], clients["no_grant"]
+    private = admin.post(P + "/boards", json={"name": "Privado do Admin"})
+    assert private.status_code == 201
+    assert manager.delete(f"{P}/boards/{private.json()['id']}").status_code == 404
+
+    created = admin.post(P + "/boards", json={"name": "Quadro do Gestor", "user_ids": [3, 4]})
+    assert created.status_code == 201
+    board_id = created.json()["id"]
+    scoped = {"X-Board-ID": str(board_id)}
+    task = admin.post(P + "/tasks", headers=scoped, json={**REPORT_CARD_FIELDS, "title": "Remover atividade"})
+    sprint = admin.post(P + "/sprints", headers=scoped, json={
+        "name": "Remover sprint", "objective": "Teste de exclusão",
+        "starts": "2026-01-01", "ends": "2026-01-07",
+    })
+    assert task.status_code == sprint.status_code == 201
+    sprint_id = sprint.json()["id"]
+    sprint_row = next(row for row in manager.get(P + "/sprints", headers=scoped).json() if row["id"] == sprint_id)
+    for resource, item in (("tasks", task.json()), ("sprints", sprint_row)):
+        path = f"{P}/{resource}/{item['id']}?expected_version={item['version']}"
+        assert manager.delete(path, headers={"X-Board-ID": "1"}).status_code == 404
+        assert clients["supplier"].delete(path, headers=scoped).status_code == 403
+        assert manager.delete(path, headers=scoped).status_code == 200
+    assert manager.get(P + "/tasks", headers=scoped).json() == []
+    assert manager.get(P + "/sprints", headers=scoped).json() == []
+    assert manager.delete(f"{P}/boards/{board_id}", headers=scoped).status_code == 200
+    assert manager.get(P + "/tasks", headers=scoped).status_code == 403

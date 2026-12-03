@@ -124,7 +124,7 @@ def set_supplier(db, user, task, identity):
         return
     if task.status not in {"backlog", "todo"} or task.used_minutes or task.hours_version:
         fail(
-            "Troca de fornecedor permitida apenas antes de apontamentos e produção.",
+            "Troca de profissional permitida apenas antes de apontamentos e produção.",
             409,
         )
     previous = assignment(db, task)
@@ -134,10 +134,10 @@ def set_supplier(db, user, task, identity):
     if identity is not None:
         supplier = db.get(Supplier, identity)
         if not supplier or not supplier.active:
-            fail("Fornecedor indisponível.")
+            fail("Profissional indisponível.")
         rate = db.scalar(select(Rate).where(Rate.supplier_id == identity).order_by(Rate.id.desc()))
         if not rate:
-            fail("Fornecedor sem tarifa vigente.")
+            fail("Profissional sem tarifa vigente.")
         db.add(
             Assignment(
                 task_id=task.id,
@@ -203,6 +203,9 @@ def task_payload(db, user, task):
             "id",
             "title",
             "description",
+            "report_os",
+            "report_project",
+            "report_service",
             "work_type",
             "parent_id",
             "labels",
@@ -471,6 +474,17 @@ def move_task(db, user, task, data):
             fail(f"Preencha as horas utilizadas para mover esta atividade para {title}.")
         if destination_is_done and (not manager or task.approval != "approved"):
             fail("Conclusão exige gestor e horas aprovadas.", 403)
+    if destination_is_done:
+        required = {
+            "Descrição": task.description,
+            "O.S.": task.report_os,
+            "Projeto": task.report_project,
+            "Serviço do catálogo": task.report_service,
+            "Profissional responsável": task.supplier_id,
+        }
+        missing = [label for label, value in required.items() if not value or (isinstance(value, str) and not value.strip())]
+        if missing:
+            fail("Complete os dados do relatório antes de concluir: " + ", ".join(missing))
     schema = current_schema(db, task)
     if schema:
         missing = [

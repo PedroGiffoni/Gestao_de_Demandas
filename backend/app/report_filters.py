@@ -33,7 +33,7 @@ NATIVE = {
     "priority": ("Prioridade", "number"),
     "due": ("Prazo", "date"),
     "created_at": ("Data de criação (UTC)", "date"),
-    "supplier_id": ("Fornecedor responsável", "supplier"),
+    "supplier_id": ("Profissional responsável", "supplier"),
     "sprint_id": ("Sprint", "sprint"),
     "creator_id": ("Criador", "user"),
     "estimated_minutes": ("Horas previstas", "hours"),

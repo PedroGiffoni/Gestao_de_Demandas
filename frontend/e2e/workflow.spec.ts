@@ -1,4 +1,17 @@
 import { test, expect, type Page } from "@playwright/test";
+const reportCardFields = {
+  description: "Atividade técnica de teste",
+  report_os: "OS 01",
+  report_project: "Projeto de teste",
+  report_service: "Serviço de teste",
+  supplier_id: 1,
+};
+async function fillMonthlyReportFields(page: Page) {
+  await page.getByLabel("Descrição", { exact: true }).fill("Atividade de teste");
+  await page.getByLabel("O.S.", { exact: true }).fill("OS 01");
+  await page.getByLabel("Projeto", { exact: true }).fill("Projeto de teste");
+  await page.getByLabel("Serviço do catálogo", { exact: true }).fill("Serviço de teste");
+}
 async function login(page: Page, user: string) {
   await page.goto("/");
   await expect(page).toHaveTitle("Sprintfy");
@@ -76,11 +89,12 @@ test("fluxo persistente de horas, aprovação e conclusão por perfis", async ({
   await login(admin, "gestor");
   await admin.getByRole("link", { name: /Backlog/ }).click();
   await admin.getByRole("button", { name: "Nova atividade" }).click();
+  await fillMonthlyReportFields(admin);
   await admin.getByLabel("Horas previstas no card").selectOption("required");
   const title = "Aceite E2E " + Date.now();
   await admin.getByLabel("Título", { exact: true }).fill(title);
   await admin
-    .getByLabel("Fornecedor responsável")
+    .getByLabel("Profissional responsável")
     .selectOption({ label: "Ana Exemplo" });
   await admin
     .getByRole("button", { name: "Salvar atividade", exact: true })
@@ -199,13 +213,14 @@ test("fluxo persistente de horas, aprovação e conclusão por perfis", async ({
 });
 test("cadastro e personalização individual", async ({ page }) => {
   await login(page, "admin");
-  await page.getByRole("link", { name: /Fornecedores/ }).click();
-  await page.getByRole("button", { name: "Cadastrar fornecedor" }).click();
-  const name = "Fornecedor E2E " + Date.now();
+  await page.getByRole("link", { name: "Profissionais", exact: true }).click();
+  await page.getByRole("link", { name: "Tarifas de profissionais" }).click();
+  await page.getByRole("button", { name: "Cadastrar profissional" }).click();
+  const name = "Profissional E2E " + Date.now();
   await page.getByLabel("Nome", { exact: true }).fill(name);
   await page.getByLabel("Função", { exact: true }).fill("Teste fictício");
   await page.getByLabel("Nova tarifa por hora").fill("120");
-  await page.getByRole("button", { name: "Salvar fornecedor" }).click();
+  await page.getByRole("button", { name: "Salvar profissional" }).click();
   await expect(
     page.locator("td strong").getByText(name, { exact: true }),
   ).toBeVisible();
@@ -238,7 +253,7 @@ test("arrastar inválido conserva a origem e interface responsiva", async ({
   const task = await (
     await page.request.post("/api/v1/tasks", {
       headers: { "X-CSRF-Token": me.csrf },
-      data: { title, supplier_id: 1, estimate_policy: "required" },
+      data: { ...reportCardFields, title, supplier_id: 1, estimate_policy: "required" },
     })
   ).json();
   await page.request.post(`/api/v1/tasks/${task.id}/move`, {
@@ -328,7 +343,7 @@ test("campos nativos ordenáveis continuam ligados às horas estruturais", async
   const task = await (
     await admin.request.post("/api/v1/tasks", {
       headers: { "X-CSRF-Token": me.csrf },
-      data: { title, supplier_id: 1 },
+      data: { ...reportCardFields, title, supplier_id: 1 },
     })
   ).json();
   await admin.getByRole("link", { name: /Backlog/ }).click();
@@ -400,10 +415,11 @@ test("criador escolhe não incluir ou incluir horas previstas opcionais", async 
   for (const policy of ["absent", "optional"]) {
     await admin.getByRole("link", { name: /Backlog/ }).click();
     await admin.getByRole("button", { name: "Nova atividade" }).click();
+    await fillMonthlyReportFields(admin);
     const title = `Estimativa ${policy} ${Date.now()}`;
     await admin.getByLabel("Título", { exact: true }).fill(title);
     await admin
-      .getByLabel("Fornecedor responsável")
+      .getByLabel("Profissional responsável")
       .selectOption({ label: "Ana Exemplo" });
     await admin.getByLabel("Horas previstas no card").selectOption(policy);
     await admin
@@ -446,7 +462,7 @@ test("relatórios combinam campos do card e exportam o mesmo recorte", async ({
   for (let index = 0; index < 2; index++) {
     const created = await page.request.post("/api/v1/tasks", {
       headers,
-      data: { title: names[index], supplier_id: 1 },
+      data: { ...reportCardFields, title: names[index], supplier_id: 1 },
     });
     expect(created.status()).toBe(201);
     const task = await created.json();
@@ -678,7 +694,7 @@ test("análise de cards mostra fases ciclos sprint backlog e exportação", asyn
   let task = await (
     await admin.request.post("/api/v1/tasks", {
       headers,
-      data: { title, supplier_id: 1 },
+      data: { ...reportCardFields, title, supplier_id: 1 },
     })
   ).json();
   const sprint = await (
@@ -754,7 +770,7 @@ test("análise de cards mostra fases ciclos sprint backlog e exportação", asyn
     (
       await admin.request.post("/api/v1/tasks", {
         headers,
-        data: { title: title + " pendente", supplier_id: 1 },
+        data: { ...reportCardFields, title: title + " pendente", supplier_id: 1 },
       })
     ).status(),
   ).toBe(201);
@@ -875,7 +891,7 @@ test("administrador limpa todos os filtros para emitir relatório completo", asy
     .getByRole("combobox", { name: "Status", exact: true })
     .selectOption("production");
   await page
-    .getByRole("combobox", { name: "Fornecedor", exact: true })
+    .getByRole("combobox", { name: "Profissional", exact: true })
     .selectOption("1");
   await page.getByLabel("De", { exact: true }).fill("2026-01-01");
   await page.getByLabel("Até", { exact: true }).fill("2026-01-02");
@@ -904,7 +920,7 @@ test("administrador limpa todos os filtros para emitir relatório completo", asy
     page.getByRole("combobox", { name: "Status", exact: true }),
   ).toHaveValue("");
   await expect(
-    page.getByRole("combobox", { name: "Fornecedor", exact: true }),
+    page.getByRole("combobox", { name: "Profissional", exact: true }),
   ).toHaveValue("");
   await expect(page.getByLabel("De", { exact: true })).toHaveValue("");
   await expect(page.getByLabel("Até", { exact: true })).toHaveValue("");
@@ -958,7 +974,7 @@ test("fornecedor recebe confirmação e pode editar horas salvas", async ({
   const task = await (
     await admin.request.post("/api/v1/tasks", {
       headers: { "X-CSRF-Token": me.csrf },
-      data: { title, supplier_id: 1 },
+      data: { ...reportCardFields, title, supplier_id: 1 },
     })
   ).json();
   let current = task;
@@ -1044,7 +1060,7 @@ test("fornecedor recebe confirmação e pode editar horas salvas", async ({
   await expect(comparison).toContainText("Horas utilizadas");
   await expect(comparison).toContainText("12h 0min");
   await expect(comparison).toContainText("10h 0min");
-  await expect(admin.locator(".timeline")).toContainText("fornecedor");
+  await expect(admin.locator(".timeline")).toContainText(/profissional/i);
   await admin.screenshot({
     path: "test-results/historico-horas.png",
     fullPage: true,

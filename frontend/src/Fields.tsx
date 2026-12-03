@@ -32,7 +32,7 @@ const nativeLabels: Record<string, string> = {
   id: "Identificador",
   title: "Título",
   status: "Etapa",
-  supplier_id: "Fornecedor responsável",
+  supplier_id: "Profissional responsável",
   sprint_id: "Sprint",
   estimated_minutes: "Horas previstas",
   used_minutes: "Horas utilizadas",
@@ -46,7 +46,7 @@ const fieldTypes: Record<string, string> = {
   select: "Seleção",
   checkbox: "Checkbox",
   user: "Usuário",
-  supplier: "Fornecedor",
+  supplier: "Profissional",
   attachment: "Anexo",
 };
 function nativeDefinition(key: NonNullable<Field["native_key"]>): Field {
@@ -215,7 +215,7 @@ function NativeField({
         </Label>
         <small>
           Campo nativo · horas decimais ou HH:MM · preenchimento exclusivo do
-          fornecedor.
+          profissional.
         </small>
         <button
           disabled={task.status === "done" || task.approval === "approved"}
@@ -584,7 +584,7 @@ export function FieldBuilder({ task, run }: { task: Task; run: Run }) {
                           }
                         />
                         <small>
-                          Quando marcado, o fornecedor deve preencher antes de
+                          Quando marcado, o profissional deve preencher antes de
                           Em produção. Desmarcado: resposta opcional.
                         </small>
                       </Label>

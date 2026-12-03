@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, type ReactNode } from "react";
-import { Routes, Route, useNavigate } from "react-router-dom";
+import { Link, Navigate, Routes, Route, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -44,7 +44,7 @@ import {
 } from "lucide-react";
 import { ReportFilters, type ReportCondition } from "./ReportFilters";
 import { HoursErrorDialog } from "./HoursErrorDialog";
-import { api, setActiveBoardId, setCsrf } from "./api";
+import { api, download, setActiveBoardId, setCsrf } from "./api";
 import {
   stages,
   money,
@@ -293,6 +293,18 @@ export default function App() {
   };
   const can = (permission: string) =>
     account?.permissions.includes(permission) ?? false;
+
+  const activeBoard = boards.data?.find((board) => board.id === account?.active_board_id);
+  const canDeleteActiveBoard = activeBoard && activeBoard.id !== 1 &&
+    (account?.role === "admin" || account?.role === "manager");
+  const deleteActiveBoard = () => {
+    if (!activeBoard || !window.confirm(`Excluir o quadro “${activeBoard.name}”? Seus dados serão preservados.`)) return;
+    void run(async () => {
+      await api(`/boards/${activeBoard.id}`, "DELETE");
+      setActiveBoardId(null);
+      window.location.reload();
+    });
+  };
   const selectSavedFilter = (identity: string) => {
     setSelectedSavedFilterId(identity);
     const selected = savedFilters.data?.find((item) => String(item.id) === identity);
@@ -462,14 +474,14 @@ export default function App() {
                 ))}
               </select>
             </Label>
-            <Label title="Fornecedor">
+            <Label title="Profissional">
               <select
                 value={filters.supplier_id}
                 onChange={(e) =>
                   setFilters({ ...filters, supplier_id: e.target.value })
                 }
               >
-                <option value="">Todos os fornecedores</option>
+                <option value="">Todos os profissionais</option>
                 {suppliers.data?.map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.name}
@@ -570,6 +582,7 @@ export default function App() {
                   query={params.toString()}
                   suppliers={suppliers.data ?? []}
                   canCreate={can("create_tasks")}
+                  canDelete={account.role === "admin" || account.role === "manager"}
                   run={run}
                   open={setOpened}
                 />
@@ -600,6 +613,7 @@ export default function App() {
                   sprints={sprints.data ?? []}
                   account={account}
                   run={run}
+                  onDeleteBoard={canDeleteActiveBoard ? deleteActiveBoard : undefined}
                   open={setOpened}
                 />
               }
@@ -610,6 +624,7 @@ export default function App() {
                 <Sprints
                   rows={sprints.data ?? []}
                   canManage={can("manage_sprints")}
+                  canDelete={account.role === "admin" || account.role === "manager"}
                   canReopen={can("reopen_sprints")}
                   run={run}
                 />
@@ -619,11 +634,14 @@ export default function App() {
             <Route path="/filtros-salvos" element={<FilterSubscriptions run={run} />} />
             <Route
               path="/profissionais"
-              element={account.role === "admin" ? <Professionals run={run} /> : <Empty>Acesso restrito a administradores.</Empty>}
+              element={account.role === "admin" ? <><Link to="/profissionais/tarifas">Tarifas de profissionais</Link><Professionals run={run} /></>
+                : account.role === "supplier" ? <Empty>Acesso restrito a usuários internos.</Empty> : <Navigate to="/profissionais/tarifas" replace />}
             />
+            <Route path="/fornecedores" element={<Navigate to="/profissionais/tarifas" replace />} />
             <Route
-              path="/fornecedores"
-              element={
+              path="/profissionais/tarifas"
+              element={account.role === "supplier" ? <Empty>Acesso restrito a usuários internos.</Empty> : <>
+                {account.role === "admin" && <Link to="/profissionais">Cadastro de profissionais</Link>}
                 <Suppliers
                   rows={suppliers.data ?? []}
                   canManage={can("manage_suppliers")}
@@ -631,13 +649,14 @@ export default function App() {
                   financial={can("view_financial")}
                   run={run}
                 />
-              }
+              </>}
             />
             <Route
               path="/relatorios"
               element={
                 account.role !== "supplier" ? (
                   <Reports
+                    monthlyExport={account.role === "admin" || account.role === "manager"}
                     key={`${filters.sprint_id}:${reportReset}`}
                     query={params.toString()}
                     onCompleteReport={
@@ -759,11 +778,11 @@ function Dashboard({ query, account, run }: { query: string; account: Account; r
         {addingWidget && <div className="form-grid">
           <Label title="Título"><input value={widgetDraft.name} onChange={(e) => setWidgetDraft({ ...widgetDraft, name: e.target.value })} placeholder="Ex.: Cards por status" /></Label>
           <Label title="Filtro avançado (opcional)"><textarea value={widgetDraft.jql} onChange={(e) => setWidgetDraft({ ...widgetDraft, jql: e.target.value })} maxLength={1000} rows={2} placeholder={'Ex.: priority >= 2 AND status != done'} /><small className="muted">Usa a sintaxe do quadro e refina os filtros do painel. Para widgets compartilhados, não use `text ~` nem campos personalizados.</small></Label>
-          <Label title="Agrupar por"><select disabled={widgetDraft.measure === "created_vs_resolved" || widgetDraft.chart === "filter_results"} value={widgetDraft.group_by} onChange={(e) => setWidgetDraft({ ...widgetDraft, group_by: e.target.value, ...(e.target.value === widgetDraft.group_by_secondary ? { group_by_secondary: null, chart: "bar" } : {}) })}><option value="status">Status</option><option value="priority">Prioridade</option><option value="supplier">Fornecedor</option><option value="assignee">Responsável interno</option><option value="sprint">Sprint</option><option value="work_type">Tipo de card</option><option value="approval">Aprovação de horas</option><option value="release">Release</option><option value="component">Componente</option><option value="parent">Card pai</option><option value="due_month">Mês do prazo</option><option value="created_month">Mês de criação</option><option value="resolved_month">Mês de resolução</option><option value="overdue">Situação do prazo</option></select></Label>
-          {widgetDraft.chart === "matrix" && <Label title="Cruzar também com"><select value={widgetDraft.group_by_secondary ?? "priority"} onChange={(event) => setWidgetDraft({ ...widgetDraft, group_by_secondary: event.target.value })}><option value="status">Status</option><option value="priority">Prioridade</option><option value="supplier">Fornecedor</option><option value="assignee">Responsável interno</option><option value="sprint">Sprint</option><option value="work_type">Tipo de card</option><option value="approval">Aprovação de horas</option><option value="release">Release</option><option value="component">Componente</option><option value="parent">Card pai</option><option value="due_month">Mês do prazo</option><option value="created_month">Mês de criação</option><option value="resolved_month">Mês de resolução</option><option value="overdue">Situação do prazo</option></select></Label>}
+          <Label title="Agrupar por"><select disabled={widgetDraft.measure === "created_vs_resolved" || widgetDraft.chart === "filter_results"} value={widgetDraft.group_by} onChange={(e) => setWidgetDraft({ ...widgetDraft, group_by: e.target.value, ...(e.target.value === widgetDraft.group_by_secondary ? { group_by_secondary: null, chart: "bar" } : {}) })}><option value="status">Status</option><option value="priority">Prioridade</option><option value="supplier">Profissional</option><option value="assignee">Responsável interno</option><option value="sprint">Sprint</option><option value="work_type">Tipo de card</option><option value="approval">Aprovação de horas</option><option value="release">Release</option><option value="component">Componente</option><option value="parent">Card pai</option><option value="due_month">Mês do prazo</option><option value="created_month">Mês de criação</option><option value="resolved_month">Mês de resolução</option><option value="overdue">Situação do prazo</option></select></Label>
+          {widgetDraft.chart === "matrix" && <Label title="Cruzar também com"><select value={widgetDraft.group_by_secondary ?? "priority"} onChange={(event) => setWidgetDraft({ ...widgetDraft, group_by_secondary: event.target.value })}><option value="status">Status</option><option value="priority">Prioridade</option><option value="supplier">Profissional</option><option value="assignee">Responsável interno</option><option value="sprint">Sprint</option><option value="work_type">Tipo de card</option><option value="approval">Aprovação de horas</option><option value="release">Release</option><option value="component">Componente</option><option value="parent">Card pai</option><option value="due_month">Mês do prazo</option><option value="created_month">Mês de criação</option><option value="resolved_month">Mês de resolução</option><option value="overdue">Situação do prazo</option></select></Label>}
           <Label title="Medida"><select disabled={widgetDraft.chart === "filter_results"} value={widgetDraft.measure} onChange={(e) => { const measure = e.target.value; setWidgetDraft({ ...widgetDraft, measure, ...(measure === "created_vs_resolved" ? { group_by: "created_month", group_by_secondary: null, chart: "line" } : {}) }); }}><option value="count">Quantidade de cards</option><option value="estimated_minutes">Horas previstas</option><option value="used_minutes">Horas utilizadas</option><option value="remaining_minutes">Saldo estimado restante</option><option value="avg_open_age_days">Idade média de cards abertos (dias)</option><option value="avg_current_status_days">Tempo médio na etapa atual (dias)</option><option value="avg_resolution_days">Tempo médio até conclusão (dias)</option><option value="created_vs_resolved">Cards criados × concluídos</option>{account.permissions.includes("view_financial") && <option value="cost_cents">Custo aprovado</option>}</select></Label>
           <Label title="Apresentação"><select disabled={widgetDraft.measure === "created_vs_resolved"} value={widgetDraft.chart} onChange={(e) => { const chart = e.target.value; setWidgetDraft({ ...widgetDraft, chart, measure: chart === "filter_results" ? "count" : widgetDraft.measure, group_by_secondary: chart === "matrix" ? (widgetDraft.group_by === "priority" ? "status" : "priority") : null }); }}><option value="bar">Barras</option><option value="line">Linha</option><option value="pie">Pizza</option><option value="metric">Lista</option><option value="matrix">Matriz 2D</option><option value="filter_results">Resultados (tabela)</option></select></Label>
-          {widgetDraft.chart === "filter_results" && <div className="dashboard-result-options"><strong>Colunas do resultado</strong><div>{[["key", "Chave"], ["summary", "Resumo"], ["status", "Etapa"], ["priority", "Prioridade"], ["assignee", "Responsável"], ["supplier", "Fornecedor"], ["sprint", "Sprint"], ["due", "Prazo"], ["created_at", "Criado em"], ["work_type", "Tipo"]].map(([key, label]) => <label key={key}><input type="checkbox" checked={widgetDraft.result_columns.includes(key)} onChange={(e) => setWidgetDraft({ ...widgetDraft, result_columns: e.target.checked ? [...widgetDraft.result_columns, key] : widgetDraft.result_columns.filter((item) => item !== key) })} />{label}</label>)}</div><Label title="Máximo de cards"><input type="number" min={1} max={100} value={widgetDraft.max_results} onChange={(e) => setWidgetDraft({ ...widgetDraft, max_results: Number(e.target.value) })} /></Label></div>}
+          {widgetDraft.chart === "filter_results" && <div className="dashboard-result-options"><strong>Colunas do resultado</strong><div>{[["key", "Chave"], ["summary", "Resumo"], ["status", "Etapa"], ["priority", "Prioridade"], ["assignee", "Responsável"], ["supplier", "Profissional"], ["sprint", "Sprint"], ["due", "Prazo"], ["created_at", "Criado em"], ["work_type", "Tipo"]].map(([key, label]) => <label key={key}><input type="checkbox" checked={widgetDraft.result_columns.includes(key)} onChange={(e) => setWidgetDraft({ ...widgetDraft, result_columns: e.target.checked ? [...widgetDraft.result_columns, key] : widgetDraft.result_columns.filter((item) => item !== key) })} />{label}</label>)}</div><Label title="Máximo de cards"><input type="number" min={1} max={100} value={widgetDraft.max_results} onChange={(e) => setWidgetDraft({ ...widgetDraft, max_results: Number(e.target.value) })} /></Label></div>}
           {account.permissions.includes("manage_planning") && <div className="share-role-options"><label><input type="checkbox" checked={widgetDraft.shared} onChange={(e) => setWidgetDraft({ ...widgetDraft, shared: e.target.checked, shared_roles: e.target.checked ? ["admin", "manager", "internal"] : [], shared_group_ids: e.target.checked ? widgetDraft.shared_group_ids : [] })} /> Compartilhar widget</label>{widgetDraft.shared && <><span>Perfis internos:</span>{(["admin", "manager", "internal"] as const).map((role) => <label key={role}><input type="checkbox" checked={widgetDraft.shared_roles.includes(role)} onChange={(e) => setWidgetDraft({ ...widgetDraft, shared_roles: e.target.checked ? [...widgetDraft.shared_roles, role] : widgetDraft.shared_roles.filter((item) => item !== role) })} />{{admin:"Administradores",manager:"Gestores",internal:"Equipe interna"}[role]}</label>)}{(shareGroups.data ?? []).length > 0 && <><span>Grupos internos:</span>{shareGroups.data?.map((group) => <label key={group.id}><input type="checkbox" checked={widgetDraft.shared_group_ids.includes(group.id)} onChange={(e) => setWidgetDraft({ ...widgetDraft, shared_group_ids: e.target.checked ? [...widgetDraft.shared_group_ids, group.id] : widgetDraft.shared_group_ids.filter((id) => id !== group.id) })} />{group.name}</label>)}</>}</>}</div>}
           <button className="primary" disabled={!widgetDraft.name.trim() || (widgetDraft.chart === "filter_results" && !widgetDraft.result_columns.length)} onClick={() => run(async () => { await api("/dashboard/widgets", "POST", { ...widgetDraft, dashboard_id: dashboardId }); setWidgetDraft({ name: "", dashboard_id: dashboardId ?? null, jql: "", group_by: "status", group_by_secondary: null, measure: "count", chart: "bar", result_columns: defaultResultColumns, max_results: 50, shared: false, shared_roles: [], shared_group_ids: [] }); setAddingWidget(false); })}>Salvar widget</button>
         </div>}
@@ -932,12 +951,12 @@ function Dashboard({ query, account, run }: { query: string; account: Account; r
       )}
       {d.by_supplier?.length > 0 && (
         <section className="panel">
-          <h3>Custos consolidados por fornecedor</h3>
+          <h3>Custos consolidados por profissional</h3>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Fornecedor</th>
+                  <th>Profissional</th>
                   <th>Custo aprovado</th>
                 </tr>
               </thead>
@@ -948,7 +967,7 @@ function Dashboard({ query, account, run }: { query: string; account: Account; r
                       <td>
                         {supplierNames.find(
                           (supplier) => supplier.id === row.supplier_id,
-                        )?.name ?? `Fornecedor #${row.supplier_id}`}
+                        )?.name ?? `Profissional #${row.supplier_id}`}
                       </td>
                       <td>{money(row.cost_cents)}</td>
                     </tr>
@@ -967,7 +986,7 @@ function Dashboard({ query, account, run }: { query: string; account: Account; r
 }
 
 type WidgetDatum = { name?: string; row?: string; column?: string; value?: number; created?: number; resolved?: number; [key: string]: string | number | undefined };
-const resultColumnLabels: Record<string, string> = { key: "Chave", summary: "Resumo", status: "Etapa", priority: "Prioridade", assignee: "Responsável", supplier: "Fornecedor", sprint: "Sprint", due: "Prazo", created_at: "Criado em", work_type: "Tipo" };
+const resultColumnLabels: Record<string, string> = { key: "Chave", summary: "Resumo", status: "Etapa", priority: "Prioridade", assignee: "Responsável", supplier: "Profissional", sprint: "Sprint", due: "Prazo", created_at: "Criado em", work_type: "Tipo" };
 function DashboardFilterResults({ data, columns, total }: { data: WidgetDatum[]; columns: string[]; total: number }) {
   return <div className="dashboard-results-wrap"><table className="dashboard-results"><caption className="sr-only">Cards correspondentes aos filtros do widget</caption><thead><tr>{columns.map((column) => <th scope="col" key={column}>{resultColumnLabels[column] ?? column}</th>)}</tr></thead><tbody>{data.map((row, index) => <tr key={String(row.key ?? index)}>{columns.map((column) => <td key={column}>{row[column] === undefined || row[column] === null || row[column] === "" ? "—" : String(row[column])}</td>)}</tr>)}</tbody></table><p className="dashboard-results-count">Mostrando {data.length} de {total} {total === 1 ? "card" : "cards"}</p></div>;
 }
@@ -980,19 +999,48 @@ function DashboardMatrix({ data, rowLabel, columnLabel }: { data: WidgetDatum[];
 function DashboardGadget({ widget, query, canDelete, canMoveUp, canMoveDown, moveUp, moveDown, remove }: { widget: DashboardWidget; query: string; canDelete: boolean; canMoveUp: boolean; canMoveDown: boolean; moveUp: () => void; moveDown: () => void; remove: () => void }) {
   const result = useQuery({ queryKey: ["dashboard-widget-data", widget.id, query], queryFn: () => api<{ name: string; measure: string; chart: string; data: WidgetDatum[]; result_columns?: string[]; max_results?: number; total?: number }>(`/dashboard/widgets/${widget.id}/data?${query}`) });
   const measureLabel = widget.measure === "cost_cents" ? "centavos" : widget.measure.endsWith("minutes") ? "minutos" : widget.measure === "avg_open_age_days" ? "dias (média de abertos)" : widget.measure === "avg_current_status_days" ? "dias (média na etapa atual)" : widget.measure === "avg_resolution_days" ? "dias (média até conclusão)" : widget.measure === "created_vs_resolved" ? "criados × concluídos" : "cards";
-  const groupLabel: Record<string, string> = { status: "Status", priority: "Prioridade", supplier: "Fornecedor", sprint: "Sprint", approval: "Aprovação", work_type: "Tipo de card", assignee: "Responsável", release: "Release", component: "Componente", parent: "Card pai", due_month: "Mês do prazo", created_month: "Mês de criação", resolved_month: "Mês de resolução", overdue: "Situação do prazo" };
+  const groupLabel: Record<string, string> = { status: "Status", priority: "Prioridade", supplier: "Profissional", sprint: "Sprint", approval: "Aprovação", work_type: "Tipo de card", assignee: "Responsável", release: "Release", component: "Componente", parent: "Card pai", due_month: "Mês do prazo", created_month: "Mês de criação", resolved_month: "Mês de resolução", overdue: "Situação do prazo" };
   return <article className="dashboard-gadget"><header><div><strong>{widget.name}</strong><small>{widget.chart === "filter_results" ? `Resultados · até ${widget.max_results} cards` : `${groupLabel[widget.group_by] ?? widget.group_by}${widget.group_by_secondary ? ` × ${groupLabel[widget.group_by_secondary] ?? widget.group_by_secondary}` : ""} · ${measureLabel}`}{widget.shared ? " · Compartilhado" : ""}</small>{widget.jql && <small title={widget.jql}>Filtro: <code>{widget.jql}</code></small>}</div><div className="dashboard-gadget-actions"><button type="button" aria-label={`Mover ${widget.name} para cima`} title="Mover para cima" disabled={!canMoveUp} onClick={moveUp}><ArrowUp size={15} /></button><button type="button" aria-label={`Mover ${widget.name} para baixo`} title="Mover para baixo" disabled={!canMoveDown} onClick={moveDown}><ArrowDown size={15} /></button>{canDelete && <button type="button" aria-label={`Excluir widget ${widget.name}`} onClick={remove}>×</button>}</div></header>
     {result.isPending ? <Empty>Carregando indicador…</Empty> : result.isError ? <p role="alert">{result.error.message}</p> : !result.data.data.length ? <Empty>Sem dados no recorte atual.</Empty> : widget.chart === "filter_results" ? <DashboardFilterResults data={result.data.data} columns={result.data.result_columns ?? widget.result_columns} total={result.data.total ?? result.data.data.length} /> : widget.chart === "matrix" ? <DashboardMatrix data={result.data.data} rowLabel={groupLabel[widget.group_by] ?? widget.group_by} columnLabel={groupLabel[widget.group_by_secondary ?? ""] ?? widget.group_by_secondary ?? "Dimensão"} /> : widget.chart === "metric" ? <ul className="gadget-list">{result.data.data.map((item) => <li key={item.name}><span>{item.name}</span><strong>{item.value}</strong></li>)}</ul> : <div className="gadget-chart"><ResponsiveContainer width="100%" height={230}>{widget.chart === "pie" ? <PieChart><Pie data={result.data.data} dataKey="value" nameKey="name" outerRadius={82} label>{result.data.data.map((entry, index) => <Cell key={entry.name} fill={dashboardColors[index % dashboardColors.length]} />)}</Pie><Tooltip /></PieChart> : widget.chart === "line" ? <LineChart data={result.data.data}><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis allowDecimals={widget.measure.startsWith("avg_")} /><Tooltip />{widget.measure === "created_vs_resolved" ? <><Legend /><Line type="monotone" dataKey="created" name="Criados" stroke="#2459bd" strokeWidth={3} dot /><Line type="monotone" dataKey="resolved" name="Concluídos" stroke="#367d68" strokeWidth={3} dot /></> : <Line type="monotone" dataKey="value" name={measureLabel} stroke="#2459bd" strokeWidth={3} dot />}</LineChart> : <BarChart data={result.data.data}><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis allowDecimals={widget.measure.startsWith("avg_")} /><Tooltip /><Bar dataKey="value" fill="#2459bd" radius={[5,5,0,0]} /></BarChart>}</ResponsiveContainer></div>}
   </article>;
 }
+function MonthlyReportExports({ financial, run }: { financial: boolean; run: Run }) {
+  const [month, setMonth] = useState(() => new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit",
+  }).format(new Date()));
+  const [includeFinancial, setIncludeFinancial] = useState(false);
+  const exportReport = (kind: "atividades" | "tecnico-mensal") => {
+    const params = new URLSearchParams({ month });
+    if (kind === "tecnico-mensal" && financial && includeFinancial) params.set("financial", "true");
+    void run(() => download(
+      `/reports/monthly/${kind}.html?${params}`,
+      `sprintfy-relatorio-${kind}-${month}.html`,
+    ));
+  };
+  return <section className="panel">
+    <h2>Relatórios mensais em HTML</h2>
+    <p>Os relatórios incluem cards concluídos do quadro ativo, com dados completos e horas aprovadas na competência escolhida.</p>
+    <div className="form-grid">
+      <Label title="Mês de referência"><input type="month" min="1900-01" max="2099-12" value={month} onChange={(event) => setMonth(event.target.value)} /></Label>
+      {financial && <label><input type="checkbox" checked={includeFinancial} onChange={(event) => setIncludeFinancial(event.target.checked)} /> Incluir faturamento no relatório técnico</label>}
+    </div>
+    <div className="actions">
+      <button type="button" disabled={!month} onClick={() => exportReport("atividades")}>Exportar relatório de atividades</button>
+      <button type="button" disabled={!month} onClick={() => exportReport("tecnico-mensal")}>Exportar relatório técnico mensal</button>
+    </div>
+  </section>;
+}
+
 function Reports({
   query,
   financial,
+  monthlyExport,
   run,
   onCompleteReport,
 }: {
   query: string;
   financial: boolean;
+  monthlyExport: boolean;
   run: Run;
   onCompleteReport?: () => void;
 }) {
@@ -1003,13 +1051,14 @@ function Reports({
   const reportQuery = params.toString();
   return (
     <>
+      {monthlyExport && <MonthlyReportExports financial={financial} run={run} />}
       <AgileReports />
       <PlanningReports />
       {onCompleteReport && (
         <section className="panel">
           <h2>Relatório completo</h2>
           <p>
-            Inclua todos os cards, fornecedores, sprints e períodos disponíveis.
+            Inclua todos os cards, profissionais, sprints e períodos disponíveis.
             Esta opção limpa os filtros de acompanhamento, de campos do card e
             da análise. A inclusão de custos continua sendo uma escolha na
             exportação.

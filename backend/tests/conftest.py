@@ -9,6 +9,15 @@ from app.main import app
 from app.models import Role, Permission, User, Supplier, Rate, KanbanColumn, Dashboard, Board, BoardMember
 from app.security import PERMISSIONS
 
+REPORT_CARD_FIELDS = {
+    "description": "Entrega técnica de teste",
+    "report_os": "OS 01",
+    "report_project": "Projeto de teste",
+    "report_service": "Serviço de teste",
+    "supplier_id": 1,
+}
+
+
 @pytest.fixture
 def clients(tmp_path, monkeypatch):
     # Retain Argon2 verification while making multi-user HTTP tests fast.

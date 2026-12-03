@@ -1,3 +1,4 @@
+from .conftest import REPORT_CARD_FIELDS
 from pypdf import PdfReader
 from io import BytesIO
 from concurrent.futures import ThreadPoolExecutor
@@ -9,7 +10,7 @@ P = "/api/v1"
 def create(clients, supplier=1):
     response = clients["admin"].post(
         P + "/tasks",
-        json={"title": "Teste de aceite", "supplier_id": supplier, "estimate_policy": "required"},
+        json={**REPORT_CARD_FIELDS, "title": "Teste de aceite", "supplier_id": supplier, "estimate_policy": "required"},
     )
     assert response.status_code == 201, response.text
     return response.json()
@@ -140,7 +141,7 @@ def test_horizontal_financial_exports_and_csrf(clients):
     assert response.status_code == 403
     client = clients["admin"]
     token = client.headers.pop("X-CSRF-Token")
-    assert client.post(P + "/tasks", json={"title": "CSRF"}).status_code == 403
+    assert client.post(P + "/tasks", json={**REPORT_CARD_FIELDS, "title": "CSRF"}).status_code == 403
     client.headers["X-CSRF-Token"] = token
     assert (
         clients["manager"]
@@ -276,6 +277,7 @@ def test_estimate_absent_optional_and_required_are_per_card(clients):
         response = clients["admin"].post(
             P + "/tasks",
             json={
+                **REPORT_CARD_FIELDS,
                 "title": "Estimativa " + policy,
                 "supplier_id": 1,
                 "estimate_policy": policy,
@@ -327,6 +329,60 @@ def test_estimate_absent_optional_and_required_are_per_card(clients):
 
 
 def test_default_card_has_no_estimate_field(clients):
-    response = clients["admin"].post(P + "/tasks", json={"title": "Sem estimativa"})
+    response = clients["admin"].post(P + "/tasks", json={**REPORT_CARD_FIELDS, "title": "Sem estimativa", "supplier_id": 1})
     assert response.status_code == 201
     assert response.json()["fields"] == []
+
+
+def test_monthly_html_uses_approved_cards_and_frozen_rates(clients):
+    import json
+    import re
+    from app.settings import local_today
+
+    admin = clients["admin"]
+    task = review(clients)
+    assert admin.post(P + "/suppliers/1/rates", json={"cents": 15000}).status_code == 201
+    assert decision(clients, task).status_code == 200
+    pending = review(clients)
+    month = local_today().strftime("%Y-%m")
+    params = {"month": month}
+    activity_url = P + "/reports/monthly/atividades.html"
+    technical_url = P + "/reports/monthly/tecnico-mensal.html"
+
+    def data(response):
+        assert response.status_code == 200, response.text[:300]
+        assert response.headers["Content-Disposition"].startswith("attachment;")
+        return json.loads(re.search(r'<script type="application/json" id="dados">(.*?)</script>', response.text, re.S)[1])
+
+    assert data(admin.get(activity_url, params=params))["ativs"] == []
+    completed = move(clients, get(clients, task), "done", resolution="Fixed")
+    assert completed.status_code == 200, completed.text
+    activities = data(admin.get(activity_url, params=params))
+    assert activities["kind"] == "atividades"
+    assert [row["id"] for row in activities["ativs"]] == [f"card-{task['id']}"]
+    row = activities["ativs"][0]
+    assert row["minutes"] == 480 and "costCents" not in row and "rateCents" not in row
+    assert (row["os"], row["projeto"], row["cat"]) == ("OS 01", "Projeto de teste", "Serviço de teste")
+    assert f"card-{pending['id']}" not in [item["id"] for item in activities["ativs"]]
+    technical = data(admin.get(technical_url, params={**params, "financial": "true"}))
+    assert technical["ativs"][0]["rateCents"] == 12000
+    assert technical["ativs"][0]["costCents"] == 96000
+    assert data(admin.get(technical_url, params=params))["financial"] is False
+    assert admin.get(activity_url, params={**params, "financial": "true"}).status_code == 403
+    assert clients["supplier"].get(activity_url, params=params).status_code == 403
+    assert clients["no_grant"].get(activity_url, params=params).status_code == 200
+    assert clients["no_grant"].get(technical_url, params={**params, "financial": "true"}).status_code == 403
+    assert data(admin.get(activity_url, params={"month": "2000-01"}))["ativs"] == []
+    other = admin.post(P + "/boards", json={"name": "Outro quadro do relatório"})
+    assert other.status_code == 201
+    assert data(admin.get(activity_url, params=params, headers={"X-Board-ID": str(other.json()["id"])}))["ativs"] == []
+
+
+def test_card_requires_monthly_reporting_fields(clients):
+    admin = clients["admin"]
+    for field in (*REPORT_CARD_FIELDS, "supplier_id"):
+        payload = {**REPORT_CARD_FIELDS, "title": "Card completo", "supplier_id": 1}
+        payload.pop(field)
+        response = admin.post(P + "/tasks", json=payload)
+        assert response.status_code == 422
+        assert f"body.{field}" in response.json()["detail"]["fields"]

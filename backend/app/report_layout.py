@@ -82,7 +82,7 @@ def event_label(action):
     return {
         "created": "Card criado",
         "edited": "Dados do card editados",
-        "assignment_changed": "Fornecedor alterado",
+        "assignment_changed": "Profissional alterado",
         "status_changed": "Etapa alterada",
         "hours_submitted": "Horas registradas",
         "hours_decided": "Horas avaliadas",

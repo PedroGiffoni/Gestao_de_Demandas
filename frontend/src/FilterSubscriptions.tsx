@@ -70,7 +70,7 @@ export function FilterSubscriptions({ run }: { run: Run }) {
           <Label title="Nome"><input maxLength={100} required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Ex.: Itens aguardando revisão" /></Label>
           <Label title="Periodicidade"><select value={draft.frequency} onChange={(event) => setDraft({ ...draft, frequency: event.target.value as Draft["frequency"] })}><option value="daily">Diária</option><option value="weekly">Semanal</option></select></Label>
           <Label title="Consulta avançada"><textarea required maxLength={1000} rows={3} value={draft.query} onChange={(event) => setDraft({ ...draft, query: event.target.value })} placeholder={'status = "review" AND due IS EMPTY'} /></Label>
-          <p className="muted">A consulta usa a sintaxe avançada disponível no quadro, como status, prioridade, fornecedor, sprint, prazo, etiquetas e campos personalizados. Cada conta mantém até 20 assinaturas.</p>
+          <p className="muted">A consulta usa a sintaxe avançada disponível no quadro, como status, prioridade, profissional, sprint, prazo, etiquetas e campos personalizados. Cada conta mantém até 20 assinaturas.</p>
           <div className="actions">
             <button className="primary" type="submit" disabled={!draft.name.trim() || !draft.query.trim() || (editing === null && (subscriptions.data?.length ?? 0) >= 20)}><Plus size={16} /> {editing === null ? "Criar assinatura" : "Salvar alterações"}</button>
             {editing !== null && <button type="button" onClick={reset}><X size={16} /> Cancelar edição</button>}

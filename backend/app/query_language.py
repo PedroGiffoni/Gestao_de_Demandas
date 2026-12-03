@@ -277,7 +277,7 @@ def _condition(piece, *, actor_user_id=None, actor_role=None, current_date=None)
         if field == "parent_id" and actor_role == "supplier":
             fail("Filtros de hierarquia estão disponíveis apenas para usuários internos.", 403, "FORBIDDEN")
         if field == "__watcher" and actor_role == "supplier":
-            fail("Filtros de observadores estão restritos ao próprio usuário fornecedor.", 403, "FORBIDDEN")
+            fail("Filtros de observadores estão restritos ao próprio usuário profissional.", 403, "FORBIDDEN")
         is_not_empty = bool(empty.group(2))
         if field in {"__release_id", "__component_id"}:
             exists = select(TaskRelease.id if field == "__release_id" else TaskComponent.id)
@@ -513,7 +513,7 @@ def _condition(piece, *, actor_user_id=None, actor_role=None, current_date=None)
                 user_ids.append(actor_user_id)
             else:
                 if actor_role == "supplier":
-                    fail("Fornecedores só podem pesquisar apontamentos da própria conta.", 403, "FORBIDDEN")
+                    fail("Profissionais só podem pesquisar apontamentos da própria conta.", 403, "FORBIDDEN")
                 user_ids.append(select(User.id).where(User.username == identity).scalar_subquery())
         matching_worklog = select(Hours.id).where(
             Hours.task_id == Task.id,
@@ -539,7 +539,7 @@ def _condition(piece, *, actor_user_id=None, actor_role=None, current_date=None)
                 user_ids.append(actor_user_id)
             else:
                 if actor_role == "supplier":
-                    fail("Fornecedores só podem pesquisar comentários da própria conta.", 403, "FORBIDDEN")
+                    fail("Profissionais só podem pesquisar comentários da própria conta.", 403, "FORBIDDEN")
                 user_ids.append(select(User.id).where(User.username == identity).scalar_subquery())
         matching_comment = select(Comment.id).where(
             Comment.task_id == Task.id,
@@ -588,7 +588,7 @@ def _condition(piece, *, actor_user_id=None, actor_role=None, current_date=None)
     if field == "__watcher" and actor_role == "supplier" and not re.fullmatch(
         r"(?i)currentUser\(\)", raw.strip()
     ):
-        fail("Fornecedores só podem filtrar os próprios observadores com currentUser().", 403, "FORBIDDEN")
+        fail("Profissionais só podem filtrar os próprios observadores com currentUser().", 403, "FORBIDDEN")
     if field in {"__text", "__comment"} and operator != "~":
         fail("Os campos text e comment aceitam apenas o operador ~.")
     linked = re.fullmatch(
@@ -625,7 +625,7 @@ def _condition(piece, *, actor_user_id=None, actor_role=None, current_date=None)
         if actor_role == "supplier" and not re.fullmatch(
             r"(?i)currentUser\(\)", updated_by.group("user").strip()
         ):
-            fail("Fornecedores só podem pesquisar atualizações feitas pela própria conta.", 403, "FORBIDDEN")
+            fail("Profissionais só podem pesquisar atualizações feitas pela própria conta.", 403, "FORBIDDEN")
         if field != "__issue_id" or operator not in {"IN", "NOT IN"}:
             fail("updatedBy() só pode ser usado com IN ou NOT IN no campo issue/id.")
         identity_raw = (updated_by.group("user") or "currentUser()").strip()

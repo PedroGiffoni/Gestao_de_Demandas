@@ -61,7 +61,7 @@ const roleNames: Record<string, string> = {
   admin: "Administrador",
   manager: "Gestor",
   internal: "Usuário interno",
-  supplier: "Fornecedor",
+  supplier: "Profissional",
 };
 function Navigation({
   account,
@@ -160,13 +160,6 @@ function Navigation({
     {
       to: "/profissionais",
       label: "Profissionais",
-      icon: UsersRound,
-      group: "Gestão",
-      visible: account.role === "admin",
-    },
-    {
-      to: "/fornecedores",
-      label: "Fornecedores",
       icon: UsersRound,
       group: "Gestão",
       visible: account.role !== "supplier",

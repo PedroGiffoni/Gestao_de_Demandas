@@ -1,3 +1,4 @@
+from .conftest import REPORT_CARD_FIELDS
 from datetime import datetime, timezone, timedelta
 from types import SimpleNamespace as NS
 from io import BytesIO
@@ -303,12 +304,12 @@ def test_analysis_applies_custom_filters_and_pagination(clients):
 def test_html_report_scope_escaping_filters_and_portable_assets(clients, tmp_path):
     task = (
         clients["admin"]
-        .post(P + "/tasks", json={"title": "<script>alert(1)</script> Relatório", "supplier_id": 1})
+        .post(P + "/tasks", json={**REPORT_CARD_FIELDS, "title": "<script>alert(1)</script> Relatório", "supplier_id": 1})
         .json()
     )
     other = (
         clients["admin"]
-        .post(P + "/tasks", json={"title": "SEGREDO OUTRO FORNECEDOR", "supplier_id": 2})
+        .post(P + "/tasks", json={**REPORT_CARD_FIELDS, "title": "SEGREDO OUTRO FORNECEDOR", "supplier_id": 2})
         .json()
     )
     supplier = clients["supplier"]

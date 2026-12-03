@@ -1,3 +1,4 @@
+from .conftest import REPORT_CARD_FIELDS
 from .test_acceptance import P, create, review, hours
 from .test_report_filters import schema
 from app.audit_trail import visible_details
@@ -63,6 +64,7 @@ def test_card_schema_values_and_comments_are_audited_without_hidden_leaks(client
         f"{P}/tasks/{task['id']}",
         json={
             "version": task["version"],
+            **REPORT_CARD_FIELDS,
             "title": "Título atualizado",
             "description": "Descrição revisada",
             "supplier_id": 1,
