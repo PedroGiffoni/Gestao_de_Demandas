@@ -2246,10 +2246,12 @@ summary {
 }
 
 /* O modo claro usa o mesmo degradê horizontal do cabeçalho do Farol Estratégico. */
-.institutional-header,
+.institutional-header {
+  background: linear-gradient(90deg,#053665 0%,#05549e 100%);
+}
 .desktop-sidebar,
 .mobile-navigation {
-  background: linear-gradient(90deg,#053665 0%,#05549e 100%);
+  background: #053665;
 }
 .dark .institutional-header { background: hsl(var(--header-background)); }
 .dark .desktop-sidebar,

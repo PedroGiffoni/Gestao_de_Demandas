@@ -96,20 +96,6 @@ function Navigation({
       visible: true,
     },
     {
-      to: "/os",
-      label: "O.S.",
-      icon: ClipboardCheck,
-      group: "Operação",
-      visible: account.role !== "supplier",
-    },
-    {
-      to: "/projetos",
-      label: "Projetos",
-      icon: Layers3,
-      group: "Operação",
-      visible: account.role !== "supplier",
-    },
-    {
       to: "/sprints",
       label: "Sprints",
       icon: CalendarRange,
@@ -166,11 +152,18 @@ function Navigation({
       visible: account.role !== "supplier",
     },
     {
-      to: "/aprovacoes",
-      label: "Aprovações de horas",
+      to: "/os",
+      label: "O.S.",
       icon: ClipboardCheck,
       group: "Gestão",
-      visible: account.permissions.includes("approve_hours"),
+      visible: account.role !== "supplier",
+    },
+    {
+      to: "/projetos",
+      label: "Projetos",
+      icon: Layers3,
+      group: "Gestão",
+      visible: account.role !== "supplier",
     },
     {
       to: "/profissionais",
@@ -178,6 +171,13 @@ function Navigation({
       icon: UsersRound,
       group: "Gestão",
       visible: account.role !== "supplier",
+    },
+    {
+      to: "/aprovacoes",
+      label: "Aprovações de horas",
+      icon: ClipboardCheck,
+      group: "Gestão",
+      visible: account.permissions.includes("approve_hours"),
     },
     {
       to: "/relatorios",
