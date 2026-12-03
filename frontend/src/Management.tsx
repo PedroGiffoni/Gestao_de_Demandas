@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { formatTimestamp } from "./types";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -495,7 +496,33 @@ export function Suppliers({
     </section>
   );
 }
-export function Administration({ run, adminId }: { run: Run; adminId?: number }) {
+function ProfessionalAccessFields({ professionals, boards, linked, activeBoardId }: {
+  professionals: Professional[];
+  boards: ManagedBoard[];
+  linked?: Professional;
+  activeBoardId: number;
+}) {
+  const eligible = linked ? [linked].filter((person) => person.active) : professionals.filter((person) => person.active && !person.user_id);
+  return <>
+    <div className="form-grid">
+      <Label title="Cadastro profissional">
+        <select name="professional_id" required defaultValue={linked?.active ? linked.id : ""}>
+          <option value="">Selecione um profissional ativo</option>
+          {eligible.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+        </select>
+      </Label>
+      <Label title="Quadro para acesso">
+        <select name="board_id" required defaultValue={boards.some((board) => board.id === activeBoardId) ? activeBoardId : ""}>
+          <option value="">Selecione um quadro ativo</option>
+          {boards.map((board) => <option key={board.id} value={board.id}>{board.name}</option>)}
+        </select>
+      </Label>
+    </div>
+    {eligible.length === 0 && <p className="muted">Cadastre ou ative um profissional em <Link to="/profissionais">Profissionais</Link> para liberar o acesso.</p>}
+  </>;
+}
+
+export function Administration({ run, adminId, activeBoardId }: { run: Run; adminId?: number; activeBoardId: number }) {
   const users = useQuery({
     queryKey: ["users"],
     queryFn: () => api<any[]>("/users"),
@@ -506,6 +533,11 @@ export function Administration({ run, adminId }: { run: Run; adminId?: number })
   });
   const groups = useQuery({ queryKey: ["user-groups"], queryFn: () => api<any[]>("/user-groups") });
   const [role, setRole] = useState("supplier");
+  const professionals = useQuery({ queryKey: ["professionals"], queryFn: () => api<Professional[]>("/professionals"), enabled: adminId !== undefined });
+  const boards = useQuery({ queryKey: ["boards"], queryFn: () => api<ManagedBoard[]>("/boards"), enabled: adminId !== undefined });
+  const activeBoards = (boards.data ?? []).filter((board) => board.active);
+  const [accessUser, setAccessUser] = useState<ManagedUser | null>(null);
+  const linkedProfessional = (userId: number) => professionals.data?.find((person) => person.user_id === userId);
   const usesAlphanumericPassword = role === "supplier" || role === "manager";
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<any>(null);
@@ -520,9 +552,14 @@ export function Administration({ run, adminId }: { run: Run; adminId?: number })
       if (editing) await api(`/users/${editing.id}/grants`, "PUT", selected);
       else
         await api("/users", "POST", {
-          ...values,
+          username: values.username,
+          password: values.password,
           role,
           grants: role === "supplier" ? [] : selected,
+          ...(role === "supplier" && {
+            professional_id: Number(values.professional_id),
+            board_id: Number(values.board_id),
+          }),
         });
       setEditing(null);
       setSelected([]);
@@ -585,6 +622,8 @@ export function Administration({ run, adminId }: { run: Run; adminId?: number })
             </Label>
           </div>
         )}
+        {!editing && role === "supplier" && adminId !== undefined && professionals.data && boards.data &&
+          <ProfessionalAccessFields professionals={professionals.data} boards={activeBoards} activeBoardId={activeBoardId} />}
         {(editing || role !== "supplier") && (
           <fieldset>
             <legend>Permissões explícitas</legend>
@@ -607,7 +646,7 @@ export function Administration({ run, adminId }: { run: Run; adminId?: number })
             </div>
           </fieldset>
         )}
-        <button className="primary">
+        <button className="primary" disabled={!editing && role === "supplier" && (!professionals.data || !boards.data)}>
           {editing ? "Salvar permissões" : "Criar usuário"}
         </button>
         {editing && (
@@ -616,6 +655,24 @@ export function Administration({ run, adminId }: { run: Run; adminId?: number })
           </button>
         )}
       </form>
+      {accessUser && professionals.data && boards.data && <form key={accessUser.id} className="inline-form" onSubmit={(event) => {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        run(async () => {
+          await api(`/users/${accessUser.id}/professional-access`, "PUT", {
+            professional_id: Number(values.get("professional_id")),
+            board_id: Number(values.get("board_id")),
+          });
+          setAccessUser(null);
+        });
+      }}>
+        <h3>Vincular acesso de {accessUser.username}</h3>
+        <ProfessionalAccessFields professionals={professionals.data} boards={activeBoards} linked={linkedProfessional(accessUser.id)} activeBoardId={activeBoardId} />
+        <div className="actions">
+          <button className="primary" type="submit">Liberar acesso</button>
+          <button type="button" onClick={() => setAccessUser(null)}>Cancelar</button>
+        </div>
+      </form>}
       <div className="table-wrap">
         <table>
           <thead>
@@ -632,7 +689,14 @@ export function Administration({ run, adminId }: { run: Run; adminId?: number })
                 <td>
                   #{user.id} {user.username}
                 </td>
-                <td>{roleLabels[user.role] ?? user.role}</td>
+                <td>
+                  {roleLabels[user.role] ?? user.role}
+                  {user.role === "supplier" && professionals.data && boards.data && <div className="muted">
+                    {linkedProfessional(user.id)?.active
+                      ? activeBoards.some((board) => board.members.some((member) => member.id === user.id)) ? "Acesso liberado" : "Sem quadro ativo"
+                      : "Sem profissional ativo vinculado"}
+                  </div>}
+                </td>
                 <td>
                   {user.grants.join(", ") || "Nenhuma concessão adicional"}
                 </td>
@@ -647,6 +711,8 @@ export function Administration({ run, adminId }: { run: Run; adminId?: number })
                       Configurar acesso
                     </button>
                   )}
+                  {adminId !== undefined && user.role === "supplier" &&
+                    <button type="button" onClick={() => setAccessUser(user)}>Vincular acesso</button>}
                   {adminId !== undefined && adminId !== user.id && <button type="button" onClick={() => {
                     if (window.confirm(`Restaurar o usuário e a senha iniciais de ${user.username}? As sessões dessa conta serão encerradas.`)) {
                       run(() => api(`/users/${user.id}/reset-access`, "POST"));

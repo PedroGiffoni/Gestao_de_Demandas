@@ -71,6 +71,13 @@ class UserInput(Input):
     password: str = Field(min_length=8, max_length=256)
     role: str
     grants: list[str] = []
+    professional_id: StrictInt | None = Field(default=None, gt=0)
+    board_id: StrictInt | None = Field(default=None, gt=0)
+
+
+class ProfessionalAccessInput(Input):
+    professional_id: StrictInt = Field(gt=0)
+    board_id: StrictInt = Field(gt=0)
 
 
 class CredentialsInput(Input):

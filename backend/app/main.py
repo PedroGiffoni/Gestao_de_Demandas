@@ -98,6 +98,7 @@ from .schemas import (
     BoardInput,
     UserProfileInput,
     CredentialsInput,
+    ProfessionalAccessInput,
     UserInput,
     SupplierInput,
     ProfessionalInput,
@@ -461,8 +462,10 @@ def login(data: Login, request: Request, response: Response, db=Depends(get_db))
         fail("Credenciais inválidas.", 401, "INVALID_CREDENTIALS")
     if user.role == "supplier":
         professional = supplier_for(db, user)
-        if not professional or not professional.active or not list_visible_boards(db, user):
-            fail("Acesso de profissional indisponível.", 403, "PROFESSIONAL_ACCESS_DENIED")
+        if not professional or not professional.active:
+            fail("Peça ao administrador para vincular sua conta a um profissional ativo.", 403, "PROFESSIONAL_ACCESS_DENIED")
+        if not list_visible_boards(db, user):
+            fail("Peça ao administrador para liberar seu acesso a um quadro ativo.", 403, "BOARD_ACCESS_DENIED")
     failures.pop(key, None)
     token, csrf = secrets.token_urlsafe(48), secrets.token_urlsafe(32)
     db.add(
@@ -815,6 +818,37 @@ def replace_user_group_members(
     return {"ok": True, "group_id": identity, "user_ids": data.user_ids}
 
 
+def activate_professional_access(db, actor, account, professional_id, board_id):
+    if account.role != "supplier" or not account.active:
+        fail("Selecione uma conta de profissional ativa.")
+    professional = db.get(Supplier, professional_id, with_for_update=True)
+    board = db.get(Board, board_id, with_for_update=True)
+    if not professional or not professional.active:
+        fail("Selecione um profissional ativo.")
+    if not board or not board.active:
+        fail("Selecione um quadro ativo.")
+    if professional.user_id not in (None, account.id):
+        fail("O profissional já está vinculado a outra conta.", 409)
+    linked = supplier_for(db, account)
+    if linked and linked.id != professional.id:
+        fail("A conta já está vinculada a outro profissional.", 409)
+    professional.user_id = account.id
+    if not db.get(BoardMember, (board.id, account.id)):
+        db.add(BoardMember(board_id=board.id, user_id=account.id, granted_by=actor.id))
+    audit(db, actor, "user", account.id, "professional_access_enabled", professional_id=professional.id, board_id=board.id)
+
+
+@app.put(PREFIX + "/users/{identity}/professional-access")
+def configure_professional_access(identity: int, data: ProfessionalAccessInput, user=Depends(current_user), db=Depends(get_db)):
+    require_admin(user)
+    account = db.get(User, identity, with_for_update=True)
+    if not account:
+        fail("Usuário não encontrado.", 404)
+    activate_professional_access(db, user, account, data.professional_id, data.board_id)
+    db.commit()
+    return {"ok": True}
+
+
 @app.post(PREFIX + "/users", status_code=201)
 def create_user(data: UserInput, user=Depends(current_user), db=Depends(get_db)):
     require(user, "manage_users")
@@ -826,6 +860,9 @@ def create_user(data: UserInput, user=Depends(current_user), db=Depends(get_db))
         fail("Somente administrador pode atribuir acessos válidos.", 403)
     if data.role == "supplier" and data.grants:
         fail("Profissional não pode receber permissões internas.")
+    has_professional_access = data.professional_id is not None or data.board_id is not None
+    if has_professional_access and (data.role != "supplier" or not data.professional_id or not data.board_id):
+        fail("Para liberar o acesso profissional, selecione um profissional e um quadro.")
     validate_account_password(data.role, data.password)
     ensure_username_available(db, data.username)
     password_hash = hasher.hash(data.password)
@@ -840,6 +877,8 @@ def create_user(data: UserInput, user=Depends(current_user), db=Depends(get_db))
     db.add(row)
     try:
         db.flush()
+        if has_professional_access:
+            activate_professional_access(db, user, row, data.professional_id, data.board_id)
         audit(db, user, "user", row.id, "created", role=row.role, grants=row.grants)
         db.commit()
     except IntegrityError:

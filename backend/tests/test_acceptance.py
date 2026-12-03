@@ -74,6 +74,39 @@ def test_initial_password_policy_for_new_accounts(clients):
         assert admin.post(path, json={**account, "password": "abcd1234"}).status_code == 201
 
 
+def test_admin_can_create_or_activate_professional_access(clients):
+    admin = clients["admin"]
+    account_path = P + "/users"
+    login_path = P + "/auth/login"
+    catalogue = {
+        "name": "Pessoa de teste", "email": "teste@example.com", "function": "Dev",
+        "seniority": "Pleno", "rate_cents": 10000, "active": True,
+    }
+    for existing in (False, True):
+        professional = admin.post(P + "/professionals", json={
+            **catalogue, "email": f"teste-{existing}@example.com",
+        })
+        assert professional.status_code == 201, professional.text
+        credentials = {"username": f"novo-profissional-{existing}", "password": "Presente8"}
+        access = {"professional_id": professional.json()["id"], "board_id": 1}
+        account = admin.post(account_path, json={
+            **credentials, "role": "supplier", **({} if existing else access),
+        })
+        assert account.status_code == 201, account.text
+        if existing:
+            pending = clients["other"].post(login_path, json=credentials)
+            assert pending.status_code == 403
+            assert pending.json()["detail"]["code"] == "PROFESSIONAL_ACCESS_DENIED"
+            url = f"{account_path}/{account.json()['id']}/professional-access"
+            assert clients["manager"].put(url, json=access).status_code == 403
+            assert admin.put(url, json={**access, "professional_id": 1}).status_code == 409
+            assert admin.put(url, json=access).status_code == 200
+            assert admin.put(url, json=access).status_code == 200
+        signed_in = clients["other"].post(login_path, json=credentials)
+        assert signed_in.status_code == 200, signed_in.text
+        assert signed_in.json()["active_board_id"] == 1
+
+
 def test_professional_creates_own_subtask_and_logs_hours_independently(clients):
     professional = clients["supplier"]
     parent = create(clients)
