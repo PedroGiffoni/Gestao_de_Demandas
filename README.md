@@ -2,6 +2,8 @@
 
 # Sprintfy
 
+<img src="frontend/public/marca/sprintfy.jpg" alt="Logo oficial da Sprintfy" width="280" />
+
 ### Do backlog à entrega. Cada etapa visível, cada decisão registrada.
 
 **Demandas · Scrum · Kanban · Profissionais · Horas · Análises**

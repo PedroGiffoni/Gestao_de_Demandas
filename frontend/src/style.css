@@ -1542,6 +1542,26 @@ summary {
 .muted {
   color: hsl(var(--muted-foreground));
 }
+.sprintfy-logo {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+  isolation: isolate;
+  background: hsl(var(--card));
+}
+.sprintfy-logo-on-color {
+  border-radius: 4px;
+}
+.sprintfy-logo img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  mix-blend-mode: multiply;
+}
+.dark .sprintfy-logo img {
+  filter: grayscale(1) invert(1) brightness(1.65) contrast(1.1);
+  mix-blend-mode: screen;
+}
 .institutional-footer {
   min-height: 88px;
   padding: 16px 32px;

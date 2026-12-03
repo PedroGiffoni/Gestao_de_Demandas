@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import type { Account } from "./types";
 import { useTheme } from "./useTheme";
+import { SprintfyLogo } from "./SprintfyLogo";
 import { api, uploadImage } from "./api";
 import { pushEndpointDigest, vapidKeyToUint8Array } from "./push";
 
@@ -525,7 +526,7 @@ export function AppShell({
             />
           </NavLink>
           <div className="header-product">
-            <strong>Sprintfy</strong>
+            <strong><SprintfyLogo width={112} onColor /></strong>
             <span>Sebrae Ceará</span>
           </div>
         </div>
@@ -684,7 +685,7 @@ export function AppShell({
               height="50"
             />
             <span>
-              Sprintfy<small>Sebrae Ceará</small>
+              <SprintfyLogo width={104} /><small>Sebrae Ceará</small>
             </span>
           </div>
           <span>Versão 1.0</span>
