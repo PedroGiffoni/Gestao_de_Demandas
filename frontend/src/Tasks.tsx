@@ -605,7 +605,10 @@ function DraggableTask({
           <span className="rejection">Corrigir horas</span>
         )}
       </div>
-      <small>{task.due ? "Prazo " + task.due : "Sem prazo"}</small>
+      <footer className="kanban-card-footer">
+        <small>{task.due ? "Prazo " + task.due : "Sem prazo"}</small>
+        {task.responsible_photo_url && <img className="kanban-responsible-photo" src={task.responsible_photo_url} alt="Foto do responsável pela atividade" loading="lazy" />}
+      </footer>
     </article>
   );
 }

@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
@@ -288,6 +289,7 @@ export function AppShell({
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const queryClient = useQueryClient();
   const [profileDraft, setProfileDraft] = useState({ display_name: "", contact_email: "", contact_phone: "" });
   const [profileError, setProfileError] = useState("");
   const [profileSaved, setProfileSaved] = useState(false);
@@ -387,7 +389,30 @@ export function AppShell({
       setNotificationPreferencesError(error instanceof Error ? error.message : "Não foi possível salvar as preferências.");
     }
   };
+  const [credentialNotice, setCredentialNotice] = useState<{ message: string; error?: boolean }>();
+  const changeCredentials = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    setProfileBusy(true);
+    setCredentialNotice(undefined);
+    try {
+      const saved = await api<UserProfile>("/me/credentials", "PUT", {
+        username: values.get("username"),
+        current_password: values.get("current_password"),
+        new_password: values.get("new_password") || null,
+      });
+      form.reset();
+      setProfile(saved);
+      setCredentialNotice({ message: "Dados de acesso atualizados." });
+    } catch (error) {
+      setCredentialNotice({ message: error instanceof Error ? error.message : "Falha ao atualizar o acesso.", error: true });
+    } finally {
+      setProfileBusy(false);
+    }
+  };
   const openProfile = () => {
+    setCredentialNotice(undefined);
     setProfileDraft({
       display_name: profile?.display_name ?? "",
       contact_email: profile?.contact_email ?? "",
@@ -437,6 +462,7 @@ export function AppShell({
       setProfile(saved);
       setProfileDraft({ display_name: saved.display_name, contact_email: saved.contact_email, contact_phone: saved.contact_phone });
       setProfileSaved(true);
+      void queryClient.invalidateQueries({ queryKey: ["board"] });
     } catch (error) {
       setProfileError(error instanceof Error ? error.message : "Não foi possível atualizar a foto.");
     } finally {
@@ -451,6 +477,7 @@ export function AppShell({
       const saved = await api<UserProfile>("/me/profile/photo", "DELETE");
       setProfile(saved);
       setProfileSaved(true);
+      void queryClient.invalidateQueries({ queryKey: ["board"] });
     } catch (error) {
       setProfileError(error instanceof Error ? error.message : "Não foi possível remover a foto.");
     } finally {
@@ -561,17 +588,17 @@ export function AppShell({
           </button>
           <div className="profile-menu-container" ref={profileMenu}>
             <button className="header-account-trigger" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen((open) => !open)}>
-              {profile?.photo_url ? <img className="avatar-photo" src={profile.photo_url} alt="" /> : <span className="avatar">{(profile?.display_name || account.username).slice(0, 2).toUpperCase()}</span>}
+              {profile?.photo_url ? <img className="avatar-photo" src={profile.photo_url} alt="" /> : <span className="avatar">{(profile?.display_name || profile?.username || account.username).slice(0, 2).toUpperCase()}</span>}
               <span className="header-account-text">
-                <strong>{profile?.display_name || account.username}</strong>
+                <strong>{profile?.display_name || profile?.username || account.username}</strong>
                 <small>{profile?.contact_email || roleNames[account.role]}</small>
               </span>
               <ChevronDown size={16} aria-hidden="true" />
             </button>
             {profileMenuOpen && <div className="profile-dropdown" role="menu" aria-label="Menu do perfil">
               <div className="profile-dropdown-head">
-                {profile?.photo_url ? <img className="avatar-photo" src={profile.photo_url} alt="" /> : <span className="avatar">{(profile?.display_name || account.username).slice(0, 2).toUpperCase()}</span>}
-                <div><strong>{profile?.display_name || account.username}</strong><small>{profile?.contact_email || roleNames[account.role]}</small></div>
+                {profile?.photo_url ? <img className="avatar-photo" src={profile.photo_url} alt="" /> : <span className="avatar">{(profile?.display_name || profile?.username || account.username).slice(0, 2).toUpperCase()}</span>}
+                <div><strong>{profile?.display_name || profile?.username || account.username}</strong><small>{profile?.contact_email || roleNames[account.role]}</small></div>
               </div>
               <button role="menuitem" onClick={openProfile}><UserRound size={18} aria-hidden="true" /> Perfil e contatos</button>
               <button role="menuitem" onClick={openConfiguration}><Settings2 size={18} aria-hidden="true" /> Opções de configuração</button>
@@ -617,8 +644,8 @@ export function AppShell({
             <button type="button" className="header-icon" aria-label="Fechar perfil" onClick={() => setProfileOpen(false)}><X size={20} aria-hidden="true" /></button>
           </header>
           <section className="profile-photo-editor" aria-label="Foto de perfil">
-            {profile?.photo_url ? <img className="profile-photo-preview" src={profile.photo_url} alt="Foto de perfil atual" /> : <span className="profile-photo-preview profile-photo-placeholder">{(profile?.display_name || account.username).slice(0, 2).toUpperCase()}</span>}
-            <div><strong>{profile?.display_name || account.username}</strong><small>JPG, PNG ou WebP · até 2 MiB</small><div className="profile-photo-actions">
+            {profile?.photo_url ? <img className="profile-photo-preview" src={profile.photo_url} alt="Foto de perfil atual" /> : <span className="profile-photo-preview profile-photo-placeholder">{(profile?.display_name || profile?.username || account.username).slice(0, 2).toUpperCase()}</span>}
+            <div><strong>{profile?.display_name || profile?.username || account.username}</strong><small>JPG, PNG ou WebP · até 2 MiB</small><div className="profile-photo-actions">
               <button type="button" onClick={() => photoInput.current?.click()} disabled={profileBusy}><Camera size={16} aria-hidden="true" /> Nova foto</button>
               {profile?.photo_url && <button type="button" className="quiet-button" onClick={() => void removeProfilePhoto()} disabled={profileBusy}>Remover foto</button>}
             </div></div>
@@ -633,6 +660,17 @@ export function AppShell({
           {profileSaved && <p className="success-message" role="status">Perfil atualizado.</p>}
           <footer className="profile-dialog-actions"><button type="button" className="quiet-button" onClick={() => setProfileOpen(false)}>Fechar</button><button type="submit" className="primary" disabled={profileBusy}>{profileBusy ? "Salvando…" : "Salvar perfil"}</button></footer>
         </form>
+        {profileOpen && <details className="profile-access card-disclosure">
+          <summary>Alterar usuário ou senha</summary>
+          <form key={profile?.username ?? account.username} onSubmit={changeCredentials}>
+            <label className="field-label">Usuário<input name="username" defaultValue={profile?.username ?? account.username} autoComplete="username" minLength={3} maxLength={120} required /></label>
+            <label className="field-label">Senha atual<input name="current_password" type="password" autoComplete="current-password" maxLength={256} required /></label>
+            <label className="field-label">Nova senha (opcional)<input name="new_password" type="password" autoComplete="new-password" minLength={8} maxLength={256} pattern={account.role === "supplier" || account.role === "manager" ? "(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+" : undefined} /></label>
+            <small>Mínimo de 8 caracteres{account.role === "supplier" || account.role === "manager" ? ", com letras e números" : ""}.</small>
+            <button type="submit" className="primary" disabled={profileBusy}>Salvar dados de acesso</button>
+          </form>
+          {credentialNotice && <p className={credentialNotice.error ? "rejection" : "success-message"} role={credentialNotice.error ? "alert" : "status"}>{credentialNotice.message}</p>}
+        </details>}
       </dialog>
       <aside className="desktop-sidebar">
         <div className="sidebar-heading">

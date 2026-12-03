@@ -2376,3 +2376,9 @@ summary {
   border-radius: 8px;
   background: white;
 }
+
+.profile-access { margin: 0 24px 24px; }
+.profile-access form { gap: 12px; padding: 0 14px 14px; }
+.profile-access > p { padding: 0 14px 14px; }
+.kanban-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kanban-responsible-photo { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }

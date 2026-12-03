@@ -14,7 +14,7 @@ from fastapi import FastAPI, Depends, Request, Response, Query, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session as ORMSession
 from sqlalchemy.orm.exc import StaleDataError
@@ -97,6 +97,7 @@ from .schemas import (
     Login,
     BoardInput,
     UserProfileInput,
+    CredentialsInput,
     UserInput,
     SupplierInput,
     ProfessionalInput,
@@ -145,6 +146,7 @@ from .services import (
     scoped_tasks,
     get_task,
     task_payload,
+    responsible_photo_query,
     set_supplier,
     set_internal_assignee,
     assignment,
@@ -324,7 +326,9 @@ async def request_security(request: Request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "same-origin"
-    response.headers["Cache-Control"] = "no-store"
+    cache_control = response.headers.get("Cache-Control", "")
+    if "no-store" not in cache_control:
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -548,6 +552,66 @@ def update_my_profile(
     return profile_payload(user)
 
 
+def validate_account_password(role, password):
+    if role in {"supplier", "manager"} and not re.fullmatch(
+        r"(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{8,256}", password
+    ):
+        fail("Use pelo menos 8 caracteres, com letras e números.")
+
+
+def ensure_username_available(db, username, identity=None):
+    query = select(User.id).where(or_(User.username == username, User.initial_username == username))
+    if identity is not None:
+        query = query.where(User.id != identity)
+    if db.scalar(query.limit(1)) is not None:
+        fail("Este nome de usuário já está em uso ou reservado.", 409)
+
+
+@app.put(PREFIX + "/me/credentials")
+def update_my_credentials(
+    data: CredentialsInput, request: Request, user=Depends(current_user), db=Depends(get_db)
+):
+    db.refresh(user, with_for_update=True)
+    try:
+        valid = hasher.verify(user.password_hash, data.current_password)
+    except (VerificationError, InvalidHashError):
+        valid = False
+    if not valid:
+        fail("Senha atual incorreta.")
+    ensure_username_available(db, data.username, user.id)
+    if data.new_password is not None:
+        validate_account_password(user.role, data.new_password)
+    user.initial_username = user.initial_username or user.username
+    user.initial_password_hash = user.initial_password_hash or user.password_hash
+    user.username = data.username
+    if data.new_password is not None:
+        user.password_hash = hasher.hash(data.new_password)
+    db.execute(delete(Session).where(
+        Session.user_id == user.id, Session.token_hash != request.state.session.token_hash
+    ))
+    audit(db, user, "user", user.id, "credentials_updated")
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        fail("Este nome de usuário já está em uso.", 409)
+    return profile_payload(user)
+
+
+@app.get(PREFIX + "/tasks/{identity}/responsible-photo")
+def get_responsible_photo(identity: int, user=Depends(current_user), db=Depends(get_db)):
+    task = get_task(db, user, identity)
+    row = db.execute(responsible_photo_query(task).with_only_columns(
+        User.profile_photo, User.profile_photo_type
+    )).one_or_none()
+    if not row or not row.profile_photo or not row.profile_photo_type:
+        fail("Foto de perfil não encontrada.", 404, "NOT_FOUND")
+    return Response(
+        content=row.profile_photo, media_type=row.profile_photo_type,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
 @app.get(PREFIX + "/me/profile/photo")
 def get_my_profile_photo(user=Depends(current_user)):
     if not user.profile_photo or not user.profile_photo_type:
@@ -572,8 +636,10 @@ async def update_my_profile_photo(
         "image/webp": lambda body: body.startswith(b"RIFF") and body[8:12] == b"WEBP",
     }
     body = await request.body()
-    if not body or len(body) > 2 * 1024 * 1024:
-        fail("A foto deve ter até 2 MiB.")
+    if len(body) > 2 * 1024 * 1024:
+        fail("A foto deve ter até 2 MiB.", 413)
+    if not body:
+        fail("Selecione uma foto de perfil.")
     validator = allowed_types.get(content_type)
     if not validator or not validator(body):
         fail("Envie uma imagem JPG, PNG ou WebP válida.")
@@ -760,22 +826,47 @@ def create_user(data: UserInput, user=Depends(current_user), db=Depends(get_db))
         fail("Somente administrador pode atribuir acessos válidos.", 403)
     if data.role == "supplier" and data.grants:
         fail("Profissional não pode receber permissões internas.")
-    if data.role in {"supplier", "manager"}:
-        if not re.fullmatch(r"(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{8,256}", data.password):
-            fail("Use pelo menos 8 caracteres, com letras e números.")
-    elif len(data.password) < 12:
-        fail("Use pelo menos 12 caracteres para este perfil.")
+    validate_account_password(data.role, data.password)
+    ensure_username_available(db, data.username)
+    password_hash = hasher.hash(data.password)
     row = User(
         username=data.username,
-        password_hash=hasher.hash(data.password),
+        password_hash=password_hash,
+        initial_username=data.username,
+        initial_password_hash=password_hash,
         role=data.role,
         grants=data.grants,
     )
     db.add(row)
-    db.flush()
-    audit(db, user, "user", row.id, "created", role=row.role, grants=row.grants)
-    db.commit()
+    try:
+        db.flush()
+        audit(db, user, "user", row.id, "created", role=row.role, grants=row.grants)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        fail("Este nome de usuário já está em uso.", 409)
     return {"id": row.id}
+
+
+@app.post(PREFIX + "/users/{identity}/reset-access")
+def reset_user_access(identity: int, user=Depends(current_user), db=Depends(get_db)):
+    if user.role != "admin" or identity == user.id:
+        fail("Somente um administrador pode restaurar o acesso de outra conta.", 403)
+    row = db.get(User, identity, with_for_update=True)
+    if not row:
+        fail("Usuário não encontrado.", 404)
+    if row.initial_username and row.initial_password_hash:
+        ensure_username_available(db, row.initial_username, row.id)
+        row.username = row.initial_username
+        row.password_hash = row.initial_password_hash
+    db.execute(delete(Session).where(Session.user_id == row.id))
+    audit(db, user, "user", row.id, "access_reset")
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        fail("O nome de usuário inicial está em uso.", 409)
+    return {"id": row.id, "username": row.username}
 
 
 @app.put(PREFIX + "/users/{identity}/grants")

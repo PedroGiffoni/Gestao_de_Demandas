@@ -73,6 +73,12 @@ class UserInput(Input):
     grants: list[str] = []
 
 
+class CredentialsInput(Input):
+    username: str = Field(min_length=3, max_length=120)
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str | None = Field(default=None, min_length=8, max_length=256)
+
+
 class SupplierInput(Input):
     name: str = Field(min_length=1, max_length=160)
     function: str = Field(min_length=1, max_length=160)

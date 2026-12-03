@@ -1,3 +1,6 @@
+from .conftest import REPORT_CARD_FIELDS
+
+
 P = "/api/v1"
 
 
@@ -68,3 +71,34 @@ def test_profile_photo_rejects_wrong_signature_and_oversized_upload(clients):
         headers={"Content-Type": "image/png"},
     )
     assert oversized.status_code == 413
+
+
+def test_credential_change_and_admin_restoration(clients):
+    manager = clients["manager"]
+    admin = clients["admin"]
+    identity = manager.get(P + "/auth/me").json()["id"]
+    original = "TestPassword!2026"
+    update = {"username": "gestor-atualizado", "new_password": "Gestor99"}
+    path = P + "/me/credentials"
+    assert manager.put(path, json={**update, "current_password": "wrong"}).status_code == 422
+    assert manager.put(path, json={**update, "current_password": original}).status_code == 200
+    assert manager.get(P + "/auth/me").json()["username"] == update["username"]
+    assert admin.post(P + "/users", json={"username": "manager", "password": "Outra123", "role": "manager"}).status_code == 409
+    reset = f"{P}/users/{identity}/reset-access"
+    assert clients["no_grant"].post(reset).status_code == 403
+    assert admin.post(reset).json()["username"] == "manager"
+    assert manager.get(P + "/auth/me").status_code == 401
+    assert manager.post(P + "/auth/login", json={"username": "manager", "password": original}).status_code == 200
+
+
+def test_card_photo_is_only_served_to_users_with_card_access(clients):
+    png = b"\x89PNG\r\n\x1a\n" + b"profile-image-test"
+    supplier = clients["supplier"]
+    assert supplier.put(P + "/me/profile/photo", content=png, headers={"Content-Type": "image/png"}).status_code == 200
+    created = clients["admin"].post(P + "/tasks", json={**REPORT_CARD_FIELDS, "title": "Card com foto"})
+    assert created.status_code == 201, created.text
+    url = created.json()["responsible_photo_url"]
+    assert supplier.get(url).content == png
+    assert clients["other"].get(url).status_code == 404
+    assert supplier.delete(P + "/me/profile/photo").status_code == 200
+    assert clients["admin"].get(url).status_code == 404

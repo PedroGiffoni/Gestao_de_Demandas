@@ -199,6 +199,12 @@ def cost_cents(db, task, sprint_id=None):
     )
 
 
+def responsible_photo_query(task):
+    if task.supplier_id is not None:
+        return select(User).join(Supplier, Supplier.user_id == User.id).where(Supplier.id == task.supplier_id)
+    return select(User).where(User.id == task.assignee_user_id)
+
+
 def task_payload(db, user, task):
     result = {
         key: getattr(task, key)
@@ -236,6 +242,13 @@ def task_payload(db, user, task):
             result["parent_id"] = None
     if user.role != "supplier":
         result["assignee_user_id"] = task.assignee_user_id
+    if task.supplier_id is not None or task.assignee_user_id is not None:
+        photo_version = db.scalar(
+            responsible_photo_query(task).with_only_columns(User.profile_photo_version)
+            .where(User.profile_photo.is_not(None), User.profile_photo_type.is_not(None))
+        )
+        if photo_version is not None:
+            result["responsible_photo_url"] = f"/api/v1/tasks/{task.id}/responsible-photo?v={photo_version}"
     status_column = get_column(db, task.status)
     result["status_title"] = status_column.title if status_column else task.status
     result["release_ids"] = list(

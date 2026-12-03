@@ -70,8 +70,8 @@ def test_initial_password_policy_for_new_accounts(clients):
 
     for role in ("admin", "internal"):
         account = {"username": f"novaconta-{role}", "role": role}
-        assert admin.post(path, json={**account, "password": "abcd1234"}).status_code == 422
-        assert admin.post(path, json={**account, "password": "abcd12345678"}).status_code == 201
+        assert admin.post(path, json={**account, "password": "abc1234"}).status_code == 422
+        assert admin.post(path, json={**account, "password": "abcd1234"}).status_code == 201
 
 
 def test_professional_creates_own_subtask_and_logs_hours_independently(clients):

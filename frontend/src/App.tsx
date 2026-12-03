@@ -712,7 +712,7 @@ export default function App() {
               path="/administracao"
               element={
                 can("manage_users") ? (
-                  <Administration run={run} />
+                  <Administration run={run} adminId={account.role === "admin" ? account.id : undefined} />
                 ) : (
                   <Empty>Acesso restrito.</Empty>
                 )

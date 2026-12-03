@@ -495,7 +495,7 @@ export function Suppliers({
     </section>
   );
 }
-export function Administration({ run }: { run: Run }) {
+export function Administration({ run, adminId }: { run: Run; adminId?: number }) {
   const users = useQuery({
     queryKey: ["users"],
     queryFn: () => api<any[]>("/users"),
@@ -562,11 +562,11 @@ export function Administration({ run }: { run: Run }) {
                 autoComplete="off"
               />
             </Label>
-            <Label title={usesAlphanumericPassword ? "Senha inicial (mínimo 8 caracteres, letras e números)" : "Senha inicial (mínimo 12 caracteres)"}>
+            <Label title={usesAlphanumericPassword ? "Senha inicial (mínimo 8 caracteres, letras e números)" : "Senha inicial (mínimo 8 caracteres)"}>
               <input
                 type="password"
                 name="password"
-                minLength={usesAlphanumericPassword ? 8 : 12}
+                minLength={8}
                 maxLength={256}
                 pattern={usesAlphanumericPassword ? "(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+" : undefined}
                 required
@@ -647,6 +647,11 @@ export function Administration({ run }: { run: Run }) {
                       Configurar acesso
                     </button>
                   )}
+                  {adminId !== undefined && adminId !== user.id && <button type="button" onClick={() => {
+                    if (window.confirm(`Restaurar o usuário e a senha iniciais de ${user.username}? As sessões dessa conta serão encerradas.`)) {
+                      run(() => api(`/users/${user.id}/reset-access`, "POST"));
+                    }
+                  }}>Restaurar acesso inicial</button>}
                 </td>
               </tr>
             ))}

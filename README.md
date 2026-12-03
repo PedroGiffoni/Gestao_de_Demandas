@@ -108,7 +108,8 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 - Fluxo nativo sequencial: Backlog → A fazer → Em produção → Homologação → Concluído. Pulos e retornos não autorizados são bloqueados no servidor.
 - Arrastar cards com prévia que acompanha o cursor; também é possível mover por menu/teclado. A ordem e a etapa são persistidas com controle de concorrência.
 - Admin e Gestor podem excluir quadros adicionais aos quais têm acesso e sprints planejadas sem vínculos. Somente Admin pode excluir atividades pelo Backlog ou pelo topo de um card. As exclusões preservam o histórico e os apontamentos.
-- Ao criar contas de profissionais e gestores, use uma senha de pelo menos 8 caracteres com letras e números. Para administradores e equipe interna, o mínimo é 12 caracteres.
+- Ao criar contas de profissionais e gestores, use uma senha de pelo menos 8 caracteres com letras e números. Administradores e equipe interna também usam o mínimo de 8 caracteres.
+- Em **Perfil e contatos**, cada conta pode editar seu nome, foto e dados de acesso. Administradores podem restaurar o usuário e a senha iniciais de outras contas, encerrando as sessões em aberto. Para contas anteriores à migração, a restauração usa as credenciais vigentes no momento da migração. A foto do responsável aparece no rodapé do card do Kanban.
 - No menu **Gestão**, O.S., Catálogo de serviços, Projetos, Profissionais e Aprovações de horas aparecem somente para administradores. Relatórios segue as permissões do perfil.
 - O.S., Projetos, Profissionais e Catálogo de serviços abrem diretamente no conteúdo de cada página.
 - Backlog e Kanban usam o mesmo formulário de criação. O serviço deve ser escolhido entre os 70 itens do catálogo. O apontamento de horas fica nos detalhes do card e pode ser preenchido pelo profissional atribuído em produção ou revisão.
