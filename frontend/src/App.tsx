@@ -226,6 +226,7 @@ export default function App() {
   });
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const isServiceCatalog = /^\/catalogo-de-servicos\/?$/i.test(pathname);
   const session = useQuery({
     queryKey: ["session"],
     queryFn: async () => {
@@ -396,7 +397,7 @@ export default function App() {
         }
       >
         <main id="conteudo" tabIndex={-1}>
-          <div className="page-heading">
+          {!isServiceCatalog && <div className="page-heading">
             <div>
               <span className="eyebrow">Painel de operações</span>
               <h1><SprintfyLogo width={200} /></h1>
@@ -408,7 +409,7 @@ export default function App() {
                 new Date(),
               )}
             </span>
-          </div>
+          </div>}
           {hoursError && (
             <HoursErrorDialog
               message={hoursError}
@@ -424,6 +425,7 @@ export default function App() {
               </button>
             </div>
           )}
+          {!isServiceCatalog && <>
           <div className="page-board-selection">
             <Label title="Quadro ativo">
               <select
@@ -579,6 +581,7 @@ export default function App() {
             </small>
             </fieldset>
           </details>
+          </>}
           <Routes>
             <Route path="/" element={
               <Suspense fallback={analyticsFallback}>
@@ -649,7 +652,7 @@ export default function App() {
             />
             <Route path="/os" element={account.role === "supplier" ? <Empty>Acesso restrito a usuários internos.</Empty> : <WorkCatalog key="orders" kind="orders" canManage={account.role === "admin"} />} />
             <Route path="/catalogo-de-servicos" element={account.role === "admin"
-              ? <section className="panel service-catalog"><div className="section-title"><h2>Catálogo de serviços</h2><a href="/catalogo-de-servicos.html" download>Baixar HTML</a></div><iframe title="Catálogo de serviços do Sebrae Ceará" src="/catalogo-de-servicos.html" sandbox="allow-scripts" /></section>
+              ? <section className="service-catalog"><h1>Catálogo de serviços</h1><iframe title="Catálogo de serviços do Sebrae Ceará" src="/catalogo-de-servicos.html" sandbox="allow-scripts" /></section>
               : <Empty>Acesso restrito a administradores.</Empty>} />
             <Route path="/projetos" element={account.role === "supplier" ? <Empty>Acesso restrito a usuários internos.</Empty> : <WorkCatalog key="projects" kind="projects" canManage={account.role === "admin"} />} />
             <Route path="/fornecedores" element={<Navigate to="/profissionais/tarifas" replace />} />

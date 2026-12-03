@@ -2367,10 +2367,11 @@ summary {
 .card-disclosure-content > button { justify-self: start; }
 .card-disclosure.card-planning { padding: 0; }
 .card-disclosure.planning-links { margin: 0; }
+.service-catalog h1 { margin: 0 0 16px; }
 .service-catalog iframe {
   display: block;
   inline-size: 100%;
-  min-block-size: 68vh;
+  min-block-size: 78vh;
   border: 1px solid hsl(var(--border));
   border-radius: 8px;
   background: white;
