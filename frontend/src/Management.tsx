@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { formatTimestamp } from "./types";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, setActiveBoardId } from "./api";
 import {
@@ -537,6 +537,12 @@ export function Administration({ run, adminId, activeBoardId }: { run: Run; admi
   const boards = useQuery({ queryKey: ["boards"], queryFn: () => api<ManagedBoard[]>("/boards"), enabled: adminId !== undefined });
   const activeBoards = (boards.data ?? []).filter((board) => board.active);
   const [accessUser, setAccessUser] = useState<ManagedUser | null>(null);
+  const accessDialog = useRef<HTMLDialogElement>(null);
+  const [accessError, setAccessError] = useState("");
+  const [accessSaving, setAccessSaving] = useState(false);
+  useEffect(() => {
+    if (accessUser && !accessDialog.current?.open) accessDialog.current?.showModal();
+  }, [accessUser]);
   const linkedProfessional = (userId: number) => professionals.data?.find((person) => person.user_id === userId);
   const usesAlphanumericPassword = role === "supplier" || role === "manager";
   const [selected, setSelected] = useState<string[]>([]);
@@ -555,11 +561,8 @@ export function Administration({ run, adminId, activeBoardId }: { run: Run; admi
           username: values.username,
           password: values.password,
           role,
-          grants: role === "supplier" ? [] : selected,
-          ...(role === "supplier" && {
-            professional_id: Number(values.professional_id),
-            board_id: Number(values.board_id),
-          }),
+          ...(role !== "admin" && { board_id: Number(values.board_id) }),
+          ...(role === "supplier" && { professional_id: Number(values.professional_id) }),
         });
       setEditing(null);
       setSelected([]);
@@ -580,8 +583,7 @@ export function Administration({ run, adminId, activeBoardId }: { run: Run; admi
     <section className="panel">
       <h2>Administração e permissões</h2>
       <p>
-        Papel e autorização são independentes. Gestor precisa de concessão
-        explícita para aprovar horas e consultar finanças.
+        A conta recebe as permissões padrão do perfil escolhido.
       </p>
       <form className="inline-form" onSubmit={submit}>
         <h3>
@@ -624,7 +626,14 @@ export function Administration({ run, adminId, activeBoardId }: { run: Run; admi
         )}
         {!editing && role === "supplier" && adminId !== undefined && professionals.data && boards.data &&
           <ProfessionalAccessFields professionals={professionals.data} boards={activeBoards} activeBoardId={activeBoardId} />}
-        {(editing || role !== "supplier") && (
+        {!editing && (role === "manager" || role === "internal") && boards.data &&
+          <Label title="Quadro para acesso">
+            <select name="board_id" required defaultValue={activeBoards.some((board) => board.id === activeBoardId) ? activeBoardId : ""}>
+              <option value="">Selecione um quadro ativo</option>
+              {activeBoards.map((board) => <option key={board.id} value={board.id}>{board.name}</option>)}
+            </select>
+          </Label>}
+        {editing && (
           <fieldset>
             <legend>Permissões explícitas</legend>
             <div className="permissions">
@@ -646,7 +655,7 @@ export function Administration({ run, adminId, activeBoardId }: { run: Run; admi
             </div>
           </fieldset>
         )}
-        <button className="primary" disabled={!editing && role === "supplier" && (!professionals.data || !boards.data)}>
+        <button className="primary" disabled={!editing && (adminId === undefined || (role !== "admin" && !boards.data) || (role === "supplier" && !professionals.data))}>
           {editing ? "Salvar permissões" : "Criar usuário"}
         </button>
         {editing && (
@@ -655,24 +664,41 @@ export function Administration({ run, adminId, activeBoardId }: { run: Run; admi
           </button>
         )}
       </form>
-      {accessUser && professionals.data && boards.data && <form key={accessUser.id} className="inline-form" onSubmit={(event) => {
-        event.preventDefault();
-        const values = new FormData(event.currentTarget);
-        run(async () => {
-          await api(`/users/${accessUser.id}/professional-access`, "PUT", {
-            professional_id: Number(values.get("professional_id")),
-            board_id: Number(values.get("board_id")),
+      {accessUser && <dialog ref={accessDialog} className="profile-dialog access-dialog" aria-labelledby="professional-access-title"
+        onCancel={(event) => { event.preventDefault(); if (!accessSaving) setAccessUser(null); }}>
+        <form key={accessUser.id} onSubmit={(event) => {
+          event.preventDefault();
+          const values = new FormData(event.currentTarget);
+          setAccessError("");
+          setAccessSaving(true);
+          void run(async () => {
+            try {
+              await api(`/users/${accessUser.id}/professional-access`, "PUT", {
+                professional_id: Number(values.get("professional_id")),
+                board_id: Number(values.get("board_id")),
+              });
+              setAccessUser(null);
+            } catch (error) {
+              setAccessError(error instanceof Error ? error.message : "Falha ao liberar acesso.");
+              throw error;
+            } finally {
+              setAccessSaving(false);
+            }
           });
-          setAccessUser(null);
-        });
-      }}>
-        <h3>Vincular acesso de {accessUser.username}</h3>
-        <ProfessionalAccessFields professionals={professionals.data} boards={activeBoards} linked={linkedProfessional(accessUser.id)} activeBoardId={activeBoardId} />
-        <div className="actions">
-          <button className="primary" type="submit">Liberar acesso</button>
-          <button type="button" onClick={() => setAccessUser(null)}>Cancelar</button>
-        </div>
-      </form>}
+        }}>
+          <h3 id="professional-access-title">Vincular acesso de {accessUser.username}</h3>
+          {professionals.data && boards.data
+            ? <ProfessionalAccessFields professionals={professionals.data} boards={activeBoards} linked={linkedProfessional(accessUser.id)} activeBoardId={activeBoardId} />
+            : professionals.isError || boards.isError
+              ? <p role="alert">Falha ao carregar cadastros ou quadros. <button type="button" onClick={() => { void professionals.refetch(); void boards.refetch(); }}>Tentar novamente</button></p>
+              : <p role="status">Carregando profissionais e quadros…</p>}
+          {accessError && <p className="rejection" role="alert">{accessError}</p>}
+          <div className="actions">
+            <button type="button" disabled={accessSaving} onClick={() => setAccessUser(null)}>Cancelar</button>
+            <button className="primary" type="submit" disabled={accessSaving || !professionals.data || !boards.data}>{accessSaving ? "Liberando…" : "Liberar acesso"}</button>
+          </div>
+        </form>
+      </dialog>}
       <div className="table-wrap">
         <table>
           <thead>
@@ -701,7 +727,7 @@ export function Administration({ run, adminId, activeBoardId }: { run: Run; admi
                   {user.grants.join(", ") || "Nenhuma concessão adicional"}
                 </td>
                 <td>
-                  {user.role !== "supplier" && (
+                  {adminId !== undefined && user.role !== "supplier" && user.role !== "admin" && (
                     <button
                       onClick={() => {
                         setEditing(user);
@@ -712,7 +738,7 @@ export function Administration({ run, adminId, activeBoardId }: { run: Run; admi
                     </button>
                   )}
                   {adminId !== undefined && user.role === "supplier" &&
-                    <button type="button" onClick={() => setAccessUser(user)}>Vincular acesso</button>}
+                    <button type="button" onClick={() => { setAccessError(""); setAccessUser(user); }}>Vincular acesso</button>}
                   {adminId !== undefined && adminId !== user.id && <button type="button" onClick={() => {
                     if (window.confirm(`Restaurar o usuário e a senha iniciais de ${user.username}? As sessões dessa conta serão encerradas.`)) {
                       run(() => api(`/users/${user.id}/reset-access`, "POST"));

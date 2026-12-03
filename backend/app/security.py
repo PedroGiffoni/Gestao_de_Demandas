@@ -34,6 +34,12 @@ INTERNAL_WORKSPACE_PERMISSIONS = {
 }
 
 
+DEFAULT_ACCOUNT_GRANTS = {
+    "manager": PERMISSIONS - {"manage_users"},
+    "internal": {"create_tasks", "configure_cards", "export_data"},
+}
+
+
 def effective_permissions(user):
     """Workspace planning features are open to internal accounts, never suppliers."""
     if user.role == "supplier":

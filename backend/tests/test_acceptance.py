@@ -74,6 +74,23 @@ def test_initial_password_policy_for_new_accounts(clients):
         assert admin.post(path, json={**account, "password": "abcd1234"}).status_code == 201
 
 
+def test_new_accounts_get_role_defaults_without_explicit_grants(clients):
+    admin = clients["admin"]
+    for role in ("manager", "admin"):
+        login = {"username": f"perfil-{role}", "password": "Senha123"}
+        response = admin.post(P + "/users", json={**login, "role": role, "board_id": 1})
+        assert response.status_code == 201, response.text
+        authenticated = clients["other"].post(P + "/auth/login", json=login)
+        assert authenticated.status_code == 200, authenticated.text
+        account = authenticated.json()
+        assert {"approve_hours", "view_financial", "create_tasks"} <= set(account["permissions"])
+        assert ("manage_users" in account["permissions"]) == (role == "admin")
+        assert account["active_board_id"] == 1
+        board_response = clients["other"].get(P + "/boards")
+        assert board_response.status_code == 200, board_response.text
+        assert 1 in {board["id"] for board in board_response.json()}
+
+
 def test_admin_can_create_or_activate_professional_access(clients):
     admin = clients["admin"]
     account_path = P + "/users"

@@ -90,6 +90,7 @@ from .security import (
     supplier_for,
     PERMISSIONS,
     effective_permissions,
+    DEFAULT_ACCOUNT_GRANTS,
     board_list_payload,
     list_visible_boards,
 )
@@ -860,9 +861,16 @@ def create_user(data: UserInput, user=Depends(current_user), db=Depends(get_db))
         fail("Somente administrador pode atribuir acessos válidos.", 403)
     if data.role == "supplier" and data.grants:
         fail("Profissional não pode receber permissões internas.")
-    has_professional_access = data.professional_id is not None or data.board_id is not None
-    if has_professional_access and (data.role != "supplier" or not data.professional_id or not data.board_id):
+    has_professional_access = data.role == "supplier" and (data.professional_id is not None or data.board_id is not None)
+    if has_professional_access and (not data.professional_id or not data.board_id):
         fail("Para liberar o acesso profissional, selecione um profissional e um quadro.")
+    if data.professional_id is not None and data.role != "supplier":
+        fail("Somente contas de profissional podem ser vinculadas a um cadastro profissional.")
+    internal_board = None
+    if data.role in {"manager", "internal"} and data.board_id is not None:
+        internal_board = db.get(Board, data.board_id, with_for_update=True)
+        if not internal_board or not internal_board.active:
+            fail("Selecione um quadro ativo.")
     validate_account_password(data.role, data.password)
     ensure_username_available(db, data.username)
     password_hash = hasher.hash(data.password)
@@ -872,13 +880,15 @@ def create_user(data: UserInput, user=Depends(current_user), db=Depends(get_db))
         initial_username=data.username,
         initial_password_hash=password_hash,
         role=data.role,
-        grants=data.grants,
+        grants=sorted(DEFAULT_ACCOUNT_GRANTS.get(data.role, set()) | set(data.grants)),
     )
     db.add(row)
     try:
         db.flush()
         if has_professional_access:
             activate_professional_access(db, user, row, data.professional_id, data.board_id)
+        if internal_board:
+            db.add(BoardMember(board_id=internal_board.id, user_id=row.id, granted_by=user.id))
         audit(db, user, "user", row.id, "created", role=row.role, grants=row.grants)
         db.commit()
     except IntegrityError:
