@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Recover the lettering from the red channel of the original blue-on-white image. -->
+  <filter id="blue" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.22 0 0 0 1.21" result="lettering"/>
+    <feFlood flood-color="#2a4fda"/>
+    <feComposite in2="lettering" operator="in"/>
+  </filter>
+  <filter id="white" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.22 0 0 0 1.21" result="lettering"/>
+    <feFlood flood-color="#fff"/>
+    <feComposite in2="lettering" operator="in"/>
+  </filter>
+</svg>

@@ -684,9 +684,7 @@ export function AppShell({
               width="88"
               height="50"
             />
-            <span>
-              <SprintfyLogo width={104} /><small>Sebrae Ceará</small>
-            </span>
+            <SprintfyLogo width={80} />
           </div>
           <span>Versão 1.0</span>
         </footer>

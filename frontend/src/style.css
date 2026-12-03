@@ -1549,21 +1549,19 @@ summary {
   display: inline-flex;
   max-width: 100%;
   vertical-align: middle;
-  isolation: isolate;
-  background: hsl(var(--card));
 }
 .sprintfy-logo-on-color {
+  background: hsl(var(--card));
   border-radius: 4px;
 }
 .sprintfy-logo img {
   display: block;
   max-width: 100%;
   height: auto;
-  mix-blend-mode: multiply;
+  filter: url("/marca/sprintfy-ink.svg#blue");
 }
 .dark .sprintfy-logo img {
-  filter: grayscale(1) invert(1) brightness(1.65) contrast(1.1);
-  mix-blend-mode: screen;
+  filter: url("/marca/sprintfy-ink.svg#white");
 }
 .institutional-footer {
   min-height: 88px;

@@ -4,6 +4,8 @@
 
 <img src="frontend/public/marca/sprintfy.jpg" alt="Logo oficial da Sprintfy" width="280" />
 
+No aplicativo, o rodapé alinha as marcas Sebrae e Sprintfy lado a lado. A Sprintfy usa o azul Sebrae no tema claro e branco no tema escuro.
+
 ### Do backlog à entrega. Cada etapa visível, cada decisão registrada.
 
 **Demandas · Scrum · Kanban · Profissionais · Horas · Análises**
