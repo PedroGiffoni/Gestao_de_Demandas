@@ -441,24 +441,31 @@ small {
   display: none;
 }
 .sidebar-search {
+  --search-background: var(--sidebar-primary);
+  --search-foreground: var(--sidebar-primary-foreground);
   position: relative;
+}
+.dark .sidebar-search {
+  --search-background: var(--sidebar-accent);
+  --search-foreground: var(--sidebar-foreground);
 }
 .sidebar-search > svg {
   position: absolute;
   top: 13px;
   left: 12px;
-  color: hsl(var(--sidebar-foreground));
+  color: hsl(var(--search-foreground));
   pointer-events: none;
 }
 .sidebar-search input {
   padding-left: 40px;
-  background: hsl(var(--sidebar-accent));
+  background: hsl(var(--search-background));
   border-color: hsl(var(--sidebar-border));
-  color: hsl(var(--sidebar-foreground));
+  color: hsl(var(--search-foreground));
   font-size: 13px;
 }
 .sidebar-search input::placeholder {
-  color: hsl(var(--sidebar-foreground));
+  color: hsl(var(--search-foreground));
+  opacity: 1;
 }
 nav[aria-label="Menu principal"] {
   display: flex;
