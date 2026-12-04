@@ -3,8 +3,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, CircleCheck, ClipboardList, Clock3, TriangleAlert } from "lucide-react";
 import { Empty, Label, type Run } from "./App";
 import { api, download } from "./api";
+import { sprintListQuery } from "./sprintQueries";
 import { ReportFilters, type ReportCondition } from "./ReportFilters";
-import { money, stages, type Account, type Sprint, type Supplier, type Task } from "./types";
+import { money, stages, type Account, type Supplier, type Task } from "./types";
 import {
   BarChart,
   Bar,
@@ -348,12 +349,14 @@ function MonthlyReportExports({ financial, run, query }: { financial: boolean; r
 }
 
 export function Reports({
+  activeBoardId,
   query,
   financial,
   monthlyExport,
   run,
   onCompleteReport,
 }: {
+  activeBoardId: number;
   query: string;
   financial: boolean;
   monthlyExport: boolean;
@@ -368,7 +371,7 @@ export function Reports({
   return (
     <>
       {monthlyExport && <MonthlyReportExports financial={financial} run={run} query={query} />}
-      <AgileReports />
+      <AgileReports key={activeBoardId} activeBoardId={activeBoardId} />
       <PlanningReports />
       {onCompleteReport && (
         <section className="panel">
@@ -436,8 +439,12 @@ type AgileReportData = {
   definitions: Record<string, string>;
 };
 
-function AgileReports() {
-  const sprints = useQuery({ queryKey: ["agile-report-sprints"], queryFn: () => api<Sprint[]>("/sprints?limit=100") });
+function AgileReports({ activeBoardId }: { activeBoardId: number }) {
+  const sprints = useQuery({
+    ...sprintListQuery(activeBoardId),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+  });
   const [selection, setSelection] = useState("");
   const [queryDraft, setQueryDraft] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
@@ -448,10 +455,15 @@ function AgileReports() {
   const [cycleStartStatus, setCycleStartStatus] = useState("production");
   const [cycleEndStatus, setCycleEndStatus] = useState("done");
   const available = sprints.data ?? [];
-  const selected = selection || String(available.find((row) => row.state === "active")?.id ?? available[0]?.id ?? "");
-  const boardColumns = useQuery({ queryKey: ["board-columns", "agile-report"], queryFn: () => api<{ key: string; title: string }[]>("/board/columns") });
+  const defaultSprint = available.find((row) => row.state === "active")
+    ?? available.find((row) => row.state === "planned")
+    ?? available[0];
+  const selected = available.some((row) => String(row.id) === selection)
+    ? selection
+    : String(defaultSprint?.id ?? "");
+  const boardColumns = useQuery({ queryKey: ["board-columns", "agile-report", activeBoardId], queryFn: () => api<{ key: string; title: string }[]>("/board/columns") });
   const report = useQuery({
-    queryKey: ["agile-report", selected, appliedQuery, cycleStartStatus, cycleEndStatus],
+    queryKey: ["agile-report", activeBoardId, selected, appliedQuery, cycleStartStatus, cycleEndStatus],
     enabled: Boolean(selected),
     queryFn: () => {
       const params = new URLSearchParams();
@@ -475,7 +487,7 @@ function AgileReports() {
       {appliedQuery && <button type="button" className="secondary" onClick={() => { setQueryDraft(""); setAppliedQuery(""); }}>Limpar</button>}
       <small id="agile-jql-help" className="muted">O filtro afeta os cards da sprint e a velocidade histórica. Use a sintaxe de consulta avançada disponível no quadro.</small>
     </form>
-    {sprints.isPending ? <Empty>Carregando sprints…</Empty> : !selected ? <Empty>Cadastre uma sprint para gerar os relatórios.</Empty> : report.isPending ? <Empty>Carregando análise…</Empty> : report.isError ? <p role="alert" className="rejection">{report.error.message}</p> : report.data && <>
+    {sprints.isPending ? <Empty>Carregando sprints…</Empty> : sprints.isError ? <p role="alert" className="rejection">{sprints.error.message}</p> : !selected ? <Empty>Cadastre uma sprint para gerar os relatórios.</Empty> : report.isPending ? <Empty>Carregando análise…</Empty> : report.isError ? <p role="alert" className="rejection">{report.error.message}</p> : report.data && <>
       <p className="muted">{report.data.sprint.starts} — {report.data.sprint.ends} · As séries usam o histórico registrado e respeitam as tarefas vinculadas à sprint.</p>
       <div className="agile-summary-grid"><article><small>Cards comprometidos</small><strong>{report.data.summary.committed_cards}</strong></article><article><small>Cards concluídos</small><strong>{report.data.summary.completed_cards}</strong></article><article><small>Conclusão</small><strong>{report.data.summary.completion_percent}%</strong></article><article><small>Horas planejadas concluídas</small><strong>{report.data.summary.completed_planned_hours}h / {report.data.summary.planned_hours}h</strong></article></div>
       <div className="section-title">

@@ -21,13 +21,13 @@ import {
 } from "lucide-react";
 import { HoursErrorDialog } from "./HoursErrorDialog";
 import { api, setActiveBoardId, setCsrf } from "./api";
+import { sprintListQuery } from "./sprintQueries";
 import {
   stages,
   setTimezone,
   type Account,
   type Task,
   type Supplier,
-  type Sprint,
 } from "./types";
 import { TaskList, Board, TaskDetail } from "./Tasks";
 import { Sprints, Suppliers, Professionals, Administration, BoardAdministration } from "./Management";
@@ -355,8 +355,7 @@ export default function App() {
     enabled: !!account?.permissions.includes("manage_planning"),
   });
   const sprints = useQuery({
-    queryKey: ["sprints"],
-    queryFn: () => api<Sprint[]>("/sprints"),
+    ...sprintListQuery(account?.active_board_id),
     enabled: !!account,
   });
   const catalog = useWorkCatalog(!!account && account.role !== "supplier");
@@ -670,6 +669,7 @@ export default function App() {
                 account.role !== "supplier" ? (
                   <Suspense fallback={analyticsFallback}>
                     <Reports
+                      activeBoardId={account.active_board_id}
                       monthlyExport={account.role === "admin" || account.role === "manager"}
                       key={`${filters.sprint_id}:${reportReset}`}
                       query={params.toString()}
