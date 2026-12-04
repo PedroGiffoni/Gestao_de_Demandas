@@ -2253,7 +2253,7 @@ summary {
 .mobile-navigation {
   background: #053665;
 }
-.dark .institutional-header { background: hsl(var(--header-background)); }
+.dark .institutional-header,
 .dark .desktop-sidebar,
 .dark .mobile-navigation { background: hsl(var(--sidebar-background)); }
 
