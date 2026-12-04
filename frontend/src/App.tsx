@@ -398,11 +398,7 @@ export default function App() {
       >
         <main id="conteudo" tabIndex={-1}>
           {!isRegistryPage && <div className="page-heading">
-            <div>
-              <h1 className="eyebrow">Painel de operações</h1>
-              <p>Organize entregas e acompanhe cada etapa do trabalho.</p>
-            </div>
-            <span className="date">
+            <span className="date" style={{ marginInlineStart: "auto" }}>
               <CalendarDays size={16} aria-hidden="true" />
               {new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(
                 new Date(),
