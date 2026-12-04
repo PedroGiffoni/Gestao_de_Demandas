@@ -574,8 +574,7 @@ export function AppShell({
             />
           </NavLink>
           <div className="header-product">
-            <strong><SprintfyLogo width={112} onColor /></strong>
-            <span>Sebrae Ceará</span>
+            <SprintfyLogo width={112} onColor />
           </div>
         </div>
         <div className="header-actions">

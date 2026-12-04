@@ -273,18 +273,11 @@ small {
   object-fit: contain;
 }
 .header-product {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
   border-left: 1px solid hsl(var(--primary-foreground) / 0.35);
   padding-left: 24px;
-}
-.header-product strong {
-  font-size: 19px;
-  line-height: 1.3;
-  display: block;
-  font-family: "Campuni", "Figtree", sans-serif;
-}
-.header-product span {
-  font-family: "Lato", sans-serif;
-  font-size: 13px;
 }
 .header-icon {
   border: 1px solid hsl(var(--primary-foreground) / 0.25);
