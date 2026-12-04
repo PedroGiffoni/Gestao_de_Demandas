@@ -533,3 +533,44 @@ def test_card_requires_monthly_reporting_fields(clients):
         response = admin.post(P + "/tasks", json=payload)
         assert response.status_code == 422
         assert f"body.{field}" in response.json()["detail"]["fields"]
+
+
+
+def test_professional_created_cards_enter_the_active_sprint_and_its_report(clients):
+    admin, professional = clients["admin"], clients["supplier"]
+
+    def create_card():
+        response = professional.post(P + "/tasks", json={
+            **REPORT_CARD_FIELDS, "title": "Nova demanda do profissional", "supplier_id": 1,
+        })
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    def start_sprint(name, starts, ends):
+        created = admin.post(P + "/sprints", json={
+            "name": name, "objective": "Vincular cards do quadro", "starts": starts, "ends": ends,
+        })
+        assert created.status_code == 201, created.text
+        identity = created.json()["id"]
+        row = next(sprint for sprint in admin.get(P + "/sprints").json() if sprint["id"] == identity)
+        started = admin.post(f"{P}/sprints/{identity}/action", json={
+            "action": "start", "version": row["version"],
+        })
+        assert started.status_code == 200, started.text
+        return identity
+
+    unlinked = create_card()
+    assert unlinked["sprint_id"] is None
+    assert unlinked["status"] == "backlog"
+    older = start_sprint("Sprint ativa anterior", "2026-10-01", "2026-10-10")
+    active = start_sprint("Sprint ativa mais recente", "2026-10-11", "2026-10-20")
+    linked = create_card()
+    assert linked["sprint_id"] == active
+    assert linked["status"] == "todo"
+    assert create(clients)["sprint_id"] is None
+
+    report = admin.get(f"{P}/reports/agile/{active}")
+    assert report.status_code == 200, report.text
+    assert report.json()["summary"]["committed_cards"] == 1
+    assert [row["task_id"] for row in report.json()["issues"]["added_during_sprint"]] == [linked["id"]]
+    assert admin.get(f"{P}/reports/agile/{older}").json()["summary"]["committed_cards"] == 0

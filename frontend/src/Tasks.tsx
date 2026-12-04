@@ -274,12 +274,17 @@ type TaskFormProps = {
 function CreateTaskForm({ suppliers, selfAssigned, run, close }: {
   suppliers: Supplier[]; selfAssigned?: boolean; run: Run; close: () => void;
 }) {
-  return <TaskForm suppliers={suppliers} selfAssigned={selfAssigned} submit={(values) =>
-    run(async () => {
-      await api("/tasks", "POST", values);
-      close();
-    })
-  } />;
+  return <>
+    {selfAssigned && <p className="muted">
+      A atividade entra automaticamente na sprint ativa do quadro. Sem sprint ativa, ela fica no backlog.
+    </p>}
+    <TaskForm suppliers={suppliers} selfAssigned={selfAssigned} submit={(values) =>
+      run(async () => {
+        await api("/tasks", "POST", values);
+        close();
+      })
+    } />
+  </>;
 }
 
 function TaskForm(props: TaskFormProps) {

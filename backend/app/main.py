@@ -3219,12 +3219,46 @@ def update_task_schedule(
     return task_payload(db, user, row)
 
 
+def link_task_to_sprint(db, user, task, sprint):
+    origin = task.status
+    task.sprint_id, task.status = sprint.id, "todo"
+    sprint.version += 1
+    db.add(SprintTask(task_id=task.id, sprint_id=sprint.id))
+    audit(
+        db,
+        user,
+        "task",
+        task.id,
+        "included_in_sprint",
+        sprint_id=sprint.id,
+        origin=origin,
+        destination=task.status,
+        estimated_minutes=task.estimated_minutes,
+    )
+    run_automations(
+        db, user, task, "sprint_scope_changed",
+        event_context={"action": "added", "sprint_id": sprint.id},
+    )
+
+
 @app.post(PREFIX + "/tasks", status_code=201)
 def create_task(data: TaskCreate, user=Depends(current_user), db=Depends(get_db)):
+    active_sprint = None
     if user.role == "supplier":
         professional = supplier_for(db, user)
         if not professional or data.supplier_id != professional.id or data.assignee_user_id is not None:
             fail("O profissional só pode criar cards para si.", 403)
+        active_sprint = db.scalar(
+            select(Sprint)
+            .where(
+                Sprint.board_id == user.active_board_id,
+                Sprint.state == "active",
+                Sprint.archived.is_(False),
+            )
+            .order_by(Sprint.starts.desc(), Sprint.id.desc())
+            .limit(1)
+            .with_for_update()
+        )
         if data.parent_id is not None:
             get_task(db, user, data.parent_id, for_update=True)
     else:
@@ -3299,6 +3333,8 @@ def create_task(data: TaskCreate, user=Depends(current_user), db=Depends(get_db)
             ]
         },
     )
+    if active_sprint is not None:
+        link_task_to_sprint(db, user, row, active_sprint)
     run_automations(db, user, row, "card_created")
     db.commit()
     return task_payload(db, user, row)
@@ -3733,24 +3769,7 @@ def include_task(identity: int, data: AssignSprint, user=Depends(current_user), 
     version(task, data.task_version)
     if task.sprint_id or task.status != "backlog":
         fail("Atividade deve estar no backlog e sem sprint atual.", 409)
-    task.sprint_id, task.status = identity, "todo"
-    sprint.version += 1
-    db.add(SprintTask(task_id=task.id, sprint_id=identity))
-    audit(
-        db,
-        user,
-        "task",
-        task.id,
-        "included_in_sprint",
-        sprint_id=identity,
-        origin="backlog",
-        destination="todo",
-        estimated_minutes=task.estimated_minutes,
-    )
-    run_automations(
-        db, user, task, "sprint_scope_changed",
-        event_context={"action": "added", "sprint_id": identity},
-    )
+    link_task_to_sprint(db, user, task, sprint)
     db.commit()
     return task_payload(db, user, task)
 
