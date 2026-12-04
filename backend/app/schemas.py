@@ -155,6 +155,7 @@ class TaskInput(Input):
 
 
 class TaskCreate(TaskInput):
+    sprint_id: StrictInt | None = Field(default=None, gt=0)
     estimate_policy: Literal["absent", "optional", "required"] = "absent"
 
 

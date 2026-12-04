@@ -93,7 +93,7 @@ test("fluxo persistente de horas, aprovação e conclusão por perfis", async ({
   await admin.getByText("Opções adicionais", { exact: true }).click();
   await admin.getByLabel("Horas previstas no card").selectOption("required");
   const title = "Aceite E2E " + Date.now();
-  await admin.getByLabel("Título", { exact: true }).fill(title);
+  await admin.getByLabel("Nome da atividade", { exact: true }).fill(title);
   await admin
     .getByLabel("Profissional responsável")
     .selectOption({ label: "Ana Exemplo" });
@@ -418,7 +418,7 @@ test("criador escolhe não incluir ou incluir horas previstas opcionais", async 
     await admin.getByRole("button", { name: "Nova atividade" }).click();
     await fillMonthlyReportFields(admin);
     const title = `Estimativa ${policy} ${Date.now()}`;
-    await admin.getByLabel("Título", { exact: true }).fill(title);
+    await admin.getByLabel("Nome da atividade", { exact: true }).fill(title);
     await admin
       .getByLabel("Profissional responsável")
       .selectOption({ label: "Ana Exemplo" });

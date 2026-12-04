@@ -3219,6 +3219,22 @@ def update_task_schedule(
     return task_payload(db, user, row)
 
 
+def eligible_creation_sprints(user):
+    return select(Sprint).where(
+        Sprint.board_id == user.active_board_id,
+        Sprint.archived.is_(False),
+        Sprint.state.in_(("planned", "active")),
+    )
+
+
+@app.get(PREFIX + "/sprints/creation-options")
+def sprint_creation_options(user=Depends(current_user), db=Depends(get_db)):
+    if user.role != "supplier":
+        require(user, "create_tasks")
+    rows = db.scalars(eligible_creation_sprints(user).order_by(Sprint.starts.desc(), Sprint.id.desc()))
+    return [{"id": row.id, "name": row.name, "state": row.state} for row in rows]
+
+
 def link_task_to_sprint(db, user, task, sprint):
     origin = task.status
     task.sprint_id, task.status = sprint.id, "todo"
@@ -3243,26 +3259,21 @@ def link_task_to_sprint(db, user, task, sprint):
 
 @app.post(PREFIX + "/tasks", status_code=201)
 def create_task(data: TaskCreate, user=Depends(current_user), db=Depends(get_db)):
-    active_sprint = None
     if user.role == "supplier":
         professional = supplier_for(db, user)
         if not professional or data.supplier_id != professional.id or data.assignee_user_id is not None:
             fail("O profissional só pode criar cards para si.", 403)
-        active_sprint = db.scalar(
-            select(Sprint)
-            .where(
-                Sprint.board_id == user.active_board_id,
-                Sprint.state == "active",
-                Sprint.archived.is_(False),
-            )
-            .order_by(Sprint.starts.desc(), Sprint.id.desc())
-            .limit(1)
-            .with_for_update()
-        )
-        if data.parent_id is not None:
-            get_task(db, user, data.parent_id, for_update=True)
     else:
         require(user, "create_tasks")
+    sprint = None
+    if data.sprint_id is not None:
+        sprint = db.scalar(
+            eligible_creation_sprints(user).where(Sprint.id == data.sprint_id).with_for_update()
+        )
+        if sprint is None:
+            fail("Selecione uma sprint ativa ou planejada deste quadro.")
+    if user.role == "supplier" and data.parent_id is not None:
+        get_task(db, user, data.parent_id, for_update=True)
     validate_parent(db, None, data.parent_id, data.work_type)
     project, order = resolve_card_project(db, data)
     validate_service(data.report_service)
@@ -3333,8 +3344,8 @@ def create_task(data: TaskCreate, user=Depends(current_user), db=Depends(get_db)
             ]
         },
     )
-    if active_sprint is not None:
-        link_task_to_sprint(db, user, row, active_sprint)
+    if sprint is not None:
+        link_task_to_sprint(db, user, row, sprint)
     run_automations(db, user, row, "card_created")
     db.commit()
     return task_payload(db, user, row)

@@ -198,6 +198,7 @@ const taskSchema = z.object({
   report_service: z.string().trim().min(1).max(200),
   supplier_id: z.string().min(1),
   assignee_user_id: z.string(),
+  sprint_id: z.string().optional(),
   due: z.string(),
   priority: z.coerce.number().int(),
   work_type: z.enum(["epic", "story", "task", "bug", "subtask"]),
@@ -274,17 +275,12 @@ type TaskFormProps = {
 function CreateTaskForm({ suppliers, selfAssigned, run, close }: {
   suppliers: Supplier[]; selfAssigned?: boolean; run: Run; close: () => void;
 }) {
-  return <>
-    {selfAssigned && <p className="muted">
-      A atividade entra automaticamente na sprint ativa do quadro. Sem sprint ativa, ela fica no backlog.
-    </p>}
-    <TaskForm suppliers={suppliers} selfAssigned={selfAssigned} submit={(values) =>
-      run(async () => {
-        await api("/tasks", "POST", values);
-        close();
-      })
-    } />
-  </>;
+  return <TaskForm suppliers={suppliers} selfAssigned={selfAssigned} submit={(values) =>
+    run(async () => {
+      await api("/tasks", "POST", values);
+      close();
+    })
+  />;
 }
 
 function TaskForm(props: TaskFormProps) {
@@ -302,6 +298,11 @@ function TaskFormFields({ suppliers, selfAssigned, task, submit, catalog }: Task
     ?? projects.find((project) => project.order_id === existingOrder?.id && project.name === task?.report_project);
   const [estimatePolicy, setEstimatePolicy] = useState("absent");
   const [labels, setLabels] = useState<TaskLabel[]>(task?.labels ?? []);
+  const creationSprints = useQuery({
+    queryKey: ["sprint-creation-options"],
+    queryFn: () => api<Pick<Sprint, "id" | "name" | "state">[]>("/sprints/creation-options"),
+    enabled: !task,
+  });
   const canEditInternalAssignee = Boolean(task) && !selfAssigned;
   const assignees = useQuery({ queryKey: ["task-assignees"], enabled: canEditInternalAssignee, queryFn: () => api<{ id: number; username: string; role: string }[]>("/directory/assignees") });
   useEffect(() => setLabels(task?.labels ?? []), [task?.id, task?.version]);
@@ -321,6 +322,7 @@ function TaskFormFields({ suppliers, selfAssigned, task, submit, catalog }: Task
       report_service: task?.report_service ?? "",
       supplier_id: task?.supplier_id?.toString() ?? (selfAssigned ? String(suppliers[0]?.id ?? "") : ""),
       assignee_user_id: task?.assignee_user_id?.toString() ?? "",
+      sprint_id: "",
       due: task?.due ?? "",
       priority: task?.priority ?? 0,
       work_type: task?.work_type ?? "task",
@@ -335,7 +337,7 @@ function TaskFormFields({ suppliers, selfAssigned, task, submit, catalog }: Task
   return (
     <form
       className="card-editor"
-      onSubmit={handleSubmit(({ orderId: selectedOrderId, projectId, assignee_user_id, ...values }) => {
+      onSubmit={handleSubmit(({ orderId: selectedOrderId, projectId, assignee_user_id, sprint_id, ...values }) => {
         const order = orders.find((item) => String(item.id) === selectedOrderId);
         const project = projects.find((item) => String(item.id) === projectId && item.order_id === order?.id);
         if (!order || !project) return;
@@ -350,11 +352,11 @@ function TaskFormFields({ suppliers, selfAssigned, task, submit, catalog }: Task
           labels,
           ...(task
             ? { version: task.version, assignee_user_id: assignee_user_id ? Number(assignee_user_id) : null }
-            : { estimate_policy: estimatePolicy }),
+            : { estimate_policy: estimatePolicy, sprint_id: sprint_id ? Number(sprint_id) : null }),
         });
       })}
     >
-      <Label title="Título">
+      <Label title={task ? "Título" : "Nome da atividade"}>
         <input {...register("title")} required maxLength={240} />
       </Label>
       {errors.title && <small role="alert">{errors.title.message}</small>}
@@ -375,6 +377,20 @@ function TaskFormFields({ suppliers, selfAssigned, task, submit, catalog }: Task
           </select>
         </Label>
       </div>
+      {!task && <Label title="Sprint (opcional)">
+        <select {...register("sprint_id")}>
+          <option value="">Sem sprint · Backlog</option>
+          {creationSprints.data?.map((sprint) => (
+            <option key={sprint.id} value={sprint.id}>
+              {sprint.name} · {sprint.state === "active" ? "Ativa" : "Planejada"}
+            </option>
+          ))}
+        </select>
+        {creationSprints.isPending && <small role="status">Carregando sprints…</small>}
+        {creationSprints.isError && <button type="button" className="link" onClick={() => void creationSprints.refetch()}>
+          Recarregar sprints
+        </button>}
+      </Label>}
       <div className="card-form-grid">
         <Label title="Serviço do catálogo">
           <select {...register("report_service")} required>

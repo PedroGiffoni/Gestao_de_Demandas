@@ -535,42 +535,51 @@ def test_card_requires_monthly_reporting_fields(clients):
         assert f"body.{field}" in response.json()["detail"]["fields"]
 
 
-
-def test_professional_created_cards_enter_the_active_sprint_and_its_report(clients):
+def test_card_creation_uses_only_an_explicit_eligible_sprint_in_its_board(clients):
     admin, professional = clients["admin"], clients["supplier"]
+    payload = {**REPORT_CARD_FIELDS, "title": "Nova demanda", "supplier_id": 1}
 
-    def create_card():
-        response = professional.post(P + "/tasks", json={
-            **REPORT_CARD_FIELDS, "title": "Nova demanda do profissional", "supplier_id": 1,
-        })
-        assert response.status_code == 201, response.text
-        return response.json()
-
-    def start_sprint(name, starts, ends):
-        created = admin.post(P + "/sprints", json={
-            "name": name, "objective": "Vincular cards do quadro", "starts": starts, "ends": ends,
+    def create_sprint(name, state="planned", board_id=1):
+        headers = {"X-Board-ID": str(board_id)}
+        created = admin.post(P + "/sprints", headers=headers, json={
+            "name": name, "objective": "Vincular cards do quadro", "starts": "2026-10-01", "ends": "2026-10-10",
         })
         assert created.status_code == 201, created.text
         identity = created.json()["id"]
-        row = next(sprint for sprint in admin.get(P + "/sprints").json() if sprint["id"] == identity)
-        started = admin.post(f"{P}/sprints/{identity}/action", json={
-            "action": "start", "version": row["version"],
-        })
-        assert started.status_code == 200, started.text
+        actions = {"planned": (), "active": ("start",), "closed": ("start", "close")}
+        for action in actions[state]:
+            row = next(sprint for sprint in admin.get(P + "/sprints", headers=headers).json() if sprint["id"] == identity)
+            response = admin.post(f"{P}/sprints/{identity}/action", headers=headers, json={
+                "action": action, "version": row["version"],
+            })
+            assert response.status_code == 200, response.text
         return identity
 
-    unlinked = create_card()
-    assert unlinked["sprint_id"] is None
-    assert unlinked["status"] == "backlog"
-    older = start_sprint("Sprint ativa anterior", "2026-10-01", "2026-10-10")
-    active = start_sprint("Sprint ativa mais recente", "2026-10-11", "2026-10-20")
-    linked = create_card()
-    assert linked["sprint_id"] == active
-    assert linked["status"] == "todo"
-    assert create(clients)["sprint_id"] is None
+    active = create_sprint("Sprint ativa", "active")
+    planned = create_sprint("Sprint planejada")
+    closed = create_sprint("Sprint encerrada", "closed")
+    board = admin.post(P + "/boards", json={"name": "Quadro separado"})
+    assert board.status_code == 201, board.text
+    foreign = create_sprint("Sprint do outro quadro", "active", board.json()["id"])
 
-    report = admin.get(f"{P}/reports/agile/{active}")
-    assert report.status_code == 200, report.text
-    assert report.json()["summary"]["committed_cards"] == 1
-    assert [row["task_id"] for row in report.json()["issues"]["added_during_sprint"]] == [linked["id"]]
-    assert admin.get(f"{P}/reports/agile/{older}").json()["summary"]["committed_cards"] == 0
+    options = professional.get(P + "/sprints/creation-options")
+    assert options.status_code == 200, options.text
+    assert {row["id"] for row in options.json()} == {active, planned}
+
+    backlog = professional.post(P + "/tasks", json=payload)
+    assert backlog.status_code == 201, backlog.text
+    assert backlog.json()["sprint_id"] is None
+    assert backlog.json()["status"] == "backlog"
+
+    for client, sprint_id in ((professional, active), (admin, planned)):
+        result = client.post(P + "/tasks", json={**payload, "sprint_id": sprint_id})
+        assert result.status_code == 201, result.text
+        assert result.json()["sprint_id"] == sprint_id
+        assert result.json()["status"] == "todo"
+        report = admin.get(f"{P}/reports/agile/{sprint_id}")
+        assert report.status_code == 200, report.text
+        assert report.json()["summary"]["committed_cards"] == 1
+        assert [row["task_id"] for row in report.json()["issues"]["not_completed"]] == [result.json()["id"]]
+
+    for sprint_id in (closed, foreign):
+        assert professional.post(P + "/tasks", json={**payload, "sprint_id": sprint_id}).status_code == 422
