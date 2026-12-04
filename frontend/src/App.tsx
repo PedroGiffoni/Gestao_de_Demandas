@@ -399,8 +399,7 @@ export default function App() {
         <main id="conteudo" tabIndex={-1}>
           {!isRegistryPage && <div className="page-heading">
             <div>
-              <span className="eyebrow">Painel de operações</span>
-              <h1><SprintfyLogo width={200} /></h1>
+              <h1 className="eyebrow">Painel de operações</h1>
               <p>Organize entregas e acompanhe cada etapa do trabalho.</p>
             </div>
             <span className="date">
