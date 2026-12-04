@@ -302,7 +302,8 @@ function TaskFormFields({ suppliers, selfAssigned, task, submit, catalog }: Task
     ?? projects.find((project) => project.order_id === existingOrder?.id && project.name === task?.report_project);
   const [estimatePolicy, setEstimatePolicy] = useState("absent");
   const [labels, setLabels] = useState<TaskLabel[]>(task?.labels ?? []);
-  const assignees = useQuery({ queryKey: ["task-assignees"], enabled: !selfAssigned, queryFn: () => api<{ id: number; username: string; role: string }[]>("/directory/assignees") });
+  const canEditInternalAssignee = Boolean(task) && !selfAssigned;
+  const assignees = useQuery({ queryKey: ["task-assignees"], enabled: canEditInternalAssignee, queryFn: () => api<{ id: number; username: string; role: string }[]>("/directory/assignees") });
   useEffect(() => setLabels(task?.labels ?? []), [task?.id, task?.version]);
   const {
     register,
@@ -334,7 +335,7 @@ function TaskFormFields({ suppliers, selfAssigned, task, submit, catalog }: Task
   return (
     <form
       className="card-editor"
-      onSubmit={handleSubmit(({ orderId: selectedOrderId, projectId, ...values }) => {
+      onSubmit={handleSubmit(({ orderId: selectedOrderId, projectId, assignee_user_id, ...values }) => {
         const order = orders.find((item) => String(item.id) === selectedOrderId);
         const project = projects.find((item) => String(item.id) === projectId && item.order_id === order?.id);
         if (!order || !project) return;
@@ -344,12 +345,11 @@ function TaskFormFields({ suppliers, selfAssigned, task, submit, catalog }: Task
           report_project: project.name,
           project_id: project.id,
           supplier_id: selfAssigned ? suppliers[0].id : Number(values.supplier_id),
-          assignee_user_id: values.assignee_user_id ? Number(values.assignee_user_id) : null,
           due: values.due || null,
           parent_id: values.parent_id ? Number(values.parent_id) : null,
           labels,
           ...(task
-            ? { version: task.version }
+            ? { version: task.version, assignee_user_id: assignee_user_id ? Number(assignee_user_id) : null }
             : { estimate_policy: estimatePolicy }),
         });
       })}
@@ -506,7 +506,7 @@ function TaskFormFields({ suppliers, selfAssigned, task, submit, catalog }: Task
                 onChange={(parent) => setValue("parent_id", parent, { shouldDirty: true })}
               />
             )}
-            {!selfAssigned && <Label title="Responsável interno (opcional)">
+            {canEditInternalAssignee && <Label title="Responsável interno (opcional)">
               <select {...register("assignee_user_id")}>
                 <option value="">Não atribuído</option>
                 {assignees.data?.map((row) => (
