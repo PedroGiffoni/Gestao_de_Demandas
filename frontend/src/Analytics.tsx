@@ -269,18 +269,20 @@ export function Dashboard({ query, account, run }: { query: string; account: Acc
               <thead>
                 <tr>
                   <th>Profissional</th>
+                  <th>Horas aprovadas</th>
                   <th>Custo aprovado</th>
                 </tr>
               </thead>
               <tbody>
                 {d.by_supplier.map(
-                  (row: { supplier_id: number; cost_cents: number }) => (
+                  (row: { supplier_id: number; cost_cents: number; approved_minutes?: number }) => (
                     <tr key={row.supplier_id}>
                       <td>
                         {supplierNames.find(
                           (supplier) => supplier.id === row.supplier_id,
                         )?.name ?? `Profissional #${row.supplier_id}`}
                       </td>
+                      <td>{row.approved_minutes == null ? "—" : `${Math.floor(row.approved_minutes / 60)}h ${String(row.approved_minutes % 60).padStart(2, "0")}min`}</td>
                       <td>{money(row.cost_cents)}</td>
                     </tr>
                   ),

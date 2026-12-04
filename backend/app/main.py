@@ -4466,17 +4466,18 @@ def dashboard(
     result = indicators(db, rows)
     if user.role in {"admin", "manager"} and allowed(user, "view_financial"):
         result["cost_cents"] = sum(row["cost_cents"] for row in rows)
-        result["by_supplier"] = [
-            {
-                "supplier_id": identity,
-                "cost_cents": sum(
-                    row["cost_cents"] for row in rows if row["supplier_id"] == identity
-                ),
-            }
-            for identity in sorted(
-                {row["supplier_id"] for row in rows if row["supplier_id"] is not None}
+        by_supplier = {}
+        for row in rows:
+            identity = row["supplier_id"]
+            if identity is None:
+                continue
+            totals = by_supplier.setdefault(
+                identity, {"supplier_id": identity, "cost_cents": 0, "approved_minutes": 0}
             )
-        ]
+            totals["cost_cents"] += row["cost_cents"]
+            if row["approval"] == "approved":
+                totals["approved_minutes"] += row["used_minutes"]
+        result["by_supplier"] = [by_supplier[identity] for identity in sorted(by_supplier)]
     result["sprint_evolution"] = []
     visible = db.scalars(select(Sprint).order_by(Sprint.starts, Sprint.id))
     for sprint in visible:

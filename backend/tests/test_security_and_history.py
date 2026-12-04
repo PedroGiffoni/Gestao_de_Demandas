@@ -257,8 +257,13 @@ def test_monetary_half_up_uses_approved_minutes_not_estimate(clients):
     task = hours(clients, task, 600, 1).json()
     task = move(clients, task, "review", "supplier").json()
     assert get(clients, task)["cost_cents"] == 0
+    dashboard = clients["admin"].get(P + "/dashboard").json()
+    assert dashboard["by_supplier"] == [{"supplier_id": 1, "cost_cents": 0, "approved_minutes": 0}]
     task = decision(clients, task).json()
     assert task["cost_cents"] == 1  # 1 minute * 30 cents/hour / 60 = 0.5 cent -> 1 cent
+    dashboard = clients["admin"].get(P + "/dashboard").json()
+    assert dashboard["by_supplier"] == [{"supplier_id": 1, "cost_cents": 1, "approved_minutes": 1}]
+    assert "by_supplier" not in clients["no_grant"].get(P + "/dashboard").json()
 
 
 def test_native_fields_reference_structural_hours_and_cannot_reference_rates(clients):
