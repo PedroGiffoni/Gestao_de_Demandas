@@ -124,6 +124,45 @@ def test_admin_can_create_or_activate_professional_access(clients):
         assert signed_in.json()["active_board_id"] == 1
 
 
+def test_professional_kanban_lists_other_cards_without_granting_task_access(clients):
+    own = create(clients)
+    other = create(clients, supplier=2)
+    professional = clients["supplier"]
+
+    ordinary = professional.get(P + "/tasks")
+    assert ordinary.status_code == 200, ordinary.text
+    assert [row["id"] for row in ordinary.json()] == [own["id"]]
+
+    board = professional.get(P + "/tasks", params={"kanban": True})
+    assert board.status_code == 200, board.text
+    cards = {row["id"]: row for row in board.json()}
+    assert set(cards) == {own["id"], other["id"]}
+    assert not cards[own["id"]].get("board_read_only")
+    summary = cards[other["id"]]
+    assert summary["board_read_only"] is True
+    assert summary["title"] == other["title"]
+    assert summary["fields"] == []
+    assert {"values", "worklog_comment", "approval_reason", "cost_cents"}.isdisjoint(summary)
+    assert professional.get(f"{P}/tasks/{other['id']}").status_code == 404
+    assert move(clients, other, "todo", "supplier").status_code == 404
+    assert professional.get(P + "/tasks", params={
+        "kanban": True, "jql": 'comment ~ "privado"',
+    }).status_code == 422
+
+    filtered = professional.get(P + "/tasks", params={
+        "kanban": True, "jql": f"supplier = {summary['supplier_id']}",
+    })
+    assert filtered.status_code == 200, filtered.text
+    assert [row["id"] for row in filtered.json()] == [other["id"]]
+
+    private_board = clients["admin"].post(P + "/boards", json={"name": "Quadro privado"})
+    assert private_board.status_code == 201, private_board.text
+    assert professional.get(
+        P + "/tasks", params={"kanban": True},
+        headers={"X-Board-ID": str(private_board.json()["id"])},
+    ).status_code == 403
+
+
 def test_professional_creates_own_subtask_and_logs_hours_independently(clients):
     professional = clients["supplier"]
     parent = create(clients)

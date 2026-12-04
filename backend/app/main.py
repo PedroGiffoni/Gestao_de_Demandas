@@ -1349,20 +1349,62 @@ def tasks(
     limit: int = Query(100, ge=1, le=200),
     order_id: int | None = None,
     project_id: int | None = None,
+    kanban: bool = False,
     user=Depends(current_user),
     db=Depends(get_db),
 ):
+    board_cards = kanban and user.role == "supplier"
     query = apply_query(
-        filtered_tasks(db, user, q, status, sprint_id, supplier_id, starts, ends, order_id=order_id, project_id=project_id),
+        filtered_tasks(
+            db, user, q, status, sprint_id, supplier_id, starts, ends,
+            order_id=order_id, project_id=project_id, board_cards=board_cards,
+        ),
         jql,
         allow_configuration_history=user.role == "admin",
         actor_user_id=user.id,
         actor_role=user.role,
+        board_card_fields_only=board_cards,
     )
     if not jql.strip() or "order by" not in jql.lower():
         query = query.order_by(Task.priority, Task.id)
     query = query.offset(offset).limit(limit)
-    return [task_payload(db, user, row) for row in db.scalars(query)]
+    rows = list(db.scalars(query))
+    if not board_cards:
+        return [task_payload(db, user, row) for row in rows]
+
+    professional = supplier_for(db, user)
+    if not professional:
+        fail("Acesso de profissional indisponível.", 403, "PROFESSIONAL_INACTIVE")
+    other_supplier_ids = {
+        row.supplier_id for row in rows
+        if row.supplier_id is not None and row.supplier_id != professional.id
+    }
+    names = dict(db.execute(
+        select(Supplier.id, Supplier.name).where(Supplier.id.in_(other_supplier_ids))
+    ).all()) if other_supplier_ids else {}
+    return [
+        task_payload(db, user, row)
+        if row.supplier_id == professional.id
+        else {
+            "id": row.id,
+            "title": row.title,
+            "description": row.description[:95],
+            "labels": row.labels,
+            "status": row.status,
+            "priority": row.priority,
+            "due": row.due,
+            "supplier_id": row.supplier_id,
+            "supplier_name": names.get(row.supplier_id),
+            "sprint_id": row.sprint_id,
+            "approval": row.approval,
+            "created_at": row.created_at,
+            "estimated_minutes": 0,
+            "used_minutes": 0,
+            "fields": [],
+            "board_read_only": True,
+        }
+        for row in rows
+    ]
 
 
 @app.get(PREFIX + "/tasks/{identity}")

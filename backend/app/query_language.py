@@ -255,20 +255,35 @@ def _has_outer_parentheses(source):
     return depth == 0 and quote is None
 
 
-def _expression(source, *, actor_user_id=None, actor_role=None, current_date=None):
+BOARD_CARD_QUERY_FIELDS = {
+    "title", "status", "__status_category", "priority", "due", "supplier_id",
+    "sprint_id", "approval", "created_at", "labels",
+}
+
+
+def _expression(source, **options):
     source = source.strip()
     while _has_outer_parentheses(source):
         source = source[1:-1].strip()
     groups = _split_boolean(source, "OR")
     if len(groups) > 1:
-        return or_(*(_expression(group, actor_user_id=actor_user_id, actor_role=actor_role, current_date=current_date) for group in groups))
+        return or_(*(_expression(group, **options) for group in groups))
     terms = _split_boolean(source, "AND")
     if len(terms) > 1:
-        return and_(*(_expression(term, actor_user_id=actor_user_id, actor_role=actor_role, current_date=current_date) for term in terms))
-    return _condition(source, actor_user_id=actor_user_id, actor_role=actor_role, current_date=current_date)
+        return and_(*(_expression(term, **options) for term in terms))
+    return _condition(source, **options)
 
 
-def _condition(piece, *, actor_user_id=None, actor_role=None, current_date=None):
+def _condition(piece, *, actor_user_id=None, actor_role=None, current_date=None, board_card_fields_only=False):
+    if board_card_fields_only:
+        term = EMPTY.match(piece) or TERM.match(piece)
+        if (
+            not term
+            or FIELDS.get(term.group(1).lower()) not in BOARD_CARD_QUERY_FIELDS
+            or FIELD_WAS.match(piece)
+            or FIELD_CHANGED.match(piece)
+        ):
+            fail("No Kanban, filtre por título, etapa, prioridade, prazo, profissional, sprint, aprovação, criação ou rótulo.")
     empty = EMPTY.match(piece)
     if empty:
         field = FIELDS.get(empty.group(1).lower())
@@ -1086,6 +1101,7 @@ def apply_query(
     actor_user_id=None,
     actor_role=None,
     current_date=None,
+    board_card_fields_only=False,
 ):
     """Apply a safe boolean expression with optional allowlisted ordering."""
     source = (source or "").strip()
@@ -1105,6 +1121,8 @@ def apply_query(
             direction = (parts[1] if len(parts) > 1 else "ASC").upper()
             if order_field not in {"priority", "created_at", "__updated_at", "__resolution_date", "__resolution", "due", "planned_start", "estimated_minutes", "used_minutes", "title", "status", "__status_category", "__issue_id"}:
                 fail("Ordenação não permitida. Use priority, created, updated, resolution, resolutiondate, planned_start, due/dueDate, estimated_minutes, used_minutes, title/summary, status/statusCategory ou key/id.")
+            if board_card_fields_only and order_field not in BOARD_CARD_QUERY_FIELDS | {"__issue_id"}:
+                fail("No Kanban, ordene por etapa, prioridade, prazo, criação, título ou ID.")
             if order_field in seen:
                 fail("Não repita um campo na ordenação.")
             seen.add(order_field)
@@ -1117,6 +1135,7 @@ def apply_query(
                 actor_user_id=actor_user_id,
                 actor_role=actor_role,
                 current_date=current_date,
+                board_card_fields_only=board_card_fields_only,
             )
         )
     if ordering:

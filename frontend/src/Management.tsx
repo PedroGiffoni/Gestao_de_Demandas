@@ -523,7 +523,7 @@ function ProfessionalAccessFields({ professionals, boards, linked, activeBoardId
 }
 
 const accountProfileDescriptions = {
-  supplier: "Acessa as próprias atividades e registra horas no quadro selecionado.",
+  supplier: "Consulta o Kanban do quadro selecionado e registra horas nas próprias atividades.",
   manager: "Gerencia atividades e sprints no quadro selecionado, aprova horas e consulta dados financeiros.",
   admin: "Tem acesso a todos os quadros e administra usuários e configurações.",
 };

@@ -568,6 +568,7 @@ function DraggableTask({
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useSortable({
     id: task.id,
+    disabled: task.board_read_only,
   });
   return (
     <article
@@ -577,19 +578,17 @@ function DraggableTask({
     >
       <div className="card-top">
         <small>OS-{task.id}</small>
-        <button
-          {...listeners}
-          {...attributes}
-          aria-label={"Arrastar " + task.title}
-        >
-          <GripVertical size={18} aria-hidden="true" />
-        </button>
+        {!task.board_read_only && (
+          <button {...listeners} {...attributes} aria-label={"Arrastar " + task.title}>
+            <GripVertical size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
-      <button className="card-title" onClick={() => open(task)}>
-        {task.title}
-      </button>
+      {task.board_read_only ? <strong className="card-title">{task.title}</strong> : (
+        <button className="card-title" onClick={() => open(task)}>{task.title}</button>
+      )}
       <small className="card-supplier">
-        Profissional responsável: {suppliers.find((row) => row.id === task.supplier_id)?.name ?? "Não atribuído"}
+        Profissional responsável: {task.supplier_name ?? suppliers.find((row) => row.id === task.supplier_id)?.name ?? "Não atribuído"}
       </small>
       <TaskLabels labels={task.labels} />
       <p>{task.description.slice(0, 95)}</p>
@@ -784,8 +783,10 @@ export function Board({
     const timer = window.setTimeout(() => setAppliedAdvancedQuery(advancedQuery), 300);
     return () => window.clearTimeout(timer);
   }, [advancedQuery]);
+  const [layout, setLayout] = useState<ViewLayout>("board");
+  const showBoardCards = account.role === "supplier" && layout === "board";
   const rows = useQuery({
-    queryKey: ["board", query, appliedAdvancedQuery],
+    queryKey: ["board", account.active_board_id, query, appliedAdvancedQuery, showBoardCards],
     queryFn: async () => {
       const all: Task[] = [];
       let offset = 0;
@@ -793,6 +794,7 @@ export function Board({
         const params = new URLSearchParams(query);
         params.set("limit", "200");
         params.set("offset", String(offset));
+        if (showBoardCards) params.set("kanban", "true");
         if (appliedAdvancedQuery.trim()) params.set("jql", appliedAdvancedQuery.trim());
         else params.delete("jql");
         const page = await api<Task[]>(`/tasks?${params.toString()}`);
@@ -808,7 +810,6 @@ export function Board({
   const defaults: ProjectColumn[] = Object.entries(stages).map(([key, title], view_order) => ({ key, title, is_system: true, category: key === "done" ? "done" : key === "backlog" || key === "todo" ? "todo" : "in_progress", view_order }));
   const columns = [...(columnQuery.data?.length ? columnQuery.data : defaults)].sort((a, b) => a.view_order - b.view_order);
   const [activeViewId, setActiveViewId] = useState<number | null>(null);
-  const [layout, setLayout] = useState<ViewLayout>("board");
   const [calendarFeedSecret, setCalendarFeedSecret] = useState("");
   const calendarFeed = useQuery({
     queryKey: ["calendar-feed"],
@@ -855,15 +856,16 @@ export function Board({
   const onDragEnd = (event: DragEndEvent) => {
     setActiveTask(null);
     const task = rows.data?.find((row) => row.id === event.active.id);
-    if (!task || !event.over) return;
+    if (!task || task.board_read_only || !event.over) return;
     const target = rows.data?.find((row) => row.id === event.over!.id);
+    if (target?.board_read_only) return;
     if (
       target &&
       target.status === task.status &&
       target.sprint_id === task.sprint_id
     ) {
       const column = rows.data!.filter(
-        (row) => row.status === task.status && row.sprint_id === task.sprint_id,
+        (row) => !row.board_read_only && row.status === task.status && row.sprint_id === task.sprint_id,
       );
       const ordered = arrayMove(
         column,

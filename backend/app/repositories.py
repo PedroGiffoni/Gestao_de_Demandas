@@ -26,10 +26,14 @@ def filtered_tasks(
     *,
     order_id=None,
     project_id=None,
+    board_cards=False,
 ):
     if starts and ends and ends < starts:
         fail("Período de filtro inválido.")
-    query = scoped_tasks(db, user)
+    query = (
+        select(Task).where(Task.archived.is_(False), Task.board_id == user.active_board_id)
+        if board_cards else scoped_tasks(db, user)
+    )
     if q:
         query = query.where(Task.title.contains(q, autoescape=True))
     if status is not None:
