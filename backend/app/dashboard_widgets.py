@@ -90,7 +90,7 @@ def widget_group_keys(db, task, dimension, today=None, show_parent_details=True,
             return ["Sem card pai"]
         if not show_parent_details:
             return ["Card pai vinculado"]
-        return [f"OS-{parent.id} · {parent.title}"]
+        return [f"Atividade {parent.activity_number} · {parent.title}"]
     if dimension == "due_month":
         if not task.due:
             return ["Sem prazo"]

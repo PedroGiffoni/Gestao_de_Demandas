@@ -89,6 +89,11 @@ def planning_report(
     completed = counts.get("done", 0)
     estimate_minutes = sum(row.estimated_minutes for row in rows)
     status_keys = sorted(counts)
+    activity_numbers = {task.id: task.activity_number for task in rows}
+    for parent_id in {task.parent_id for task in rows if task.parent_id} - activity_numbers.keys():
+        parent = db.get(Task, parent_id)
+        if parent is not None:
+            activity_numbers[parent_id] = parent.activity_number
     details = []
     for task in rows:
         components = list(
@@ -101,6 +106,8 @@ def planning_report(
         details.append(
             {
                 "id": task.id,
+                "activity_number": task.activity_number,
+                "parent_activity_number": activity_numbers.get(task.parent_id),
                 "title": task.title,
                 "work_type": task.work_type,
                 "parent_id": task.parent_id,

@@ -210,6 +210,7 @@ def task_payload(db, user, task):
         key: getattr(task, key)
         for key in (
             "id",
+            "activity_number",
             "title",
             "description",
             "report_os",
@@ -234,11 +235,12 @@ def task_payload(db, user, task):
             "created_at",
         )
     }
-    if user.role == "supplier" and task.parent_id:
-        visible_parent = db.scalar(
-            scoped_tasks(db, user).where(Task.id == task.parent_id)
-        )
-        if not visible_parent:
+    if task.parent_id:
+        parent_query = scoped_tasks(db, user) if user.role == "supplier" else select(Task)
+        parent = db.scalar(parent_query.where(Task.id == task.parent_id))
+        if parent is not None:
+            result["parent_activity_number"] = parent.activity_number
+        elif user.role == "supplier":
             result["parent_id"] = None
     if user.role != "supplier":
         result["assignee_user_id"] = task.assignee_user_id
@@ -272,6 +274,14 @@ def task_payload(db, user, task):
                 )
             )
         ]
+    if result.get("links"):
+        linked_numbers = dict(db.execute(
+            select(Task.id, Task.activity_number).where(
+                Task.id.in_([link["task_id"] for link in result["links"]])
+            )
+        ).all())
+        for link in result["links"]:
+            link["activity_number"] = linked_numbers.get(link["task_id"])
     decision = db.scalar(
         select(Approval).where(Approval.task_id == task.id).order_by(Approval.id.desc())
     )

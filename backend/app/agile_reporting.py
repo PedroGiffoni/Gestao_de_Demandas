@@ -166,6 +166,7 @@ def sprint_agile_report(
                 cycle_times.append(
                     {
                         "task_id": task.id,
+                        "activity_number": task.activity_number,
                         "started_on": cycle_started_at.date().isoformat(),
                         "completed_on": happened.date().isoformat(),
                         "days": round(
@@ -289,7 +290,8 @@ def sprint_agile_report(
         )
         issue = {
             "task_id": link.task_id,
-            "title": snapshot.get("title") or (getattr(task, "title", None) if task else None) or f"OS-{link.task_id}",
+            "activity_number": task.activity_number if task else None,
+            "title": snapshot.get("title") or (getattr(task, "title", None) if task else None) or "Sem título",
             "status": final_status,
             "estimated_hours": round((estimate or 0) / 60, 2),
         }

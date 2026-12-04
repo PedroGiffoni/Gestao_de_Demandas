@@ -1180,6 +1180,7 @@ def test_linked_issues_jql_filters_dependency_edges_bidirectionally():
             return set(db.scalars(apply_query(select(Task), query)))
 
         assert find('issue IN linkedIssues("OS-1")') == {blocked}
+        assert find('issue IN linkedIssues("Atividade 1")') == {blocked}
         assert find('id IN linkedIssues(2, blocks)') == {blocker}
         assert find("issue IN linkedIssues(2)") == {blocker, related}
         assert find("issue NOT IN linkedIssues(1)") == {blocker, related, unrelated}

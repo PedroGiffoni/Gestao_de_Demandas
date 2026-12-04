@@ -45,11 +45,11 @@ def test_agile_report_builds_burnup_burndown_flow_and_cycle_from_audit():
     )
     task_done = SimpleNamespace(
         archived=False,
-        id=21, created_at="2026-10-20T12:00:00+00:00", status="done", estimated_minutes=120
+        id=21, activity_number=1, created_at="2026-10-20T12:00:00+00:00", status="done", estimated_minutes=120
     )
     task_open = SimpleNamespace(
         archived=False,
-        id=22, created_at="2026-10-21T12:00:00+00:00", status="todo", estimated_minutes=60
+        id=22, activity_number=2, created_at="2026-10-21T12:00:00+00:00", status="todo", estimated_minutes=60
     )
     links = [
         SimpleNamespace(task_id=21, final_status="done", snapshot={"estimated_minutes": 120}),
@@ -57,7 +57,7 @@ def test_agile_report_builds_burnup_burndown_flow_and_cycle_from_audit():
     ]
     audits = [
         SimpleNamespace(
-            entity_id=21, created_at="2026-11-01T10:00:00+00:00", details={"destination": "todo"}
+            entity_id=21, activity_number=1, created_at="2026-11-01T10:00:00+00:00", details={"destination": "todo"}
         ),
         SimpleNamespace(
             entity_id=21,
@@ -65,10 +65,10 @@ def test_agile_report_builds_burnup_burndown_flow_and_cycle_from_audit():
             details={"destination": "production"},
         ),
         SimpleNamespace(
-            entity_id=21, created_at="2026-11-04T10:00:00+00:00", details={"destination": "done"}
+            entity_id=21, activity_number=1, created_at="2026-11-04T10:00:00+00:00", details={"destination": "done"}
         ),
         SimpleNamespace(
-            entity_id=22, created_at="2026-11-01T11:00:00+00:00", details={"destination": "todo"}
+            entity_id=22, activity_number=2, created_at="2026-11-01T11:00:00+00:00", details={"destination": "todo"}
         ),
     ]
     result = sprint_agile_report(
@@ -82,6 +82,7 @@ def test_agile_report_builds_burnup_burndown_flow_and_cycle_from_audit():
     assert result["cycle_times"] == [
         {
             "task_id": 21,
+            "activity_number": 1,
             "started_on": "2026-11-02",
             "completed_on": "2026-11-04",
             "days": 2.0,
@@ -99,10 +100,10 @@ def test_agile_report_builds_burnup_burndown_flow_and_cycle_from_audit():
     }
     assert result["summary"]["planned_hours"] == 3
     assert result["issues"]["completed"] == [
-        {"task_id": 21, "title": "OS-21", "status": "done", "estimated_hours": 2}
+        {"task_id": 21, "activity_number": 1, "title": "Sem título", "status": "done", "estimated_hours": 2}
     ]
     assert result["issues"]["not_completed"] == [
-        {"task_id": 22, "title": "OS-22", "status": "todo", "estimated_hours": 1}
+        {"task_id": 22, "activity_number": 2, "title": "Sem título", "status": "todo", "estimated_hours": 1}
     ]
     selected_window = sprint_agile_report(
         ReportSession(sprint, links, {21: task_done, 22: task_open}, audits),
@@ -123,7 +124,7 @@ def test_agile_report_uses_closure_snapshot_for_issue_list():
         state="closed", archived=False,
     )
     task = SimpleNamespace(
-        archived=False, id=21, title="Título editado depois", created_at="2026-10-20T12:00:00+00:00",
+        archived=False, id=21, activity_number=1, title="Título editado depois", created_at="2026-10-20T12:00:00+00:00",
         status="backlog", estimated_minutes=900,
     )
     link = SimpleNamespace(
@@ -133,7 +134,7 @@ def test_agile_report_uses_closure_snapshot_for_issue_list():
     result = sprint_agile_report(ReportSession(sprint, [link], {21: task}, []), 7)
 
     assert result["issues"]["not_completed"] == [
-        {"task_id": 21, "title": "Título no encerramento", "status": "review", "estimated_hours": 2}
+        {"task_id": 21, "activity_number": 1, "title": "Título no encerramento", "status": "review", "estimated_hours": 2}
     ]
 
 
@@ -144,7 +145,7 @@ def test_deleted_sprint_cards_stay_separate_from_progress_metrics():
     )
     tasks = {
         identity: SimpleNamespace(
-            id=identity, title=f"Atividade {identity}", status=status,
+            id=identity, activity_number=identity, title=f"Atividade {identity}", status=status,
             created_at="2026-10-31T12:00:00+00:00", estimated_minutes=60,
             archived=archived,
         )
@@ -172,8 +173,8 @@ def test_agile_report_identifies_cards_added_after_sprint_start():
         state="active", archived=False,
     )
     tasks = {
-        21: SimpleNamespace(id=21, archived=False, title="Comprometido", created_at="2026-10-20T12:00:00+00:00", status="todo", estimated_minutes=60),
-        22: SimpleNamespace(id=22, archived=False, title="Adicionado depois", created_at="2026-10-21T12:00:00+00:00", status="todo", estimated_minutes=30),
+        21: SimpleNamespace(id=21, archived=False, activity_number=1, title="Comprometido", created_at="2026-10-20T12:00:00+00:00", status="todo", estimated_minutes=60),
+        22: SimpleNamespace(id=22, archived=False, activity_number=2, title="Adicionado depois", created_at="2026-10-21T12:00:00+00:00", status="todo", estimated_minutes=30),
     }
     links = [
         SimpleNamespace(task_id=21, final_status=None, snapshot={}),
@@ -201,7 +202,7 @@ def test_effort_burndown_reconstructs_estimate_changes_from_start_snapshot_and_a
     )
     task = SimpleNamespace(
         archived=False,
-        id=21, title="Atividade", created_at="2026-10-20T12:00:00+00:00",
+        id=21, activity_number=1, title="Atividade", created_at="2026-10-20T12:00:00+00:00",
         status="done", estimated_minutes=180,
     )
     link = SimpleNamespace(task_id=21, final_status=None, snapshot={})

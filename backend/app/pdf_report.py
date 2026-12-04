@@ -434,7 +434,7 @@ def build_pdf(data, financial, filters):
         ["Card", "Atividade", "Profissional", "Idade", "Na fase atual"],
         [
             [
-                f"OS-{c['id']}",
+                f"Atividade {c.get('activity_number') or "–"}",
                 c["title"],
                 c["supplier_name"] or "Não atribuído",
                 duration(c["age_seconds"]),
@@ -468,7 +468,7 @@ def build_pdf(data, financial, filters):
     )
     rows = [
         [
-            f"OS-{c['id']}",
+            f"Atividade {c.get('activity_number') or "–"}",
             c["title"],
             STATUSES.get(c["status"], c["status"]),
             c["supplier_name"] or "Não atribuído",
@@ -489,7 +489,7 @@ def build_pdf(data, financial, filters):
             CondPageBreak(150),
             KeepTogether(
                 [
-                    p(f"OS-{card['id']} / {card['title']}", "h2"),
+                    p(f"Atividade {card.get('activity_number') or "–"} / {card['title']}", "h2"),
                     p(
                         STATUSES.get(card["status"], card["status"])
                         + " · "
@@ -540,7 +540,7 @@ def build_pdf(data, financial, filters):
                 for v in card["periods"]
             ],
             [1.2, 1.4, 1.4, 1, 1],
-            f"OS-{card['id']} · Passagens por fase",
+            f"Atividade {card.get('activity_number') or "–"} · Passagens por fase",
         )
         if card["approval_history"]:
             story += table(
@@ -566,11 +566,11 @@ def build_pdf(data, financial, filters):
                     for a in card["approval_history"]
                 ],
                 [0.5, 0.6, 1, 1.2, 1.2, 0.8, 1.7],
-                f"OS-{card['id']} · Apontamentos e aprovações",
+                f"Atividade {card.get('activity_number') or "–"} · Apontamentos e aprovações",
             )
         else:
             story += [
-                p(f"OS-{card['id']} · Apontamentos: nenhum envio registrado.", "small"),
+                p(f"Atividade {card.get('activity_number') or "–"} · Apontamentos: nenhum envio registrado.", "small"),
                 Spacer(1, 10),
             ]
         story += table(
@@ -593,7 +593,7 @@ def build_pdf(data, financial, filters):
                 for v in card["timeline"]
             ],
             [1.2, 1, 2, 2],
-            f"OS-{card['id']} · Linha do tempo",
+            f"Atividade {card.get('activity_number') or "–"} · Linha do tempo",
         )
         visible = [
             [f["label"], str(card["values"][f["id"]])]
@@ -605,7 +605,7 @@ def build_pdf(data, financial, filters):
                 ["Campo adicional", "Valor"],
                 visible,
                 [1, 3],
-                f"OS-{card['id']} · Campos visíveis preenchidos",
+                f"Atividade {card.get('activity_number') or "–"} · Campos visíveis preenchidos",
             )
         if financial:
             story += [

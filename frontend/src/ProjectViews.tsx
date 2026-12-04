@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import { ArrowLeft, ArrowRight, CalendarRange, ChevronDown, Copy, Download, Eye, KeyRound, Pencil, Plus, Save, Trash2 } from "lucide-react";
-import type { Account, Sprint, Task } from "./types";
+import { activityLabel, type Account, type Sprint, type Task } from "./types";
 
 export type ViewLayout = "board" | "table" | "timeline" | "calendar";
 export type SavedProjectView = {
@@ -340,7 +340,7 @@ export function ProjectTable({ tasks, columns, suppliers, fields, visibleFields,
 }) {
   const tasksById = new Map(tasks.map((task) => [task.id, task]));
   const get = (task: Task, key: string): string => {
-    if (key === "title") return `OS-${task.id} · ${task.title}`;
+    if (key === "title") return `${activityLabel(task.activity_number)} · ${task.title}`;
     if (key === "report_os") return task.report_os || "Sem O.S.";
     if (key === "report_project") return task.report_project ? [task.report_os, task.report_project].filter(Boolean).join(" · ") : "Sem projeto";
     if (key === "status") return columns.find((column) => column.key === task.status)?.title ?? task.status_title ?? task.status;
@@ -353,7 +353,7 @@ export function ProjectTable({ tasks, columns, suppliers, fields, visibleFields,
     if (key === "parent") {
       if (!task.parent_id) return "Sem card pai";
       const parent = tasksById.get(task.parent_id);
-      return parent ? `OS-${parent.id} · ${parent.title}` : `OS-${task.parent_id}`;
+      return parent ? `${activityLabel(parent.activity_number)} · ${parent.title}` : activityLabel(task.parent_activity_number);
     }
     if (key === "work_type") {
       return ({ epic: "Épico", story: "História", task: "Tarefa", bug: "Bug", subtask: "Subtarefa" } as Record<string, string>)[task.work_type ?? "task"] ?? "Tarefa";
@@ -421,7 +421,7 @@ export function TimelineView({ tasks, columns, suppliers, sprints, zoom, account
         const endY = toRect.top - rootRect.top + root.scrollTop + toRect.height / 2;
         const curve = Math.max(24, Math.abs(endX - startX) * 0.4);
         const path = `M ${startX} ${startY} C ${startX + curve} ${startY}, ${endX - curve} ${endY}, ${endX} ${endY}`;
-        return [{ id: link.id, type: link.type, path, label: `OS-${link.fromTaskId} ${link.type === "blocks" ? "bloqueia" : link.type === "duplicates" ? "duplica" : "relaciona-se com"} OS-${link.toTaskId}` }];
+        return [{ id: link.id, type: link.type, path, label: `${activityLabel(Number(from.dataset.activityNumber) || undefined)} ${link.type === "blocks" ? "bloqueia" : link.type === "duplicates" ? "duplica" : "relaciona-se com"} ${activityLabel(Number(to.dataset.activityNumber) || undefined)}` }];
       });
       setDependencyPaths(paths);
     };
@@ -460,12 +460,12 @@ export function TimelineView({ tasks, columns, suppliers, sprints, zoom, account
       const shifted = dragPreview?.taskId === task.id ? (dragPreview.deltaDays / days) * 100 : 0;
       const shiftDate = (value: string, offset: number) => { const date = parseLocalDate(value); date.setDate(date.getDate() + offset); return localDate(date); };
       return <div className="timeline-row" key={task.id}>
-        <div className="timeline-label"><button className="link" onClick={() => open(task)}>OS-{task.id} · {task.title}</button><small>{suppliers.find((row) => row.id === task.supplier_id)?.name ?? "Não atribuído"} · {columns.find((column) => column.key === task.status)?.title ?? task.status_title ?? task.status}</small>
+        <div className="timeline-label"><button className="link" onClick={() => open(task)}>{activityLabel(task.activity_number)} · {task.title}</button><small>{suppliers.find((row) => row.id === task.supplier_id)?.name ?? "Não atribuído"} · {columns.find((column) => column.key === task.status)?.title ?? task.status_title ?? task.status}</small>
           <div className="timeline-dates"><label>Início<input type="date" disabled={!canSchedule} value={task.planned_start ?? ""} onChange={(event) => saveSchedule(task, event.target.value, task.due ?? "")} /></label><label>Prazo<input type="date" disabled={!canSchedule} value={task.due ?? ""} onChange={(event) => saveSchedule(task, task.planned_start ?? "", event.target.value)} /></label></div>
         </div>
         <div className="timeline-track" aria-label={`Período planejado de ${task.title}`}>
           {sprints.flatMap((sprint) => [[sprint.starts, `${sprint.name} · início`], [sprint.ends, `${sprint.name} · término`]] as [string, string][]).filter(([date]) => date >= startIso && date <= endIso).map(([date, label]) => <span key={`${task.id}-${label}`} className="timeline-marker" style={{ left: `${((parseLocalDate(date).getTime() - start.getTime()) / 86400000 / days) * 100}%` }} title={`${label}: ${date}`} />)}
-          <div data-timeline-bar-id={task.id} className={task.status === "done" ? "timeline-bar done" : "timeline-bar"} style={{ left: `${left + shifted}%`, width: `${width}%` }} title={`${planned} até ${due}`} onPointerDown={(event) => {
+          <div data-timeline-bar-id={task.id} data-activity-number={task.activity_number} className={task.status === "done" ? "timeline-bar done" : "timeline-bar"} style={{ left: `${left + shifted}%`, width: `${width}%` }} title={`${planned} até ${due}`} onPointerDown={(event) => {
             if (!canSchedule || task.status === "done") return;
             const track = event.currentTarget.parentElement;
             if (!track) return;
@@ -566,14 +566,14 @@ export function CalendarView({ tasks, open, canSchedule = false, saveSchedule, o
         const key = localDate(day);
         return <div className={day.getMonth() === month.getMonth() ? "calendar-day" : "calendar-day outside"} key={key} data-date={key} aria-label={canSchedule ? `Soltar card no dia ${key}` : undefined} onDragOver={canSchedule ? (event) => { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } : undefined} onDrop={canSchedule ? (event) => dropTask(event, key) : undefined}>
           <time dateTime={key}>{day.getDate()}</time>
-          {(byDate.get(key) ?? []).map((task) => <button className="calendar-task" key={task.id} title={task.title} draggable={canSchedule && task.status !== "done"} onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(task.id)); }} onClick={() => open(task)}>OS-{task.id} · {task.title}</button>)}
+          {(byDate.get(key) ?? []).map((task) => <button className="calendar-task" key={task.id} title={task.title} draggable={canSchedule && task.status !== "done"} onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(task.id)); }} onClick={() => open(task)}>{activityLabel(task.activity_number)} · {task.title}</button>)}
         </div>;
       })}
     </div>
     {canSchedule && <aside className="calendar-unplanned" aria-label="Cards sem prazo">
       <h4>Sem prazo</h4>
       <p className="muted">Arraste um card para o dia desejado.</p>
-      {tasks.filter((task) => !task.due).map((task) => <button key={task.id} className="calendar-task" title={task.title} draggable={task.status !== "done"} onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(task.id)); }} onClick={() => open(task)}>OS-{task.id} · {task.title}</button>)}
+      {tasks.filter((task) => !task.due).map((task) => <button key={task.id} className="calendar-task" title={task.title} draggable={task.status !== "done"} onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", String(task.id)); }} onClick={() => open(task)}>{activityLabel(task.activity_number)} · {task.title}</button>)}
       {!tasks.some((task) => !task.due) && <small className="muted">Nenhum card sem prazo.</small>}
     </aside>}
     </div>

@@ -25,10 +25,11 @@ class PlanningReportSession:
 
 
 def test_epic_progress_report_aggregates_children_without_financial_values():
-    epic = SimpleNamespace(id=9, title="Épico de teste", work_type="epic", archived=False)
+    epic = SimpleNamespace(id=9, activity_number=1, title="Épico de teste", work_type="epic", archived=False)
     tasks = [
         SimpleNamespace(
             id=10,
+            activity_number=2,
             title="Concluída",
             work_type="task",
             status="done",
@@ -40,6 +41,7 @@ def test_epic_progress_report_aggregates_children_without_financial_values():
         ),
         SimpleNamespace(
             id=11,
+            activity_number=3,
             title="Em andamento",
             work_type="task",
             status="production",
@@ -72,6 +74,7 @@ def test_release_report_uses_associated_tasks():
     )
     task = SimpleNamespace(
         id=15,
+        activity_number=1,
         title="Entrega",
         work_type="task",
         parent_id=None,

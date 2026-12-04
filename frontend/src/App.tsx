@@ -540,7 +540,7 @@ export default function App() {
                     setJqlApplied(jqlDraft.trim());
                   }
                 }}
-                placeholder="Ex.: issue in linkedIssues('OS-123', 'blocks')"
+                placeholder="Ex.: activity_number = 123"
                 aria-describedby="global-jql-help"
               />
             </Label>
@@ -571,7 +571,7 @@ export default function App() {
               <small>Filtros compartilhados respeitam as permissões e o escopo dos cards de cada pessoa.</small>
             </div>}
             <small id="global-jql-help" className="muted">
-              Exemplos: <code>assignee = currentUser()</code> e <code>issue in linkedIssues('OS-123', 'blocks')</code>. Combina com os filtros acima e atualiza painel, quadro e relatórios.
+              Exemplos: <code>assignee = currentUser()</code> e <code>activity_number = 123</code>. Combina com os filtros acima e atualiza painel, quadro e relatórios.
             </small>
             </fieldset>
           </details>

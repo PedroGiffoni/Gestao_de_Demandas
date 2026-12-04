@@ -6,12 +6,12 @@ import { api } from "./api";
 import { Empty, Label, type Run } from "./App";
 import { AutomationFlowBuilder } from "./AutomationFlowBuilder";
 import type { AutomationRule, AutomationRuleDraft, CapacityUser, WorkflowAction } from "./automationTypes";
-import type { Supplier } from "./types";
+import { activityLabel, type Supplier } from "./types";
 
 type Release = { id: number; name: string; description: string; starts: string | null; due: string | null; released_at: string | null; archived: boolean; version: number };
 type Component = { id: number; name: string; description: string; owner_id: number | null; active: boolean };
 type CapacityDay = { date: string; demand_minutes: number; suggested_demand_minutes: number; capacity_minutes: number; task_count: number; overload_minutes: number; suggested_overload_minutes: number };
-type CapacityShift = { task_id: number; title: string; from_date: string; to_date: string; minutes: number };
+type CapacityShift = { task_id: number; activity_number?: number; title: string; from_date: string; to_date: string; minutes: number };
 type Capacity = { id: number; supplier_id: number | null; user_id: number | null; group_id: number | null; group_name: string | null; group_member_count: number | null; starts: string; ends: string; minutes: number; notes: string; demand_minutes: number; demand_tasks: number; unplanned_tasks: number; utilization_percent: number | null; overload_minutes: number; suggested_overload_minutes: number; levelable_minutes: number; suggested_shift_count: number; suggested_shifts: CapacityShift[]; daily: CapacityDay[]; leveling_plan_version: number; leveling_plan_active: boolean; leveling_plan_stale: boolean; leveling_plan_applied_at: string | null };
 type CapacityGroup = { id: number; name: string; member_count: number };
 type WorkType = "epic" | "story" | "task" | "bug" | "subtask";
@@ -327,7 +327,7 @@ export function Planning({ suppliers, canPlan, canCapacity, canWorkflow, canAuto
           </div>
           {!!row.suggested_shifts.length && <section className="capacity-recommendations" aria-label="Sugestões de redistribuição de carga">
             <strong>Cenário de redistribuição · não altera os cards</strong>
-            <ul>{row.suggested_shifts.slice(0, 10).map((shift, index) => <li key={`${shift.task_id}-${shift.from_date}-${shift.to_date}-${index}`}><span>OS-{shift.task_id} · {shift.title}</span><span>{(shift.minutes / 60).toLocaleString("pt-BR")} h · {new Date(`${shift.from_date}T12:00:00`).toLocaleDateString("pt-BR")} → {new Date(`${shift.to_date}T12:00:00`).toLocaleDateString("pt-BR")}</span></li>)}</ul>
+            <ul>{row.suggested_shifts.slice(0, 10).map((shift, index) => <li key={`${shift.task_id}-${shift.from_date}-${shift.to_date}-${index}`}><span>{activityLabel(shift.activity_number)} · {shift.title}</span><span>{(shift.minutes / 60).toLocaleString("pt-BR")} h · {new Date(`${shift.from_date}T12:00:00`).toLocaleDateString("pt-BR")} → {new Date(`${shift.to_date}T12:00:00`).toLocaleDateString("pt-BR")}</span></li>)}</ul>
             {row.suggested_shift_count > 10 && <small>Mais {row.suggested_shift_count - 10} recomendações não exibidas nesta lista.</small>}
             {!!row.levelable_minutes && <small>Total que cabe em dias com disponibilidade dentro das janelas planejadas: {(row.levelable_minutes / 60).toLocaleString("pt-BR")} h.</small>}
             <button type="button" className="primary" onClick={() => applyLeveling(row)}>Aplicar redistribuição à previsão</button>

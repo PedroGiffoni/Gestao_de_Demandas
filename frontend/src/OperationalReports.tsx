@@ -29,7 +29,7 @@ import {
   YAxis,
 } from "recharts";
 import { api, download } from "./api";
-import { stages, approvals, money, formatTimestamp, type Field } from "./types";
+import { activityLabel, stages, approvals, money, formatTimestamp, type Field } from "./types";
 import { Label, Empty, type Run } from "./App";
 
 type Passage = {
@@ -71,6 +71,7 @@ type Approval = {
 };
 interface Card {
   id: number;
+  activity_number?: number;
   title: string;
   status: string;
   supplier_name: string | null;
@@ -424,7 +425,7 @@ function CardAnalysis({
     >
       <div className="section-title">
         <div>
-          <span className="eyebrow">Análise do card OS-{identity}</span>
+          <span className="eyebrow">Análise da atividade{card?.activity_number != null && ` ${card.activity_number}`}</span>
           <h2 id="analysis-card-title">
             {card?.title ?? "Carregando análise"}
           </h2>
@@ -989,10 +990,10 @@ export function OperationalReports({
                               <td>
                                 <button
                                   className="link"
-                                  aria-label={`Analisar card OS-${card.id}`}
+                                  aria-label={`Analisar ${activityLabel(card.activity_number)}`}
                                   onClick={() => setSelected(card.id)}
                                 >
-                                  OS-{card.id}
+                                  {activityLabel(card.activity_number)}
                                 </button>
                               </td>
                               <td>{card.title}</td>

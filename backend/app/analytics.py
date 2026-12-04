@@ -276,6 +276,7 @@ def profile(row, events, hours, approvals, reference, actors, closure=None):
             missing.append(field["label"])
     result = {
         "id": row["id"],
+        "activity_number": row.get("activity_number"),
         "title": row["title"],
         "status": row["status"],
         "labels": row.get("labels", []),
@@ -737,6 +738,7 @@ def report(db, user, criteria, *, idle_days=7, reference=None):
                 key: card[key]
                 for key in [
                     "id",
+                    "activity_number",
                     "title",
                     "priority",
                     "supplier_name",

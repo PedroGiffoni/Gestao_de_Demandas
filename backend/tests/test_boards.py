@@ -159,3 +159,32 @@ def test_manager_can_delete_only_items_in_authorized_boards(clients):
     assert manager.get(P + "/sprints", headers=scoped).json() == []
     assert manager.delete(f"{P}/boards/{board_id}", headers=scoped).status_code == 200
     assert manager.get(P + "/tasks", headers=scoped).status_code == 403
+
+
+def test_activity_numbers_are_independent_and_never_reused_after_archive(clients):
+    admin = clients["admin"]
+    board = admin.post(P + "/boards", json={"name": "Segundo quadro numerado"})
+    assert board.status_code == 201, board.text
+    other = str(board.json()["id"])
+
+    def add(board_id):
+        response = admin.post(
+            P + "/tasks", headers={"X-Board-ID": board_id},
+            json={**REPORT_CARD_FIELDS, "title": "Atividade numerada"},
+        )
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    first = add("1")
+    assert first["activity_number"] == 1
+    assert add(other)["activity_number"] == 1
+    response = admin.delete(
+        f"{P}/tasks/{first['id']}?expected_version={first['version']}",
+        headers={"X-Board-ID": "1"},
+    )
+    assert response.status_code == 200, response.text
+    second = add("1")
+    assert second["activity_number"] == add(other)["activity_number"] == 2
+    filtered = admin.get(P + "/tasks", headers={"X-Board-ID": "1"}, params={"jql": "activity_number = 2"})
+    assert filtered.status_code == 200, filtered.text
+    assert [row["id"] for row in filtered.json()] == [second["id"]]

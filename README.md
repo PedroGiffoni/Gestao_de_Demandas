@@ -98,6 +98,7 @@ O primeiro quadro preserva os dados anteriores à separação. A migração `004
 - Os filtros de O.S., projeto e profissional recortam o Backlog, o Kanban e os relatórios. Os dois HTMLs mensais exibem horas aprovadas por O.S., projeto, profissional e serviço do catálogo.
 - Use dependências tipadas para indicar que um card bloqueia, se relaciona com ou duplica outro card.
 - Etiquetas por card com texto e cor escolhidos por quem cria/edita, até oito por card.
+- Cards recebem uma numeração por quadro (Atividade 1, Atividade 2 e assim por diante). A O.S. do contrato fica no campo de vínculo. Excluir um card preserva o histórico e o número já atribuído.
 - Campos individuais por card: texto curto/longo, número, data, seleção, checkbox, usuário, profissional, horas previstas/utilizadas e anexos. Rótulo, ordem, opções, visibilidade, permissões e obrigatoriedade são configuráveis; alterações são versionadas e não removem valores silenciosamente.
 - Horas previstas não são incluídas por padrão. Ao criar o card, o autor escolhe não incluir, incluir como opcional ou exigir antes da produção. Horas utilizadas positivas continuam necessárias para envio à revisão.
 - Comentários, anexos com limite de 5 MiB por arquivo e histórico por atividade. O histórico registra quem alterou o card, horas, campos, relações, status, sprint, aprovações e colaboração, com instante UTC e diferenças disponíveis.

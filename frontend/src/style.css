@@ -877,6 +877,27 @@ table caption {
 .hours-history li > div span,.hours-history .muted { color: hsl(var(--muted-foreground)); font-size: 12px; }
 .hours-history li p { margin: 6px 0 0; font-size: 13px; }
 .hours-history blockquote { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid hsl(var(--primary)); background: hsl(var(--muted) / .35); white-space: pre-wrap; }
+.activity-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.activity-details > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 8px;
+}
+.activity-details dt {
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  font-weight: 700;
+}
+.activity-details dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
 .form-grid {
   display: flex;
   gap: 16px;

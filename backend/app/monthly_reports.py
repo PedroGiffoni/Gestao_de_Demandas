@@ -116,7 +116,7 @@ def build_monthly_report(
             "id": f"card-{task.id}", "data": timestamp_date(approval.created_at),
             "prof": person_key, "sprint": sprint or "", "os": order,
             "projeto": fields.get("projeto", ""), "cat": fields.get("cat", ""),
-            "desc": "\n".join(filter(None, (f"Card OS-{task.id} · {task.title}", task.description, worklog))),
+            "desc": "\n".join(filter(None, (f"Atividade {task.activity_number} · {task.title}", task.description, worklog))),
             "horas": approval.used_minutes / 60,
             "minutes": approval.used_minutes,
         }

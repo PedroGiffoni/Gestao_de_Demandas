@@ -32,13 +32,13 @@ import {
   Camera,
   PanelsTopLeft,
 } from "lucide-react";
-import type { Account } from "./types";
+import { activityLabel, type Account } from "./types";
 import { useTheme } from "./useTheme";
 import { SprintfyLogo } from "./SprintfyLogo";
 import { api, uploadImage } from "./api";
 import { pushEndpointDigest, vapidKeyToUint8Array } from "./push";
 
-type Notice = { id: number; task_id: number; task_title: string; action: string; source_label?: string | null; actor: string; created_at: string; read: boolean };
+type Notice = { id: number; task_id: number; activity_number?: number; task_title: string; action: string; source_label?: string | null; actor: string; created_at: string; read: boolean };
 type NotificationPreferences = { email: string; email_enabled: boolean; email_delivery_configured: boolean };
 type PushConfiguration = { available: boolean; public_key: string | null; device_count: number; device_limit: number; active_on_this_browser: boolean };
 type UserProfile = { username: string; display_name: string; contact_email: string; contact_phone: string; photo_url: string | null };
@@ -611,7 +611,7 @@ export function AppShell({
       {noticesOpen && <section className="notification-popover" aria-label="Notificações">
         <div className="section-title"><strong>Notificações</strong><button onClick={() => setNoticesOpen(false)}>Fechar</button></div>
         {notices.length === 0 ? <p className="muted">Você ainda não tem notificações.</p> : notices.map((notice) => <article className={notice.read ? "notice read" : "notice"} key={notice.id}>
-          <div><strong>OS-{notice.task_id} · {notice.task_title}</strong><p>{notice.actor} {actionLabels[notice.action] ?? "registrou uma atualização"}{notice.action === "filter_match" && notice.source_label ? ` “${notice.source_label}”` : ""}.</p><small>{new Date(notice.created_at).toLocaleString("pt-BR")}</small></div>
+          <div><strong>{activityLabel(notice.activity_number)} · {notice.task_title}</strong><p>{notice.actor} {actionLabels[notice.action] ?? "registrou uma atualização"}{notice.action === "filter_match" && notice.source_label ? ` “${notice.source_label}”` : ""}.</p><small>{new Date(notice.created_at).toLocaleString("pt-BR")}</small></div>
           {!notice.read && <button onClick={() => api(`/notifications/${notice.id}/read`, "PUT").then(() => setNotices((current) => current.map((row) => row.id === notice.id ? { ...row, read: true } : row))).catch(() => {})}>Marcar como lida</button>}
         </article>)}
         <form className="notification-email-preferences" onSubmit={(event) => void saveNotificationPreferences(event)}>

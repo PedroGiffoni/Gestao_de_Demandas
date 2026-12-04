@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db import Base
 from app.main import app, calendar_feed_status, calendar_subscription_feed, create_calendar_feed, export_calendar, revoke_calendar_feed
-from app.models import CalendarFeedToken, Role, Supplier, Task, User
+from app.models import Board, BoardMember, CalendarFeedToken, Role, Supplier, Task, User
 from app.schemas import CalendarExportInput
 
 
@@ -20,6 +20,8 @@ def test_calendar_export_respects_supplier_scope_and_escapes_ical_text():
 
     Base.metadata.create_all(engine)
     with Session(engine) as db:
+        db.add(Board(id=1, name="Quadro do calendário"))
+        db.flush()
         db.add_all([Role(id="internal"), Role(id="supplier")])
         db.flush()
         supplier_user = User(
@@ -78,7 +80,7 @@ def test_calendar_export_respects_supplier_scope_and_escapes_ical_text():
 
     assert response.media_type.startswith("text/calendar")
     assert "filename=\"gestao-de-demandas.ics\"" in response.headers["content-disposition"]
-    assert "SUMMARY:OS-1 · Card\\, com\\; separadores\\nBEGIN:VEVENT" in content
+    assert "SUMMARY:Atividade 1 · Card\\, com\\; separadores\\nBEGIN:VEVENT" in content
     assert "DTSTART;VALUE=DATE:20261110" in content
     assert "DTEND;VALUE=DATE:20261111" in content
     assert "Card privado de outro fornecedor" not in content
@@ -109,6 +111,8 @@ def test_personal_calendar_feed_uses_revolving_basic_token_and_supplier_scope():
 
     Base.metadata.create_all(engine)
     with Session(engine) as db:
+        db.add(Board(id=1, name="Quadro do calendário"))
+        db.flush()
         db.add_all([Role(id="supplier")])
         db.flush()
         account = User(
@@ -127,6 +131,7 @@ def test_personal_calendar_feed_uses_revolving_basic_token_and_supplier_scope():
         )
         db.add_all([account, other])
         db.flush()
+        db.add(BoardMember(board_id=1, user_id=1, granted_by=1))
         db.add_all([
             Supplier(id=1, name="Fornecedor dono", function="Dev", user_id=1),
             Supplier(id=2, name="Fornecedor privado", function="QA", user_id=2),

@@ -1221,7 +1221,7 @@ def _calendar_document(tasks, db):
                 f"LAST-MODIFIED:{stamp}",
                 f"DTSTART;VALUE=DATE:{due.strftime('%Y%m%d')}",
                 f"DTEND;VALUE=DATE:{(due + timedelta(days=1)).strftime('%Y%m%d')}",
-                f"SUMMARY:{ical_escape(f'OS-{task.id} · {task.title}')}",
+                f"SUMMARY:{ical_escape(f'Atividade {task.activity_number} · {task.title}')}",
                 f"STATUS:{'COMPLETED' if task.status == 'done' else 'CONFIRMED'}",
                 "TRANSP:TRANSPARENT",
                 "END:VEVENT",
@@ -1388,6 +1388,7 @@ def tasks(
         else {
             "id": row.id,
             "title": row.title,
+            "activity_number": row.activity_number,
             "description": row.description[:95],
             "labels": row.labels,
             "status": row.status,
@@ -1573,6 +1574,7 @@ def notifications(
             "id": row.id,
             "task_id": row.task_id,
             "task_title": tasks_by_id[row.task_id].title,
+            "activity_number": tasks_by_id[row.task_id].activity_number,
             "action": row.action,
             "source_label": row.source_label or None,
             "actor": actors.get(row.actor_id, "Sistema"),
@@ -2267,6 +2269,7 @@ def capacity_payload(db, row, *, include_internal=False):
             if day in daily_demand and minutes > 0:
                 daily_demand[day] += minutes
                 daily_tasks[day] += 1
+    activity_numbers = {task.id: task.activity_number for task in tasks}
     leveled_demand, suggested_shifts = recommend_capacity_moves(
         {day.isoformat(): minutes for day, minutes in daily_capacity.items()},
         {day.isoformat(): minutes for day, minutes in daily_demand.items()},
@@ -2307,7 +2310,10 @@ def capacity_payload(db, row, *, include_internal=False):
         "suggested_overload_minutes": sum(day["suggested_overload_minutes"] for day in daily),
         "levelable_minutes": sum(item["minutes"] for item in suggested_shifts),
         "suggested_shift_count": len(suggested_shifts),
-        "suggested_shifts": suggested_shifts[:50],
+        "suggested_shifts": [
+            {**item, "activity_number": activity_numbers.get(item["task_id"])}
+            for item in suggested_shifts[:50]
+        ],
         "leveling_plan_version": row.leveling_plan_version,
         "leveling_plan_active": plan_active,
         "leveling_plan_stale": plan_stale,
@@ -2736,7 +2742,7 @@ def list_automation_runs(
             "rule_name": audit_row.details.get("rule_name", "Automação"),
             "trigger": audit_row.details.get("trigger", "unknown"),
             "task_id": task.id,
-            "task_key": f"OS-{task.id}",
+            "task_key": f"Atividade {task.activity_number}",
             "task_title": task.title,
             "actor_name": audit_row.details.get("actor_name", "Sistema"),
             "changed_fields": sorted(
@@ -4291,7 +4297,7 @@ def dashboard_widget_data(
             supplier = db.get(Supplier, task.supplier_id) if task.supplier_id else None
             sprint = db.get(Sprint, task.sprint_id) if task.sprint_id else None
             values = {
-                "key": f"OS-{task.id}",
+                "key": f"Atividade {task.activity_number}",
                 "summary": task.title,
                 "status": status_column.title if status_column else task.status,
                 "priority": task.priority,

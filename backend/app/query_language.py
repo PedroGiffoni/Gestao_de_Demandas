@@ -89,6 +89,7 @@ FIELDS = {
     "fix_version": "__release_id",
     "component": "__component_id",
     "component_id": "__component_id",
+    "activity_number": "activity_number",
     "issue": "__issue_id",
     "key": "__issue_id",
     "issuekey": "__issue_id",
@@ -257,7 +258,7 @@ def _has_outer_parentheses(source):
 
 BOARD_CARD_QUERY_FIELDS = {
     "title", "status", "__status_category", "priority", "due", "supplier_id",
-    "sprint_id", "approval", "created_at", "labels",
+    "sprint_id", "approval", "created_at", "labels", "activity_number",
 }
 
 
@@ -616,7 +617,21 @@ def _condition(piece, *, actor_user_id=None, actor_role=None, current_date=None,
             fail("A pesquisa de vínculos entre cards está disponível apenas para usuários internos.", 403, "FORBIDDEN")
         if field != "__issue_id" or operator not in {"IN", "NOT IN", "=", "!="}:
             fail("linkedIssues() só pode filtrar issue/issuekey/id com IN, NOT IN, = ou !=.")
-        reference = _task_identity(linked.group("identity"))
+        identity = linked.group("identity")
+        activity = re.fullmatch(r"Atividade\s+(\d{1,10})", _value(identity), re.IGNORECASE)
+        if activity:
+            card = Task.__table__.alias("linked_activity")
+            reference = (
+                select(card.c.id)
+                .where(
+                    card.c.board_id == Task.board_id,
+                    card.c.activity_number == int(activity.group(1)),
+                )
+                .correlate(Task)
+                .scalar_subquery()
+            )
+        else:
+            reference = _task_identity(identity)
         link_kind = _value(linked.group("kind")) if linked.group("kind") else None
         conditions = [
             or_(
@@ -1259,11 +1274,11 @@ def _activity_date_match(model, raw, operator, *, current_date=None):
 
 
 def _typed(field, value):
-    if field == "priority":
+    if field in {"priority", "activity_number"}:
         try:
             return int(value)
         except (TypeError, ValueError):
-            fail("priority precisa ser número inteiro.")
+            fail(f"{field} precisa ser número inteiro.")
     if field == "__issue_id":
         return _task_identity(value)
     if field == "__resolution":
@@ -1314,7 +1329,7 @@ def _task_identity(value):
     try:
         identity = int(normalized)
     except ValueError:
-        fail("linkedIssues() precisa receber um identificador como OS-123.")
+        fail("linkedIssues() precisa receber um identificador como \"Atividade 123\".")
     if identity <= 0:
         fail("linkedIssues() precisa receber um identificador positivo.")
     return identity

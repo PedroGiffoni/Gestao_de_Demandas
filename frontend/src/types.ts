@@ -31,6 +31,8 @@ export interface TaskLabel {
 }
 export interface Task {
   id: number;
+  activity_number?: number;
+  parent_activity_number?: number;
   title: string;
   description: string;
   report_os?: string | null;
@@ -44,7 +46,7 @@ export interface Task {
   parent_id?: number | null;
   release_ids?: number[];
   component_ids?: number[];
-  links?: { id: number; task_id: number; direction: "incoming" | "outgoing"; type: string }[];
+  links?: { id: number; task_id: number; activity_number?: number | null; direction: "incoming" | "outgoing"; type: string }[];
   labels?: TaskLabel[];
   status: string;
   status_title?: string;
@@ -68,6 +70,10 @@ export interface Task {
   values: Record<string, any>;
   rate_cents?: number | null;
 }
+export function activityLabel(number?: number | null) {
+  return number == null ? "Atividade" : `Atividade ${number}`;
+}
+
 export interface Supplier {
   id: number;
   name: string;

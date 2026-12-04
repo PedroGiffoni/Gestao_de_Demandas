@@ -53,7 +53,7 @@ def test_widget_dimensions_cover_planning_hierarchy_and_deadline_groups():
         assert widget_group_keys(db, task, "work_type") == ["Bug"]
         assert widget_group_keys(db, task, "release") == ["Versão 1"]
         assert widget_group_keys(db, task, "component") == ["API"]
-        assert widget_group_keys(db, task, "parent") == [f"OS-{parent.id} · Épico de referência"]
+        assert widget_group_keys(db, task, "parent") == [f"Atividade {parent.activity_number} · Épico de referência"]
         assert widget_group_keys(db, task, "parent", show_parent_details=False) == ["Card pai vinculado"]
         assert widget_group_keys(db, task, "due_month") == ["10/2026"]
         assert widget_group_keys(db, task, "created_month") == [task.created_at[5:7] + "/" + task.created_at[:4]]
@@ -164,7 +164,7 @@ def test_filter_results_widget_returns_only_selected_safe_columns_and_respects_f
 
     assert result["total"] == 1
     assert result["result_columns"] == ["key", "summary", "priority"]
-    assert result["data"] == [{"key": f"OS-{matching.id}", "summary": "Card filtrado", "priority": 1}]
+    assert result["data"] == [{"key": f"Atividade {matching.activity_number}", "summary": "Card filtrado", "priority": 1}]
     assert "cost" not in str(result).lower()
     engine.dispose()
 

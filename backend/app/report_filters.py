@@ -153,7 +153,8 @@ def catalogue(db, user, rows):
             item = definitions[key]
             if item["type"] != field["type"]:
                 continue
-            item["tasks"].append(row["id"])
+            if row.get("activity_number") is not None:
+                item["tasks"].append(row["activity_number"])
             for option in field.get("options", []):
                 if option not in [entry["value"] for entry in item["options"]]:
                     item["options"].append({"value": option, "label": option})
@@ -198,9 +199,9 @@ def catalogue(db, user, rows):
     for item in definitions.values():
         labels[item["label"]] = labels.get(item["label"], 0) + 1
     for item in definitions.values():
-        if item["source"] == "custom" and labels[item["label"]] > 1:
+        if item["source"] == "custom" and labels[item["label"]] > 1 and item["tasks"]:
             item["label"] += " · cards " + ", ".join(
-                "OS-" + str(value) for value in item["tasks"][:3]
+                f"Atividade {value}" for value in item["tasks"][:3]
             )
         item.pop("tasks", None)
     return list(definitions.values())

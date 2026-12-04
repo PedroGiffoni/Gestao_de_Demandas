@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { HistoryTimeline } from "./HistoryTimeline";
-import { hourInput } from "./types";
+import { activityLabel, hourInput } from "./types";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, GripVertical, Plus, Trash2, X } from "lucide-react";
 import { useState, useEffect, useId, useRef } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -220,12 +220,12 @@ function TaskParentField({ taskId, value, required, onChange }: {
   const parents = useQuery({
     queryKey: ["task-parent-options", required, query],
     queryFn: () => {
-      const key = /^OS-([0-9]+)$/i.exec(query);
+      const key = /^(?:atividade\s+)?([0-9]+)$/i.exec(query);
       const typeFilter = required ? "type IN (story, task, bug)" : "type = epic";
       const params = new URLSearchParams({
         limit: "50",
         q: key ? "" : query,
-        jql: key ? `(${typeFilter}) AND key = "OS-${key[1]}"` : typeFilter,
+        jql: key ? `(${typeFilter}) AND activity_number = ${key[1]}` : typeFilter,
       });
       return api<Task[]>(`/tasks?${params}`);
     },
@@ -242,13 +242,13 @@ function TaskParentField({ taskId, value, required, onChange }: {
   return (
     <div className="task-parent-field">
       <Label title="Buscar card pai">
-        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Título ou OS-123" />
+        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Título ou Atividade 123" />
       </Label>
       <Label title={required ? "Card pai (obrigatório)" : "Card pai (opcional)"}>
         <select value={value} onChange={(event) => onChange(event.target.value)} required={required} aria-describedby={helpId}>
           <option value="">{required ? "Selecione o card pai" : "Sem card pai"}</option>
-          {selectedOutsideResults && <option value={value}>OS-{value}{selected.data ? ` · ${selected.data.title}` : ""}</option>}
-          {results.map((parent) => <option value={parent.id} key={parent.id}>OS-{parent.id} · {parent.title}</option>)}
+          {selectedOutsideResults && <option value={value}>{activityLabel(selected.data?.activity_number)}{selected.data ? ` · ${selected.data.title}` : ""}</option>}
+          {results.map((parent) => <option value={parent.id} key={parent.id}>{activityLabel(parent.activity_number)} · {parent.title}</option>)}
         </select>
       </Label>
       <small id={helpId} className="muted">
@@ -577,7 +577,7 @@ function DraggableTask({
       style={{ transform: CSS.Translate.toString(transform) }}
     >
       <div className="card-top">
-        <small>OS-{task.id}</small>
+        <small>{activityLabel(task.activity_number)}</small>
         {!task.board_read_only && (
           <button {...listeners} {...attributes} aria-label={"Arrastar " + task.title}>
             <GripVertical size={18} aria-hidden="true" />
@@ -1105,7 +1105,7 @@ export function Board({
           <DragOverlay dropAnimation={{ duration: 180, easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)" }}>
             {activeTask ? (
               <article className="kanban-card kanban-card-overlay" aria-hidden="true">
-                <div className="card-top"><small>OS-{activeTask.id}</small><GripVertical size={18} aria-hidden="true" /></div>
+                <div className="card-top"><small>{activityLabel(activeTask.activity_number)}</small><GripVertical size={18} aria-hidden="true" /></div>
                 <div className="card-title">{activeTask.title}</div>
                 <small className="card-supplier">
                   Profissional responsável: {suppliers.find((row) => row.id === activeTask.supplier_id)?.name ?? "Não atribuído"}
@@ -1201,7 +1201,7 @@ export function TaskDetail({
         aria-label={"Atividade " + task.title}
       >
         <div className="section-title">
-          <span className="eyebrow">ATIVIDADE OS-{task.id}</span>
+          <span className="eyebrow">{activityLabel(task.activity_number)}</span>
           <div className="actions">
             {account.role === "admin" && <button className="danger" onClick={() => {
               if (!window.confirm(`Excluir a atividade “${task.title}”? O histórico será preservado.`)) return;
@@ -1269,11 +1269,11 @@ export function TaskDetail({
               {stages[task.status] ?? task.status_title ?? task.status}
             </span>
             <p>{task.description}</p>
-            <dl className="form-grid">
-              <div><dt>O.S.</dt><dd>{task.report_os || "—"}</dd></div>
+            <dl className="activity-details">
+              <div><dt>O.S. do contrato</dt><dd>{task.report_os || "—"}</dd></div>
               <div><dt>Projeto</dt><dd>{task.report_project || "—"}</dd></div>
               <div><dt>Serviço do catálogo</dt><dd>{task.report_service || "—"}</dd></div>
-              {task.parent_id && <div><dt>Card pai</dt><dd>OS-{task.parent_id}</dd></div>}
+              {task.parent_id && <div><dt>Card pai</dt><dd>{activityLabel(task.parent_activity_number)}</dd></div>}
             </dl>
             <TaskLabels labels={task.labels} />
             <p className={task.approval === "rejected" ? "rejection" : "muted"}>
@@ -1483,7 +1483,7 @@ function CardPlanning({ task, run }: { task: Task; run: Run }) {
       <details className="card-disclosure planning-links">
         <summary>Dependências</summary>
         <div className="card-disclosure-content">
-          {(task.links ?? []).map((link) => <div key={link.id}>OS-{link.task_id} · {link.direction === "outgoing" ? link.type : link.type === "blocks" ? "bloqueia este card" : link.type}<button className="link" onClick={() => run(() => api(`/tasks/${task.id}/links/${link.id}`, "DELETE"))}>Remover</button></div>)}
+          {(task.links ?? []).map((link) => <div key={link.id}>{activityLabel(link.activity_number)} · {link.direction === "outgoing" ? link.type : link.type === "blocks" ? "bloqueia este card" : link.type}<button className="link" onClick={() => run(() => api(`/tasks/${task.id}/links/${link.id}`, "DELETE"))}>Remover</button></div>)}
           <div className="card-form-grid"><Label title="ID do card relacionado"><input type="number" min="1" value={target} onChange={(event) => setTarget(event.target.value)} placeholder="Ex.: 42" /></Label><Label title="Relação"><select value={linkType} onChange={(event) => setLinkType(event.target.value)}><option value="blocks">Este card bloqueia o outro</option><option value="relates">Relacionado a</option><option value="duplicates">Duplica</option></select></Label><button disabled={!target} onClick={() => run(async () => { await api(`/tasks/${task.id}/links`, "POST", { target_task_id: Number(target), link_type: linkType }); setTarget(""); })}>Adicionar relação</button></div>
         </div>
       </details>

@@ -11,6 +11,8 @@ from sqlalchemy import (
     UniqueConstraint,
     CheckConstraint,
     Index,
+    event,
+    text,
     false,
     true,
 )
@@ -133,6 +135,12 @@ class CatalogProject(Base):
     order_id: Mapped[int] = mapped_column(ForeignKey("catalog_orders.id"), index=True)
 
 
+class ActivityCounter(Base):
+    __tablename__ = "activity_counters"
+    board_id: Mapped[int] = mapped_column(ForeignKey("boards.id"), primary_key=True)
+    last_number: Mapped[int] = mapped_column(Integer)
+
+
 class Task(Base):
     __tablename__ = "tasks"
     archived: Mapped[bool] = mapped_column(
@@ -148,9 +156,11 @@ class Task(Base):
             name="ck_task_resolution_allowed",
         ),
         CheckConstraint("parent_id IS NULL OR parent_id != id", name="ck_task_not_own_parent"),
+        Index("uq_tasks_board_activity_number", "board_id", "activity_number", unique=True),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     board_id: Mapped[int] = mapped_column(ForeignKey("boards.id"), index=True, default=1, server_default="1")
+    activity_number: Mapped[int] = mapped_column(Integer)
     title: Mapped[str] = mapped_column(String(240))
     description: Mapped[str] = mapped_column(Text, default="")
     report_os: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -191,6 +201,20 @@ class Assignment(Base):
     rate_cents: Mapped[int] = mapped_column(Integer)
     active_key: Mapped[str | None] = mapped_column(String, default="active", nullable=True)
     created_at: Mapped[str] = mapped_column(String, default=now)
+
+
+@event.listens_for(Task, "before_insert")
+def allocate_activity_number(_mapper, connection, task):
+    task.activity_number = connection.execute(
+        text("""
+            INSERT INTO activity_counters (board_id, last_number)
+            VALUES (:board_id, 1)
+            ON CONFLICT (board_id) DO UPDATE
+            SET last_number = activity_counters.last_number + 1
+            RETURNING last_number
+        """),
+        {"board_id": task.board_id if task.board_id is not None else 1},
+    ).scalar_one()
 
 
 class SprintTask(Base):

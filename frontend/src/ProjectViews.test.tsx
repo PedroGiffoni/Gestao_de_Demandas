@@ -9,11 +9,11 @@ describe("calendário de demandas", () => {
   it("permite agendar um card sem prazo por arrastar e preserva o início viável", () => {
     const today = new Date();
     const due = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    const task = { id: 42, title: "Revisar calendário", status: "backlog", due: null, planned_start: null } as Task;
+    const task = { id: 42, activity_number: 5, title: "Revisar calendário", status: "backlog", due: null, planned_start: null } as Task;
     const saveSchedule = vi.fn();
     render(<CalendarView tasks={[task]} open={vi.fn()} canSchedule saveSchedule={saveSchedule} />);
 
-    const card = screen.getByRole("button", { name: /OS-42/ });
+    const card = screen.getByRole("button", { name: /Atividade 5/ });
     fireEvent.dragStart(card, { dataTransfer: { setData: vi.fn(), effectAllowed: "" } });
     fireEvent.drop(screen.getByLabelText(`Soltar card no dia ${due}`), {
       dataTransfer: { getData: () => "42" },
@@ -225,13 +225,13 @@ describe("filtros rápidos do quadro", () => {
 describe("agrupamento hierárquico na tabela", () => {
   it("agrupa atividades pelo card pai e expõe o tipo na tabela", () => {
     const parent: Task = {
-      id: 10, title: "Épico Portal", description: "", work_type: "epic", parent_id: null,
+      id: 10, activity_number: 1, title: "Épico Portal", description: "", work_type: "epic", parent_id: null,
       status: "backlog", priority: 1, due: null, supplier_id: null, sprint_id: null,
       estimated_minutes: 0, used_minutes: 0, hours_version: 0, approval: "pending",
       version: 1, fields: [], values: {},
     };
     const child: Task = {
-      ...parent, id: 11, title: "Subtarefa de acesso", work_type: "subtask", parent_id: 10,
+      ...parent, id: 11, activity_number: 2, title: "Subtarefa de acesso", work_type: "subtask", parent_id: 10,
     };
     const columns = [{ key: "backlog", title: "Backlog", is_system: true, category: "todo" as const, view_order: 0 }];
     render(
@@ -249,9 +249,9 @@ describe("agrupamento hierárquico na tabela", () => {
 
     const table = screen.getByRole("table");
     expect(within(table).getAllByText("Sem card pai")).toHaveLength(2);
-    expect(within(table).getAllByText("OS-10 · Épico Portal")).toHaveLength(3);
+    expect(within(table).getAllByText("Atividade 1 · Épico Portal")).toHaveLength(3);
     expect(within(table).getByText("Subtarefa")).toBeInTheDocument();
-    expect(within(table).getByText("OS-11 · Subtarefa de acesso")).toBeInTheDocument();
+    expect(within(table).getByText("Atividade 2 · Subtarefa de acesso")).toBeInTheDocument();
   });
 });
 
@@ -268,8 +268,8 @@ describe("dependências no cronograma", () => {
   });
 
   it("desenha um conector acessível entre os cards bloqueador e bloqueado", async () => {
-    const first = { id: 1, title: "Bloqueador", status: "backlog", due: "2026-11-10", planned_start: "2026-11-08", links: [{ id: 11, task_id: 2, direction: "outgoing", type: "blocks" }] } as Task;
-    const second = { ...first, id: 2, title: "Bloqueada", planned_start: "2026-11-12", due: "2026-11-15", links: [] } as Task;
+    const first = { id: 1, activity_number: 4, title: "Bloqueador", status: "backlog", due: "2026-11-10", planned_start: "2026-11-08", links: [{ id: 11, task_id: 2, direction: "outgoing", type: "blocks" }] } as Task;
+    const second = { ...first, id: 2, activity_number: 5, title: "Bloqueada", planned_start: "2026-11-12", due: "2026-11-15", links: [] } as Task;
     const geometry = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
       const identity = this.dataset.timelineBarId;
       if (identity === "1") return { left: 400, right: 440, top: 140, bottom: 164, width: 40, height: 24, x: 400, y: 140, toJSON: () => ({}) } as DOMRect;
@@ -278,7 +278,7 @@ describe("dependências no cronograma", () => {
     });
     render(<TimelineView tasks={[first, second]} columns={[]} suppliers={[]} sprints={[]} zoom="quarter" account={{ id: 1, username: "gestor", role: "manager", permissions: ["create_tasks"] } as Account} saveSchedule={vi.fn()} open={vi.fn()} />);
 
-    await waitFor(() => expect(document.querySelector(".timeline-dependency title")?.textContent).toBe("OS-1 bloqueia OS-2"));
+    await waitFor(() => expect(document.querySelector(".timeline-dependency title")?.textContent).toBe("Atividade 4 bloqueia Atividade 5"));
     expect(screen.getByLabelText("Dependências entre cards")).toBeInTheDocument();
     geometry.mockRestore();
   });
