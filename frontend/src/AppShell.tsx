@@ -735,15 +735,11 @@ export function AppShell({
       <div className="content">
         {children}
         <footer className="institutional-footer">
-          <div>
-            <img
-              src={dark ? "/marca/sebrae-white.svg" : "/marca/sebrae-cor.svg"}
-              alt="Sebrae"
-              width="88"
-              height="50"
-            />
-            <SprintfyLogo width={80} />
-          </div>
+          <p style={{ margin: 0 }}>
+            Unidade de Intelligência Estratégica e Orçamentária - UIEO
+            <br />
+            Núcleo de Inteligência Digital
+          </p>
           <span>Versão 1.0</span>
         </footer>
       </div>
