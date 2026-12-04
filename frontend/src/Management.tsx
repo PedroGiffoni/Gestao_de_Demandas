@@ -14,13 +14,13 @@ import { Label, Empty, type Run } from "./App";
 export function Sprints({
   rows,
   canManage,
-  canDelete,
+  canCreateAndDelete,
   canReopen,
   run,
 }: {
   rows: Sprint[];
   canManage: boolean;
-  canDelete: boolean;
+  canCreateAndDelete: boolean;
   canReopen: boolean;
   run: Run;
 }) {
@@ -56,7 +56,7 @@ export function Sprints({
     <section className="panel">
       <div className="section-title">
         <h2>Sprints</h2>
-        {canManage && (
+        {canCreateAndDelete && (
           <button
             className="primary"
             onClick={() => {
@@ -203,10 +203,18 @@ export function Sprints({
               )}
             </div>
           )}
-          {canDelete && row.state === "planned" && (
+          {canCreateAndDelete && (
             <button className="danger" aria-label={`Excluir sprint ${row.name}`} onClick={() => {
-              if (window.confirm(`Excluir a sprint “${row.name}”? Somente sprints planejadas sem vínculos podem ser excluídas.`)) {
-                void run(() => api(`/sprints/${row.id}?expected_version=${row.version}`, "DELETE"));
+              if (window.confirm(`Excluir a sprint “${row.name}”? Os cards permanecem no quadro e o histórico é preservado.`)) {
+                void run(async () => {
+                  await api(`/sprints/${row.id}?expected_version=${row.version}`, "DELETE");
+                  if (editing?.id === row.id) {
+                    setEditing(null);
+                    setCreating(false);
+                  }
+                  if (assigning?.id === row.id) setAssigning(null);
+                  if (historyId === row.id) setHistoryId(null);
+                });
               }
             }}>Excluir sprint</button>
           )}

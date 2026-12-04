@@ -631,7 +631,7 @@ export default function App() {
                 <Sprints
                   rows={sprints.data ?? []}
                   canManage={can("manage_sprints")}
-                  canDelete={account.role === "admin" || account.role === "manager"}
+                  canCreateAndDelete={account.role === "admin" || account.role === "manager"}
                   canReopen={can("reopen_sprints")}
                   run={run}
                 />

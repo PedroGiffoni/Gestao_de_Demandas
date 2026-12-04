@@ -188,3 +188,45 @@ def test_activity_numbers_are_independent_and_never_reused_after_archive(clients
     filtered = admin.get(P + "/tasks", headers={"X-Board-ID": "1"}, params={"jql": "activity_number = 2"})
     assert filtered.status_code == 200, filtered.text
     assert [row["id"] for row in filtered.json()] == [second["id"]]
+
+
+def test_sprint_creation_and_active_archive_follow_admin_manager_roles(clients):
+    admin, manager = clients["admin"], clients["no_grant"]
+    data = {
+        "name": "Sprint ativa para arquivar", "objective": "Teste de acesso",
+        "starts": "2026-01-01", "ends": "2026-01-07",
+    }
+    assert clients["supplier"].post(P + "/sprints", json=data).status_code == 403
+    account = {"username": "equipe-interna", "password": "Senha123", "role": "internal", "board_id": 1}
+    assert admin.post(P + "/users", json={**account, "grants": ["manage_sprints"]}).status_code == 201
+    internal = clients["other"]
+    login = internal.post(P + "/auth/login", json={"username": account["username"], "password": account["password"]})
+    assert login.status_code == 200, login.text
+    internal.headers["X-CSRF-Token"] = login.json()["csrf"]
+    assert internal.post(P + "/sprints", json=data).status_code == 403
+
+    created = manager.post(P + "/sprints", json=data)
+    assert created.status_code == 201, created.text
+    sprint_id = created.json()["id"]
+    sprint_path = f"{P}/sprints/{sprint_id}"
+
+    def sprint():
+        return next(row for row in admin.get(P + "/sprints").json() if row["id"] == sprint_id)
+
+    card = admin.post(P + "/tasks", json={**REPORT_CARD_FIELDS, "title": "Card preservado"}).json()
+    added = admin.post(sprint_path + "/tasks", json={
+        "task_id": card["id"], "task_version": card["version"], "version": sprint()["version"],
+    })
+    assert added.status_code == 200, added.text
+    started = admin.post(sprint_path + "/action", json={"action": "start", "version": sprint()["version"]})
+    assert started.status_code == 200, started.text
+    delete_path = f"{sprint_path}?expected_version={sprint()['version']}"
+    assert internal.delete(delete_path).status_code == 403
+    assert clients["supplier"].delete(delete_path).status_code == 403
+    assert manager.delete(delete_path).status_code == 200
+    assert sprint_id not in {row["id"] for row in admin.get(P + "/sprints").json()}
+
+    preserved = admin.get(f"{P}/tasks/{card['id']}").json()
+    assert preserved["id"] == card["id"]
+    assert preserved["sprint_id"] is None
+    assert preserved["status"] == added.json()["status"]

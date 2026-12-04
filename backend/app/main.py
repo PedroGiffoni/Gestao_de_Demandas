@@ -3703,7 +3703,7 @@ def sprints(user=Depends(current_user), db=Depends(get_db)):
 
 @app.post(PREFIX + "/sprints", status_code=201)
 def create_sprint(data: SprintInput, user=Depends(current_user), db=Depends(get_db)):
-    require(user, "manage_sprints")
+    internal_manager(user)
     if data.ends < data.starts:
         fail("Término deve ser posterior ou igual ao início.")
     row = Sprint(
@@ -3723,7 +3723,7 @@ def create_sprint(data: SprintInput, user=Depends(current_user), db=Depends(get_
 @app.post(PREFIX + "/sprints/{identity}/tasks")
 def include_task(identity: int, data: AssignSprint, user=Depends(current_user), db=Depends(get_db)):
     require(user, "manage_sprints")
-    sprint = db.get(Sprint, identity)
+    sprint = db.get(Sprint, identity, with_for_update=True)
     if not sprint or sprint.archived:
         fail("Sprint não encontrada.", 404)
     version(sprint, data.version)
@@ -3760,7 +3760,7 @@ def sprint_action(
     identity: int, data: SprintAction, user=Depends(current_user), db=Depends(get_db)
 ):
     require(user, "manage_sprints")
-    sprint = db.get(Sprint, identity)
+    sprint = db.get(Sprint, identity, with_for_update=True)
     if not sprint or sprint.archived:
         fail("Sprint não encontrada.", 404)
     version(sprint, data.version)
@@ -4650,7 +4650,7 @@ def update_sprint(
     db=Depends(get_db),
 ):
     require(user, "manage_sprints")
-    row = db.get(Sprint, identity)
+    row = db.get(Sprint, identity, with_for_update=True)
     if not row or row.archived:
         fail("Sprint não encontrada.", 404)
     version(row, expected_version)
@@ -4674,16 +4674,27 @@ def archive_sprint(
     identity: int, expected_version: int, user=Depends(current_user), db=Depends(get_db)
 ):
     internal_manager(user)
-    row = db.get(Sprint, identity)
+    row = db.get(Sprint, identity, with_for_update=True)
     if not row or row.archived:
         fail("Sprint não encontrada.", 404)
     version(row, expected_version)
-    if row.state != "planned" or db.scalar(
-        select(SprintTask.id).where(SprintTask.sprint_id == identity).limit(1)
-    ):
-        fail("Arquivamento exige sprint planejada e sem vínculos.", 409)
+    tasks = {
+        task.id: task
+        for task in db.scalars(
+            select(Task).where(Task.sprint_id == identity).order_by(Task.id).with_for_update()
+        )
+    }
+    for link in db.scalars(select(SprintTask).where(SprintTask.sprint_id == identity)):
+        task = tasks.get(link.task_id)
+        if link.active_key is not None:
+            if task is not None:
+                link.final_status = task.status
+            link.active_key = None
+    for task in tasks.values():
+        task.sprint_id = None
+        audit(db, user, "task", task.id, "removed_from_sprint", sprint_id=identity)
     row.archived = True
-    audit(db, user, "sprint", identity, "archived")
+    audit(db, user, "sprint", identity, "archived", detached_task_ids=list(tasks))
     db.commit()
     return {"ok": True}
 
