@@ -522,6 +522,12 @@ function ProfessionalAccessFields({ professionals, boards, linked, activeBoardId
   </>;
 }
 
+const accountProfileDescriptions = {
+  supplier: "Acessa as próprias atividades e registra horas no quadro selecionado.",
+  manager: "Gerencia atividades e sprints no quadro selecionado, aprova horas e consulta dados financeiros.",
+  admin: "Tem acesso a todos os quadros e administra usuários e configurações.",
+};
+
 export function Administration({ run, adminId, activeBoardId }: { run: Run; adminId?: number; activeBoardId: number }) {
   const users = useQuery({
     queryKey: ["users"],
@@ -532,7 +538,7 @@ export function Administration({ run, adminId, activeBoardId }: { run: Run; admi
     queryFn: () => api<string[]>("/permissions"),
   });
   const groups = useQuery({ queryKey: ["user-groups"], queryFn: () => api<any[]>("/user-groups") });
-  const [role, setRole] = useState("supplier");
+  const [role, setRole] = useState<keyof typeof accountProfileDescriptions>("supplier");
   const professionals = useQuery({ queryKey: ["professionals"], queryFn: () => api<Professional[]>("/professionals"), enabled: adminId !== undefined });
   const boards = useQuery({ queryKey: ["boards"], queryFn: () => api<ManagedBoard[]>("/boards"), enabled: adminId !== undefined });
   const activeBoards = (boards.data ?? []).filter((board) => board.active);
@@ -615,18 +621,20 @@ export function Administration({ run, adminId, activeBoardId }: { run: Run; admi
             <Label title="Perfil">
               <select
                 value={role}
-                onChange={(event) => setRole(event.target.value)}
+                aria-describedby="account-profile-description"
+                onChange={(event) => setRole(event.target.value as typeof role)}
               >
-                {["supplier", "internal", "manager", "admin"].map((value) => (
+                {Object.keys(accountProfileDescriptions).map((value) => (
                   <option key={value} value={value}>{roleLabels[value]}</option>
                 ))}
               </select>
+              <span id="account-profile-description" className="muted">{accountProfileDescriptions[role]}</span>
             </Label>
           </div>
         )}
         {!editing && role === "supplier" && adminId !== undefined && professionals.data && boards.data &&
           <ProfessionalAccessFields professionals={professionals.data} boards={activeBoards} activeBoardId={activeBoardId} />}
-        {!editing && (role === "manager" || role === "internal") && boards.data &&
+        {!editing && role === "manager" && boards.data &&
           <Label title="Quadro para acesso">
             <select name="board_id" required defaultValue={activeBoards.some((board) => board.id === activeBoardId) ? activeBoardId : ""}>
               <option value="">Selecione um quadro ativo</option>
