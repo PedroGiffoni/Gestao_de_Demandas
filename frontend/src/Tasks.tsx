@@ -280,7 +280,7 @@ function CreateTaskForm({ suppliers, selfAssigned, run, close }: {
       await api("/tasks", "POST", values);
       close();
     })
-  />;
+  } />;
 }
 
 function TaskForm(props: TaskFormProps) {
