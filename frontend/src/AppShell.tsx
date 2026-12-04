@@ -582,9 +582,6 @@ export function AppShell({
             <Bell size={20} aria-hidden="true" />
             {notices.some((notice) => !notice.read) && <span className="notification-count">{notices.filter((notice) => !notice.read).length}</span>}
           </button>
-          <button className="header-icon settings-trigger" aria-label="Abrir configurações" aria-expanded={configurationOpen} onClick={openConfiguration}>
-            <Settings2 size={20} aria-hidden="true" />
-          </button>
           <div className="profile-menu-container" ref={profileMenu}>
             <button className="header-account-trigger" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen((open) => !open)}>
               {profile?.photo_url ? <img className="avatar-photo" src={profile.photo_url} alt="" /> : <span className="avatar">{(profile?.display_name || profile?.username || account.username).slice(0, 2).toUpperCase()}</span>}
