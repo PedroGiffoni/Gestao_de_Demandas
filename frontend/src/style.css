@@ -278,6 +278,29 @@ small {
   min-height: 56px;
   border-left: 1px solid hsl(var(--primary-foreground) / 0.35);
   padding-left: 24px;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .institutional-brand {
+    --sebrae-intro-duration: 180ms;
+  }
+  .institutional-brand .official-logo img {
+    animation: sebrae-logo-enter var(--sebrae-intro-duration) ease-out both;
+  }
+  .institutional-brand .header-product .sprintfy-logo {
+    animation: sprintfy-logo-enter 460ms var(--sebrae-intro-duration) both;
+  }
+}
+@keyframes sebrae-logo-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sprintfy-logo-enter {
+  0% { opacity: 0; transform: translateX(-120px); animation-timing-function: cubic-bezier(0.22, 0.72, 0.28, 1); }
+  18% { opacity: 1; }
+  62% { transform: translateX(8px); animation-timing-function: ease-out; }
+  81% { transform: translateX(-3px); animation-timing-function: ease-in-out; }
+  100% { transform: translateX(0); }
 }
 .header-icon {
   border: 1px solid hsl(var(--primary-foreground) / 0.25);
