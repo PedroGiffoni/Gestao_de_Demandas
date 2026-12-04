@@ -398,15 +398,21 @@ export function Reports({
   );
 }
 
+const sprintCardGroups = {
+  completed: "Concluídos",
+  not_completed: "Não concluídos",
+  added_during_sprint: "Adicionados durante a sprint",
+  deleted: "Excluídos",
+} as const;
+
+type SprintCardGroup = keyof typeof sprintCardGroups;
+type SprintCard = { task_id: number; title: string; status: string; estimated_hours: number };
+
 type AgileReportData = {
   sprint: { id: number; name: string; starts: string; ends: string; state: string };
   filter: { jql: string };
   summary: { committed_cards: number; completed_cards: number; completion_percent: number; planned_hours: number; completed_planned_hours: number };
-  issues: {
-    completed: { task_id: number; title: string; status: string; estimated_hours: number }[];
-    not_completed: { task_id: number; title: string; status: string; estimated_hours: number }[];
-    added_during_sprint: { task_id: number; title: string; status: string; estimated_hours: number }[];
-  };
+  issues: Record<Exclude<SprintCardGroup, "deleted">, SprintCard[]> & { deleted?: SprintCard[] };
   burndown: { date: string; remaining: number }[];
   effort_burndown: { date: string; remaining_hours: number; scope_hours: number }[];
   burnup: { date: string; completed: number }[];
@@ -435,6 +441,10 @@ function AgileReports() {
   const [selection, setSelection] = useState("");
   const [queryDraft, setQueryDraft] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
+  const [cardFilter, setCardFilter] = useState<SprintCardGroup | "all">("all");
+  const cardGroups: SprintCardGroup[] = cardFilter === "all"
+    ? ["completed", "not_completed", "added_during_sprint"]
+    : [cardFilter];
   const [cycleStartStatus, setCycleStartStatus] = useState("production");
   const [cycleEndStatus, setCycleEndStatus] = useState("done");
   const available = sprints.data ?? [];
@@ -468,11 +478,28 @@ function AgileReports() {
     {sprints.isPending ? <Empty>Carregando sprints…</Empty> : !selected ? <Empty>Cadastre uma sprint para gerar os relatórios.</Empty> : report.isPending ? <Empty>Carregando análise…</Empty> : report.isError ? <p role="alert" className="rejection">{report.error.message}</p> : report.data && <>
       <p className="muted">{report.data.sprint.starts} — {report.data.sprint.ends} · As séries usam o histórico registrado e respeitam as tarefas vinculadas à sprint.</p>
       <div className="agile-summary-grid"><article><small>Cards comprometidos</small><strong>{report.data.summary.committed_cards}</strong></article><article><small>Cards concluídos</small><strong>{report.data.summary.completed_cards}</strong></article><article><small>Conclusão</small><strong>{report.data.summary.completion_percent}%</strong></article><article><small>Horas planejadas concluídas</small><strong>{report.data.summary.completed_planned_hours}h / {report.data.summary.planned_hours}h</strong></article></div>
+      <div className="section-title">
+        <div className="tabs" role="group" aria-label="Listas de cards da sprint">
+          <button type="button" aria-pressed={cardFilter !== "deleted"} onClick={() => setCardFilter("all")}>Cards da sprint</button>
+          <button type="button" aria-pressed={cardFilter === "deleted"} onClick={() => setCardFilter("deleted")}>Excluídos ({report.data.issues.deleted?.length ?? 0})</button>
+        </div>
+        <Label title="Filtrar cards da sprint">
+          <select value={cardFilter} onChange={(event) => setCardFilter(event.target.value as typeof cardFilter)}>
+            <option value="all">Todos os cards em acompanhamento</option>
+            {(Object.keys(sprintCardGroups) as SprintCardGroup[]).map((key) => (
+              <option key={key} value={key}>{sprintCardGroups[key]}</option>
+            ))}
+          </select>
+        </Label>
+      </div>
       <div className="agile-chart-grid agile-issue-groups">
-        {([ ["completed", "Concluídos"], ["not_completed", "Não concluídos"], ["added_during_sprint", "Adicionados durante a sprint"] ] as const).map(([key, heading]) => <article className="panel" key={key}>
-          <div className="section-title"><h3>{heading}</h3><span className="badge">{report.data.issues[key].length}</span></div>
-          {report.data.issues[key].length ? <ul className="gadget-list">{report.data.issues[key].map((issue) => <li key={issue.task_id}><span><strong>OS-{issue.task_id}</strong> · {issue.title}<small className="muted">{stages[issue.status] ?? issue.status} · {issue.estimated_hours}h planejadas</small></span></li>)}</ul> : <Empty>Nenhum card nesta lista.</Empty>}
-        </article>)}
+        {cardGroups.map((key) => {
+          const issues = report.data.issues[key] ?? [];
+          return <article className="panel" key={key}>
+            <div className="section-title"><h3>{sprintCardGroups[key]}</h3><span className="badge">{issues.length}</span></div>
+            {issues.length ? <ul className="gadget-list">{issues.map((issue) => <li key={issue.task_id}><span><strong>OS-{issue.task_id}</strong> · {issue.title}<small className="muted">{key === "deleted" ? "Etapa anterior · " : ""}{stages[issue.status] ?? issue.status} · {issue.estimated_hours}h planejadas</small></span></li>)}</ul> : <Empty>Nenhum card nesta lista.</Empty>}
+          </article>;
+        })}
       </div>
       <article className="panel agile-forecast" aria-label="Previsão de capacidade">
         <div className="section-title"><div><h3>Previsão por velocidade histórica</h3><p className="muted">Estimativa de sprints para concluir o trabalho planejado restante; não projeta uma data de entrega.</p></div><span className={`badge ${report.data.forecast.status === "ready" || report.data.forecast.status === "no_remaining_work" ? "done" : "review"}`}>{report.data.forecast.status === "no_remaining_work" ? "Sem trabalho restante" : report.data.forecast.status === "ready" ? "Histórico suficiente" : "Histórico insuficiente"}</span></div>

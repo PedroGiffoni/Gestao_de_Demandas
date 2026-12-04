@@ -113,6 +113,11 @@ def sprint_agile_report(
         if task_ids
         else {}
     )
+    deleted_ids = {task_id for task_id, task in tasks.items() if task.archived}
+    deleted_links = [link for link in links if link.task_id in deleted_ids]
+    deleted_tasks = {task_id: tasks.pop(task_id) for task_id in deleted_ids}
+    links = [link for link in links if link.task_id not in deleted_ids]
+    task_ids = [link.task_id for link in links]
     audits = defaultdict(list)
     if task_ids:
         for event in db.scalars(
@@ -272,9 +277,11 @@ def sprint_agile_report(
         if (row.final_status or (tasks.get(row.task_id).status if tasks.get(row.task_id) else ""))
         == "done"
     )
-    sprint_issues = {"completed": [], "not_completed": [], "added_during_sprint": []}
-    for link in links:
-        task = tasks.get(link.task_id)
+    sprint_issues = {
+        "completed": [], "not_completed": [], "added_during_sprint": [], "deleted": [],
+    }
+    for link in [*links, *deleted_links]:
+        task = tasks.get(link.task_id) or deleted_tasks.get(link.task_id)
         snapshot = link.snapshot or {}
         final_status = link.final_status or (task.status if task else "")
         estimate = snapshot.get(
@@ -286,6 +293,9 @@ def sprint_agile_report(
             "status": final_status,
             "estimated_hours": round((estimate or 0) / 60, 2),
         }
+        if link.task_id in deleted_ids:
+            sprint_issues["deleted"].append(issue)
+            continue
         sprint_issues["completed" if final_status == "done" else "not_completed"].append(issue)
         if sprint_started_at and link.task_id not in committed_at_start and any(
             event.action == "included_in_sprint"
@@ -322,7 +332,10 @@ def sprint_agile_report(
             )
         )
     for closed in reversed(closed_sprints[:6]):
-        closed_links = list(db.scalars(select(SprintTask).where(SprintTask.sprint_id == closed.id)))
+        closed_links = list(db.scalars(
+            select(SprintTask).join(Task, Task.id == SprintTask.task_id)
+            .where(SprintTask.sprint_id == closed.id, Task.archived.is_(False))
+        ))
         if matched_history_ids is not None:
             closed_links = [row for row in closed_links if row.task_id in matched_history_ids]
         done_links = [row for row in closed_links if row.final_status == "done"]
@@ -356,7 +369,10 @@ def sprint_agile_report(
     previous_sprints.reverse()
     historical_completed_minutes = []
     for closed in previous_sprints:
-        closed_links = list(db.scalars(select(SprintTask).where(SprintTask.sprint_id == closed.id)))
+        closed_links = list(db.scalars(
+            select(SprintTask).join(Task, Task.id == SprintTask.task_id)
+            .where(SprintTask.sprint_id == closed.id, Task.archived.is_(False))
+        ))
         if matched_history_ids is not None:
             closed_links = [row for row in closed_links if row.task_id in matched_history_ids]
         historical_completed_minutes.append(

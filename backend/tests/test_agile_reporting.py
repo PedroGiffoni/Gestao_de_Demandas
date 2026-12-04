@@ -44,9 +44,11 @@ def test_agile_report_builds_burnup_burndown_flow_and_cycle_from_audit():
         archived=False,
     )
     task_done = SimpleNamespace(
+        archived=False,
         id=21, created_at="2026-10-20T12:00:00+00:00", status="done", estimated_minutes=120
     )
     task_open = SimpleNamespace(
+        archived=False,
         id=22, created_at="2026-10-21T12:00:00+00:00", status="todo", estimated_minutes=60
     )
     links = [
@@ -121,7 +123,7 @@ def test_agile_report_uses_closure_snapshot_for_issue_list():
         state="closed", archived=False,
     )
     task = SimpleNamespace(
-        id=21, title="Título editado depois", created_at="2026-10-20T12:00:00+00:00",
+        archived=False, id=21, title="Título editado depois", created_at="2026-10-20T12:00:00+00:00",
         status="backlog", estimated_minutes=900,
     )
     link = SimpleNamespace(
@@ -135,14 +137,43 @@ def test_agile_report_uses_closure_snapshot_for_issue_list():
     ]
 
 
+def test_deleted_sprint_cards_stay_separate_from_progress_metrics():
+    sprint = SimpleNamespace(
+        id=7, name="Sprint", starts="2026-11-01", ends="2026-11-02",
+        state="active", archived=False,
+    )
+    tasks = {
+        identity: SimpleNamespace(
+            id=identity, title=f"Atividade {identity}", status=status,
+            created_at="2026-10-31T12:00:00+00:00", estimated_minutes=60,
+            archived=archived,
+        )
+        for identity, status, archived in [(1, "todo", False), (2, "todo", True), (3, "done", True)]
+    }
+    links = [
+        SimpleNamespace(task_id=identity, final_status=task.status, snapshot={})
+        for identity, task in tasks.items()
+    ]
+
+    report = sprint_agile_report(ReportSession(sprint, links, tasks, []), 7)
+
+    assert [row["task_id"] for row in report["issues"]["deleted"]] == [2, 3]
+    assert [row["task_id"] for row in report["issues"]["not_completed"]] == [1]
+    assert report["issues"]["completed"] == []
+    assert report["summary"]["committed_cards"] == 1
+    assert report["summary"]["completed_cards"] == 0
+    assert report["summary"]["planned_hours"] == 1
+    assert all(point["remaining"] == 1 for point in report["burndown"])
+
+
 def test_agile_report_identifies_cards_added_after_sprint_start():
     sprint = SimpleNamespace(
         id=7, name="Sprint ativa", starts="2026-11-01", ends="2026-11-10",
         state="active", archived=False,
     )
     tasks = {
-        21: SimpleNamespace(id=21, title="Comprometido", created_at="2026-10-20T12:00:00+00:00", status="todo", estimated_minutes=60),
-        22: SimpleNamespace(id=22, title="Adicionado depois", created_at="2026-10-21T12:00:00+00:00", status="todo", estimated_minutes=30),
+        21: SimpleNamespace(id=21, archived=False, title="Comprometido", created_at="2026-10-20T12:00:00+00:00", status="todo", estimated_minutes=60),
+        22: SimpleNamespace(id=22, archived=False, title="Adicionado depois", created_at="2026-10-21T12:00:00+00:00", status="todo", estimated_minutes=30),
     }
     links = [
         SimpleNamespace(task_id=21, final_status=None, snapshot={}),
@@ -169,6 +200,7 @@ def test_effort_burndown_reconstructs_estimate_changes_from_start_snapshot_and_a
         state="active", archived=False,
     )
     task = SimpleNamespace(
+        archived=False,
         id=21, title="Atividade", created_at="2026-10-20T12:00:00+00:00",
         status="done", estimated_minutes=180,
     )
